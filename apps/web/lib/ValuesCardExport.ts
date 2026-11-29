@@ -20,10 +20,12 @@ import type { StaticImageData } from "next/image"
 import { HEROES99_ASSETS } from "@/generated/heroes99/Heroes99Assets"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
 import { FLUENT_MEDAL_ARTWORK } from "@/lib/FluentMedalArtwork"
+import { readCharacterImage, type WebCharacterArt } from "@/lib/WebCharacterArt"
 
 export async function prepareWebValuesCard(
   model: ValuesCardModel<StaticImageData>,
   { format, includeHero, includeLevels, signal }: ValuesCardPreparation,
+  art?: WebCharacterArt,
 ): Promise<PreparedValuesCard> {
   await document.fonts.ready
   signal.throwIfAborted()
@@ -49,14 +51,20 @@ export async function prepareWebValuesCard(
     for (const medal of getValuesCardMedals(model))
       sources.set(medal, FLUENT_MEDAL_ARTWORK[medal].src)
     for (const [key, source] of sources) {
-      const response = await fetch(source, { signal })
-      if (!response.ok) throw new Error("Card artwork could not be loaded")
-      const bitmap = await createImageBitmap(await response.blob())
+      const bitmap = await createImageBitmap(
+        await readCharacterImage(source, signal, art),
+      )
       images.set(key, bitmap)
       signal.throwIfAborted()
     }
     if (includeHero)
-      hero = await composeHeroes99(model.appearance, HEROES99_ASSETS, signal)
+      hero = await composeHeroes99(
+        model.appearance,
+        HEROES99_ASSETS,
+        signal,
+        "idle",
+        art,
+      )
     const font = (size: number, weight: CardText["weight"]) =>
       `${weight} ${size}px Arial, sans-serif`
     const painter: ValuesCardPainter = {

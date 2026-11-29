@@ -144,8 +144,11 @@ describe("SeethingSwarm presentation asset preparer", () => {
         fixture.allAssetPaths.map((path) => `assets/${path}`).toSorted(),
       )
       expect(
-        firstWebModule.match(/^import seethingSwarmWebClip/gmu),
-      ).toHaveLength(822)
+        firstWebModule.match(/"src":"character:animals\/assets\//gu),
+      ).toHaveLength(821)
+      expect(
+        firstWebModule.match(/"src":"data:image\/png;base64,/gu),
+      ).toHaveLength(1)
       expect(firstNativeModule.match(/require\("\.\/assets\//gu)).toHaveLength(
         822,
       )

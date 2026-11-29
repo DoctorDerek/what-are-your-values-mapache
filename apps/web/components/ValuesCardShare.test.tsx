@@ -73,6 +73,7 @@ describe("values-card preview", () => {
       expect(prepare).toHaveBeenLastCalledWith(
         model,
         expect.objectContaining({ includeHero: false, includeLevels: true }),
+        undefined,
       ),
     )
     await screen.findByRole("img", { name: /Curiosity/ })
@@ -81,6 +82,7 @@ describe("values-card preview", () => {
       expect(prepare).toHaveBeenLastCalledWith(
         model,
         expect.objectContaining({ includeHero: false, includeLevels: false }),
+        undefined,
       ),
     )
     await screen.findByRole("img", { name: /Curiosity/ })
@@ -89,6 +91,7 @@ describe("values-card preview", () => {
       expect(prepare).toHaveBeenLastCalledWith(
         model,
         expect.objectContaining({ format: "png" }),
+        undefined,
       ),
     )
     await waitFor(() =>

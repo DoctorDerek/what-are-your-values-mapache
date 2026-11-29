@@ -53,6 +53,7 @@ import {
 import AchievementBanner from "@/components/AchievementBanner"
 import Achievements from "@/components/Achievements"
 import AllValues from "@/components/AllValues"
+import CharacterArtProvider from "@/components/CharacterArtProvider"
 import Controls from "@/components/Controls"
 import Crucible from "@/components/Crucible"
 import DataManagement, {
@@ -1168,7 +1169,9 @@ export default function GameClient({
       fallback={(retry) => <RuntimeRecovery onRetry={retry} />}
     >
       <WebControlsProvider>
-        <GameClientShell routeLocale={routeLocale} />
+        <CharacterArtProvider>
+          <GameClientShell routeLocale={routeLocale} />
+        </CharacterArtProvider>
       </WebControlsProvider>
     </RenderRecoveryBoundary>
   )

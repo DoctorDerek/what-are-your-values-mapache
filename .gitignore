@@ -53,6 +53,8 @@ apps/mobile/generated/seethingswarm/
 apps/web/generated/heroes99/
 apps/mobile/generated/heroes99/
 apps/web/public/generated/mapachito/
+apps/web/public/generated/character-art/
+apps/web/generated/character-art/
 
 # Other Next.js
 node_modules

@@ -26,6 +26,10 @@ vi.mock("@serwist/turbopack", () => ({
 describe("service-worker route", () => {
   it("generates each shipped locale’s revisioned application shell during static export", () => {
     expect(createSerwistRouteSpy).toHaveBeenCalledExactlyOnceWith({
+      globIgnores: [
+        "**/node_modules/**/*",
+        "public/generated/character-art/**/*",
+      ],
       additionalPrecacheEntries: [
         {
           url: "/",

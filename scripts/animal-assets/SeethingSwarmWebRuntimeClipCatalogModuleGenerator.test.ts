@@ -34,9 +34,7 @@ describe("SeethingSwarm web runtime clip catalog module generator", () => {
 
     expect(clips).toHaveLength(822)
     expect(
-      generatedModule.match(
-        /^import seethingSwarmWebClip\d{4} from "\.\/assets\/.+\.png"$/gm,
-      ),
+      generatedModule.match(/"src":"character:animals\/assets\//g),
     ).toHaveLength(822)
     expect(
       generatedModule.match(/^        kind: "character",$/gm),
@@ -44,11 +42,7 @@ describe("SeethingSwarm web runtime clip catalog module generator", () => {
     expect(
       generatedModule.match(/^        kind: "auxiliary-effect",$/gm),
     ).toHaveLength(1)
-    expect(
-      generatedModule.match(/^        asset: seethingSwarmWebClip\d{4},$/gm),
-    ).toHaveLength(822)
-    expect(generatedModule).toContain("seethingSwarmWebClip0000")
-    expect(generatedModule).toContain("seethingSwarmWebClip0821")
+    expect(generatedModule).not.toMatch(/import .* from "\.\/assets\//)
     expect(generatedModule).toContain("characterClipCount: 821")
     expect(generatedModule).toContain("auxiliaryEffectClipCount: 1")
     expect(generatedModule).toContain(

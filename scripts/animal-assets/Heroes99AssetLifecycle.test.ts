@@ -113,7 +113,14 @@ describe("Heroes99 asset custody and preparation", () => {
       )
       expect(generatedModule).toContain("layers: {}")
       expect(generatedModule).toContain("thumbnailAtlas: null")
-      expect(await readdir(root)).toEqual(["Heroes99Assets.ts", "identity.txt"])
+      const expected = ["Heroes99Assets.ts", "identity.txt"]
+      if (platform === "web") {
+        expected.push("first-poses.json")
+        expect(
+          JSON.parse(await readFile(resolve(root, "first-poses.json"), "utf8")),
+        ).toEqual({})
+      }
+      expect((await readdir(root)).toSorted()).toEqual(expected.toSorted())
     }
   })
 
@@ -199,6 +206,14 @@ describe("Heroes99 asset custody and preparation", () => {
         sheet,
       )
       const atlas = await sharp(resolve(root, "choices.png")).metadata()
+      if (index === 0) {
+        const thumbnailBytes = await readFile(resolve(root, "choices.png"))
+        expect(modules[index]).toContain(
+          '"blurDataURL":"data:image/png;base64,' +
+            thumbnailBytes.toString("base64") +
+            '"',
+        )
+      }
       const choices = HEROES99_CATEGORIES.flatMap(
         (category) => HEROES99_CHOICES[category],
       )

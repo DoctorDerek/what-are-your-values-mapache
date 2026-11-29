@@ -1,12 +1,19 @@
 "use client"
 
-import type { Heroes99Appearance } from "@game/data/src/Heroes99Appearance"
+import {
+  getHeroes99LayerPaths,
+  type Heroes99Appearance,
+} from "@game/data/src/Heroes99Appearance"
 import {
   getHeroes99PresentationFrames,
   HEROES99_FLOURISHES,
   HEROES99_IDLE_CLIP,
 } from "@game/data/src/Heroes99Presentation"
-import type { Heroes99RuntimeAssets } from "@game/data/src/Heroes99RuntimeAssets"
+import {
+  unionHeroes99Bounds,
+  type Heroes99RuntimeAssets,
+} from "@game/data/src/Heroes99RuntimeAssets"
+import { HEROES99_SPATIAL_ARCHITECTURE } from "@game/data/src/Heroes99SpatialArchitecture"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { heroes99AttentionMachine } from "@game/machines/src/Heroes99AttentionMachine"
 import { useMachine } from "@xstate/react"
@@ -19,11 +26,46 @@ import {
   useState,
   type CSSProperties,
 } from "react"
+import {
+  useCharacterArt,
+  useCharacterArtStatus,
+} from "@/components/CharacterArtProvider"
+import firstPoses from "@/generated/heroes99/first-poses.json"
 import { HEROES99_ASSETS } from "@/generated/heroes99/Heroes99Assets"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
+
+function firstPose(appearance: Heroes99Appearance) {
+  const assets: Heroes99RuntimeAssets<StaticImageData> = HEROES99_ASSETS
+  const sources: Readonly<Record<string, string>> = firstPoses
+  const paths = getHeroes99LayerPaths(appearance)
+  const bounds = paths.flatMap((path) => {
+    const bounds = assets.layers[path]?.bounds
+    return bounds && bounds.width > 0 ? [bounds] : []
+  })
+  if (!bounds.length || paths.some((path) => !sources[path])) return null
+  const { left, top, width, height } = unionHeroes99Bounds(bounds)
+  const grid = HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={`${left} ${top} ${width} ${height}`}
+      className="h-full w-full [image-rendering:pixelated]"
+      preserveAspectRatio="xMidYMax meet"
+    >
+      {paths.map((path) => (
+        <image
+          key={path}
+          href={sources[path]}
+          width={grid.frame_width_px}
+          height={grid.frame_height_px}
+        />
+      ))}
+    </svg>
+  )
+}
 
 export default function Heroes99Hero({
   appearance,
@@ -37,10 +79,13 @@ export default function Heroes99Hero({
   interactive?: boolean
 }) {
   const localizedCopy = useLocaleCatalog()
+  const art = useCharacterArt()
+  const artStatus = useCharacterArtStatus()
   const DRESSING_ROOM_COPY = localizedCopy.interfaceCopy.dressingRoom
 
   const [strip, setStrip] = useState<HeroStrip | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [compositionFailed, setCompositionFailed] = useState(false)
+  const failed = compositionFailed || artStatus === "failed"
   const [isActive, setIsActive] = useState(true)
   const [attention, send] = useMachine(heroes99AttentionMachine)
   const { attentionHandlers, activateAttention } = useAnimalAttentionInput(() =>
@@ -76,23 +121,25 @@ export default function Heroes99Hero({
     context.drawImage(strip.canvas, 0, 0)
   }, [strip, failed, clip.name, attention.context.generation])
   useEffect(() => {
+    if (art && artStatus !== "ready") return
     const controller = new AbortController()
     void composeHeroes99(
       appearance,
       HEROES99_ASSETS satisfies Heroes99RuntimeAssets<StaticImageData>,
       controller.signal,
       mode,
+      art,
     )
       .then((result) => {
         if (controller.signal.aborted) return
         setStrip(result)
-        setFailed(false)
+        setCompositionFailed(false)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
+        if (!controller.signal.aborted) setCompositionFailed(true)
       })
     return () => controller.abort()
-  }, [appearance, mode])
+  }, [appearance, mode, art, artStatus])
   return (
     <Surface
       type={interactive ? "button" : undefined}
@@ -149,9 +196,13 @@ export default function Heroes99Hero({
           />
         </div>
       ) : (
-        <span className="text-mapache-vivid-dark max-w-32 text-center text-sm">
-          {failed ? DRESSING_ROOM_COPY.placeholder : DRESSING_ROOM_COPY.loading}
-        </span>
+        (firstPose(appearance) ?? (
+          <span className="text-mapache-vivid-dark max-w-32 text-center text-sm">
+            {failed
+              ? DRESSING_ROOM_COPY.placeholder
+              : DRESSING_ROOM_COPY.loading}
+          </span>
+        ))
       )}
     </Surface>
   )

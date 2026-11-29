@@ -9,6 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
+import { characterArtMember } from "#game/data/src/CharacterArtDelivery"
 import {
   DEFAULT_HEROES99_APPEARANCE,
   getHeroes99LayerPaths,
@@ -33,6 +34,7 @@ import { publishSeethingSwarmPreparedAssetTree } from "./SeethingSwarmAssetStage
 type PreparedLayer = {
   path: string
   bytes: Buffer
+  firstPose: string
   bounds: Heroes99Bounds
   color: string
 }
@@ -113,6 +115,19 @@ async function inspectLayer(
   return {
     path,
     bytes,
+    firstPose:
+      "data:image/png;base64," +
+      (
+        await sharp(bytes)
+          .extract({
+            left: frameWidth * HEROES99_REPRESENTATIVE_FRAME,
+            top: 0,
+            width: frameWidth,
+            height: frameHeight,
+          })
+          .png()
+          .toBuffer()
+      ).toString("base64"),
     bounds:
       right < 0
         ? { left: 0, top: 0, width: 0, height: 0 }
@@ -258,10 +273,11 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
   )
   const isCurrent = await Promise.all(
     outputRoots.map(
-      async (root) =>
+      async (root, platform) =>
         (await exists(resolve(root, "identity.txt"))) &&
         (await readFile(resolve(root, "identity.txt"), "utf8")) === identity &&
-        (await exists(resolve(root, "Heroes99Assets.ts"))),
+        (await exists(resolve(root, "Heroes99Assets.ts"))) &&
+        (platform !== 0 || (await exists(resolve(root, "first-poses.json")))),
     ),
   )
   if (isCurrent.every(Boolean)) return
@@ -280,27 +296,39 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
       const entries: string[] = []
       if (platform === 0)
         imports.push('import type { StaticImageData } from "next/image"')
-      for (const [index, layer] of layers.entries()) {
+      for (const layer of layers) {
         const destination = resolve(preparedRoot, "layers", layer.path)
         await mkdir(dirname(destination), { recursive: true })
         await copyFile(resolve(sourceRoot, layer.path), destination)
         const relativePath = `./layers/${layer.path}`
-        if (platform === 0)
-          imports.push(
-            `import layer${index} from ${JSON.stringify(relativePath)}`,
-          )
+        const source =
+          platform === 0
+            ? JSON.stringify({
+                src: characterArtMember("heroes", `layers/${layer.path}`),
+                width: sheetWidth,
+                height: sheetHeight,
+              })
+            : `require(${JSON.stringify(relativePath)}) as number`
         entries.push(
-          `${JSON.stringify(layer.path)}: { source: ${platform === 0 ? `layer${index}` : `require(${JSON.stringify(relativePath)}) as number`}, bounds: ${JSON.stringify(layer.bounds)} }`,
+          `${JSON.stringify(layer.path)}: { source: ${source}, bounds: ${JSON.stringify(layer.bounds)} }`,
         )
       }
       if (atlas) {
         await writeFile(resolve(preparedRoot, "choices.png"), atlas.bytes)
-        if (platform === 0)
-          imports.push('import thumbnailAtlas from "./choices.png"')
       }
       const thumbnail = atlas
         ? platform === 0
-          ? "thumbnailAtlas"
+          ? JSON.stringify({
+              src: characterArtMember("heroes", "choices.png"),
+              blurDataURL:
+                "data:image/png;base64," + atlas.bytes.toString("base64"),
+              width: HEROES99_THUMBNAIL.width * HEROES99_THUMBNAIL.columns,
+              height:
+                Math.ceil(
+                  Object.keys(atlas.indices).length /
+                    HEROES99_THUMBNAIL.columns,
+                ) * HEROES99_THUMBNAIL.height,
+            })
           : 'require("./choices.png") as number'
         : "null"
       await writeFile(
@@ -308,6 +336,15 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
         `${imports.join("\n")}\nexport const HEROES99_ASSETS = { layers: {${entries.join(",\n")}}, thumbnailAtlas: ${thumbnail}, thumbnailIndexByChoiceId: ${JSON.stringify(atlas?.indices ?? {})}, palettes: ${JSON.stringify(palettes)} } satisfies Heroes99RuntimeAssets<${platform === 0 ? "StaticImageData" : "number"}>\n`,
       )
       await writeFile(resolve(preparedRoot, "identity.txt"), identity)
+      if (platform === 0)
+        await writeFile(
+          resolve(preparedRoot, "first-poses.json"),
+          JSON.stringify(
+            Object.fromEntries(
+              layers.map((layer) => [layer.path, layer.firstPose]),
+            ),
+          ),
+        )
       await publishSeethingSwarmPreparedAssetTree(preparedRoot, outputRoot)
     } finally {
       await rm(preparedRoot, { recursive: true, force: true })

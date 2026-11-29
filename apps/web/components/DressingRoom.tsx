@@ -21,6 +21,7 @@ import { cx } from "classix"
 import type { StaticImageData } from "next/image"
 import { useMemo, useState, type CSSProperties } from "react"
 import type { ActorRefFrom } from "xstate"
+import { useCharacterSource } from "@/components/CharacterArtProvider"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import MapacheScreen from "@/components/MapacheScreen"
 import { Button } from "@/components/ui/button"
@@ -39,6 +40,8 @@ export default function DressingRoom({
   onShare: (appearance: Heroes99Appearance) => void
 }) {
   const localizedCopy = useLocaleCatalog()
+  const { url: packedAtlas } = useCharacterSource(assets.thumbnailAtlas?.src)
+  const thumbnailAtlas = packedAtlas ?? assets.thumbnailAtlas?.blurDataURL
   const DRESSING_ROOM_COPY = localizedCopy.interfaceCopy.dressingRoom
   const VALUES_CARD_COPY = localizedCopy.card
   const choiceCopy = localizedCopy.interfaceCopy.heroChoices
@@ -151,13 +154,13 @@ export default function DressingRoom({
                           : "hover:bg-mapache-vivid-light bg-white",
                       )}
                     >
-                      {assets.thumbnailAtlas && index !== undefined && (
+                      {thumbnailAtlas && index !== undefined && (
                         <span
                           aria-hidden="true"
                           className="block h-[80px] w-[64px] shrink-0 bg-(image:--thumbnail-atlas) bg-position-(--thumbnail-position) [image-rendering:pixelated]"
                           style={
                             {
-                              "--thumbnail-atlas": `url(${assets.thumbnailAtlas.src})`,
+                              "--thumbnail-atlas": `url(${thumbnailAtlas})`,
                               "--thumbnail-position": `-${(index % HEROES99_THUMBNAIL.columns) * HEROES99_THUMBNAIL.width}px -${Math.floor(index / HEROES99_THUMBNAIL.columns) * HEROES99_THUMBNAIL.height}px`,
                             } as CSSProperties
                           }

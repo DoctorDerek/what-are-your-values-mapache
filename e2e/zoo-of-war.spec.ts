@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, type Route } from "@playwright/test"
+import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
+import { installCharacterDecodeControl } from "./character-art-decoding"
 import { test } from "./fixtures"
 import { installVisibleTextBounds } from "./visible-text-bounds"
 
@@ -20,9 +22,13 @@ test("defers distant roster art and prepares animals when scrolling reaches them
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await prepareSeededMatchups(page, "00000000-0000-4000-8000-00000000046e")
-  const requestedImages = new Set<string>()
+  const artRequests: string[] = []
   page.on("request", (request) => {
-    if (request.resourceType() === "image") requestedImages.add(request.url())
+    if (
+      request.url().includes(CHARACTER_ART_ROOT) ||
+      /_strip\d+\..+\.png/.test(request.url())
+    )
+      artRequests.push(request.url())
   })
   await page.goto("/", { waitUntil: "networkidle" })
   await page.getByRole("button", { name: "Start", exact: true }).click()
@@ -38,7 +44,11 @@ test("defers distant roster art and prepares animals when scrolling reaches them
     has: page.getByRole("heading", { name: "Wealth", exact: true }),
   })
   await expect(distantRow.locator("[data-hub-active-clip]")).toHaveCount(0)
-  const beforeScroll = new Set(requestedImages)
+  const beforeScroll = await rows
+    .locator("img[data-clip]")
+    .evaluateAll((images) =>
+      images.map((image) => image.getAttribute("data-clip")),
+    )
   await distantRow.scrollIntoViewIfNeeded()
   await expect(
     distantRow.locator('[data-hub-active-clip="true"] [data-playback-ready]'),
@@ -59,11 +69,12 @@ test("defers distant roster art and prepares animals when scrolling reaches them
   const loaded = await distantRow
     .locator("img")
     .evaluateAll((images: HTMLImageElement[]) =>
-      images.map((image) => image.currentSrc),
+      images.map((image) => image.dataset.clip),
     )
   expect(loaded.length).toBeGreaterThan(0)
-  expect(loaded.every((url) => requestedImages.has(url))).toBe(true)
-  expect(loaded.some((url) => !beforeScroll.has(url))).toBe(true)
+  expect(loaded.some((path) => path && !beforeScroll.includes(path))).toBe(true)
+  expect(artRequests).toHaveLength(1)
+  expect(artRequests[0]).toContain(CHARACTER_ART_ROOT)
 })
 
 test("prepares before Battle and retains real animals while the next pair loads", async ({
@@ -72,11 +83,10 @@ test("prepares before Battle and retains real animals while the next pair loads"
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   const heldRoutes: Route[] = []
-  const allowedImageUrls = new Set<string>()
+  await page.addInitScript(installCharacterDecodeControl)
   let releaseAll = false
-  await page.route(/\.png(?:\?|$)/, (route) => {
-    if (releaseAll || allowedImageUrls.has(route.request().url()))
-      return route.continue()
+  await page.route(`**${CHARACTER_ART_ROOT}*.pack`, (route) => {
+    if (releaseAll) return route.continue()
     heldRoutes.push(route)
   })
   try {
@@ -94,7 +104,7 @@ test("prepares before Battle and retains real animals while the next pair loads"
     await preparing.click()
     releaseAll = true
     await Promise.all(heldRoutes.splice(0).map((route) => route.continue()))
-    const preparedStrips = page.locator('div[hidden] img[src*="_strip"]')
+    const preparedStrips = page.locator("div[hidden] img[data-clip]")
     await expect(preparedStrips.first()).toBeAttached()
     await preparedStrips.evaluateAll(async (images: HTMLImageElement[]) => {
       await Promise.all(images.map((image) => image.decode()))
@@ -115,13 +125,6 @@ test("prepares before Battle and retains real animals while the next pair loads"
       battle.locator('[data-battle-active-clip="true"]'),
     ).toHaveCount(2)
     await expect(battle.locator("[data-placeholder-playback]")).toHaveCount(0)
-    for (const source of await battle
-      .locator("img")
-      .evaluateAll((images: HTMLImageElement[]) =>
-        images.map((image) => image.src),
-      ))
-      allowedImageUrls.add(source)
-    releaseAll = false
     await page.reload({ waitUntil: "domcontentloaded" })
     await page.getByRole("button", { name: "Battle", exact: true }).click()
     await expect(stage).toHaveAttribute("data-battle-stage-mode", "licensed")
@@ -135,12 +138,16 @@ test("prepares before Battle and retains real animals while the next pair loads"
       .first()
       .elementHandle()
     if (!retainedImage) throw new Error("Expected a real loaded animal")
-    releaseAll = false
+    await page.evaluate(() => {
+      window.characterDecode.hold = true
+    })
     await battle
       .getByRole("button", { name: /^Choose / })
       .first()
       .click()
-    await expect.poll(() => heldRoutes.length).toBeGreaterThan(0)
+    await expect
+      .poll(() => page.evaluate(() => window.characterDecode.pending))
+      .toBeGreaterThan(0)
     await expect(stage).toHaveAttribute("data-choreography-identity", identity!)
     await expect(
       battle.locator('[data-battle-active-clip="true"]'),
@@ -168,8 +175,7 @@ test("prepares before Battle and retains real animals while the next pair loads"
     await expect(menu).not.toBeVisible()
     await expect(stage).toHaveAttribute("data-choreography-identity", identity!)
     await expect(battle.locator("[data-placeholder-playback]")).toHaveCount(0)
-    releaseAll = true
-    await Promise.all(heldRoutes.splice(0).map((route) => route.continue()))
+    await page.evaluate(() => window.characterDecode.release())
     await expect(stage).not.toHaveAttribute(
       "data-choreography-identity",
       identity!,
@@ -193,9 +199,9 @@ test("failed battle art falls back and preserves one choice after reopening", as
 }, testInfo) => {
   const copy = getLocaleCatalog("en").interfaceCopy
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.route(/_strip\d+\.[^/]+\.png(?:\?|$)/, (route) => route.abort())
+  await page.route(`**${CHARACTER_ART_ROOT}*.pack`, (route) => route.abort())
   const failedStrip = page.waitForEvent("requestfailed", (request) =>
-    /_strip\d+\./.test(request.url()),
+    request.url().includes(CHARACTER_ART_ROOT),
   )
   await page.goto("/")
   await page.getByRole("button", { name: "Start", exact: true }).click()
