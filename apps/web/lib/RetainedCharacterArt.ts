@@ -60,6 +60,7 @@ export async function retainCharacterArt(digest: string, bytes: ArrayBuffer) {
     const previous = store.get("current")
     previous.onsuccess = () => {
       const prior: unknown = previous.result
+      if (prior === digest) return
       const keys = store.getAllKeys()
       keys.onsuccess = () => {
         for (const key of keys.result)
