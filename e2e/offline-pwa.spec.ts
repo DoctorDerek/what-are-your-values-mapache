@@ -1,8 +1,12 @@
 import { expect } from "@playwright/test"
 import type { Page } from "@playwright/test"
+import {
+  CHARACTER_ART_DATABASE,
+  CHARACTER_ART_ROOT,
+  CHARACTER_ART_STORE,
+} from "#game/data/src/CharacterArtDelivery"
 import { SHIPPED_LOCALES } from "#game/data/src/LocaleRegistry"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
-import { SEETHING_SWARM_SOURCE_SNAPSHOT } from "#game/data/src/SeethingSwarmSourceEvidence"
 import { test } from "./fixtures"
 
 const playwrightTestBaseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL
@@ -27,15 +31,11 @@ async function waitForControlledApplication(page: Page) {
 }
 
 async function seedPreviouslyCachedAnimalArt(page: Page) {
-  const worker = await page.request.get("/sw.js")
-  const animalPath = (await worker.text()).match(
-    /\/_next\/static\/media\/[^"\s]+_strip\d+\.[^"\s]+\.png/,
-  )?.[0]
-  if (!animalPath) throw new Error("Built service worker has no animal fixture")
+  const animalPath = "/_next/static/media/previous_idle_strip4.oldrelease.png"
   await page.goto("/icons/icon-192.png")
   await page.evaluate(async (path) => {
     const cache = await caches.open(`serwist-precache-v2-${location.origin}/`)
-    const response = await fetch(path)
+    const response = await fetch("/icons/icon-192.png")
     const headers = new Headers(response.headers)
     headers.set("x-cache-fixture", "previously-precached")
     await cache.put(
@@ -192,19 +192,41 @@ test("the web runtime follows its deployment offline policy", async ({
     return (await cache.keys()).map((request) => request.url)
   }, shellCaches[0])
   expect(shellUrls.some((url) => /_strip\d+\./.test(url))).toBe(false)
-  const cachedAnimalUrls = await page.evaluate(async () => {
-    const cache = await caches.open("wayvm-animal-strips-v1")
-    return (await cache.keys()).map((request) => request.url)
-  })
-  expect(cachedAnimalUrls.length).toBeGreaterThan(0)
-  expect(cachedAnimalUrls.length).toBeLessThan(
-    SEETHING_SWARM_SOURCE_SNAPSHOT.characterAnimationStripCount +
-      SEETHING_SWARM_SOURCE_SNAPSHOT.auxiliaryEffectStripCount,
-  )
-  testInfo.annotations.push({
-    type: "cache-scope",
-    description: `${shellUrls.length} shell entries; ${cachedAnimalUrls.length} requested animal strips cached after controlled Hub reload`,
-  })
+  expect(
+    shellUrls.some((url) =>
+      new URL(url).pathname.startsWith(CHARACTER_ART_ROOT),
+    ),
+  ).toBe(false)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async ({ database, store }) => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open(database)
+            open.onsuccess = () => resolve(open.result)
+            open.onerror = () => reject(open.error)
+          })
+          try {
+            return await new Promise<boolean>((resolve, reject) => {
+              const tx = db.transaction(store)
+              const keys = tx.objectStore(store).getAllKeys()
+              tx.oncomplete = () =>
+                resolve(
+                  keys.result.some(
+                    (key) =>
+                      typeof key === "string" && /^[a-f0-9]{64}$/.test(key),
+                  ),
+                )
+              tx.onabort = () => reject(tx.error)
+            })
+          } finally {
+            db.close()
+          }
+        },
+        { database: CHARACTER_ART_DATABASE, store: CHARACTER_ART_STORE },
+      ),
+    )
+    .toBe(true)
   await context.setOffline(true)
   await page.reload({ waitUntil: "domcontentloaded" })
   await expect(
@@ -213,14 +235,24 @@ test("the web runtime follows its deployment offline policy", async ({
       exact: true,
     }),
   ).toBeVisible()
-  expect(
-    await page.evaluate(
-      async (url) => (await fetch(url)).ok,
-      cachedAnimalUrls[0],
-    ),
-  ).toBe(true)
+  await expect
+    .poll(() =>
+      page
+        .locator("img[data-clip]")
+        .evaluateAll((images) =>
+          images.some(
+            (image) =>
+              image instanceof HTMLImageElement &&
+              image.complete &&
+              image.naturalWidth > 0,
+          ),
+        ),
+    )
+    .toBe(true)
   const cachedScript = shellUrls.find((entry) =>
-    /^\/_next\/static\/chunks\/.+\.js$/.test(new URL(entry).pathname),
+    /^\/_next\/static\/(?:immutable\/)?chunks\/.+\.js$/.test(
+      new URL(entry).pathname,
+    ),
   )
   if (!cachedScript)
     throw new Error("The offline shell is missing its JavaScript")
@@ -279,7 +311,17 @@ test("the web runtime follows its deployment offline policy", async ({
     .getByRole("searchbox", { name: "Search All Values", exact: true })
     .fill("Offline ingenuity")
   await expect(page.getByText("1 Value Shown", { exact: true })).toBeVisible()
-  await page.evaluate(() => caches.delete("wayvm-animal-strips-v1"))
+  await page.evaluate(
+    (database) =>
+      new Promise<void>((resolve, reject) => {
+        const deleting = indexedDB.deleteDatabase(database)
+        deleting.onsuccess = () => resolve()
+        deleting.onerror = () => reject(deleting.error)
+        deleting.onblocked = () =>
+          reject(new Error("Art database remained open"))
+      }),
+    CHARACTER_ART_DATABASE,
+  )
   await page.reload({ waitUntil: "domcontentloaded" })
   await page.getByRole("button", { name: "Battle", exact: true }).click()
   const customChoice = page.getByRole("button", {

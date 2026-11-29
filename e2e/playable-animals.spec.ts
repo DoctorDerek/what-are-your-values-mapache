@@ -1,4 +1,5 @@
 import { expect, type Locator } from "@playwright/test"
+import { installCharacterDecodeControl } from "./character-art-decoding"
 import { test } from "./fixtures"
 
 test("Reduced Motion keeps added animals in their calm first frame on row taps", async ({
@@ -16,12 +17,12 @@ test("Reduced Motion keeps added animals in their calm first frame on row taps",
     const visible = row.locator('[data-hub-active-clip="true"]')
     const sprite = visible.locator("img")
     await expect(sprite).toHaveAttribute(
-      "src",
+      "data-clip",
       /(?:squirrel|tiger|bear)_idle_strip/,
     )
-    const path = await sprite.getAttribute("src")
+    const path = await sprite.getAttribute("data-clip")
     await row.tap()
-    await expect(sprite).toHaveAttribute("src", path!)
+    await expect(sprite).toHaveAttribute("data-clip", path!)
     await expect(visible.locator("[data-reduced-motion]")).toHaveAttribute(
       "data-reduced-motion",
       "true",
@@ -53,7 +54,7 @@ test("Bear varies complete attacks and preserves the next usable comparison", as
     await stage.locator('[data-battle-arena-side="first"]').tap()
     const sprite = bear.locator('[data-battle-active-clip="true"] img')
     await expect(sprite).toHaveAttribute(
-      "src",
+      "data-clip",
       new RegExp(`bear_${attack}_strip`),
     )
     await expect
@@ -64,7 +65,10 @@ test("Bear varies complete attacks and preserves the next usable comparison", as
       )
       .toBe(true)
     if (attack.startsWith("stand_"))
-      await expect(sprite).toHaveAttribute("src", /bear_stand_go_down_strip/)
+      await expect(sprite).toHaveAttribute(
+        "data-clip",
+        /bear_stand_go_down_strip/,
+      )
     await expect(stage).not.toHaveAttribute(
       "data-choreography-identity",
       identity!,
@@ -101,11 +105,11 @@ test.use({
 async function tapTigerTwice(row: Locator) {
   await row.scrollIntoViewIfNeeded()
   const sprite = row.locator('[data-hub-active-clip="true"] img')
-  await expect(sprite).toHaveAttribute("src", /tiger_idle/)
+  await expect(sprite).toHaveAttribute("data-clip", /tiger_idle/)
   await row.tap()
-  await expect(sprite).toHaveAttribute("src", /tiger_crouch/)
+  await expect(sprite).toHaveAttribute("data-clip", /tiger_crouch/)
   await row.tap()
-  await expect(sprite).toHaveAttribute("src", /tiger_roar/)
+  await expect(sprite).toHaveAttribute("data-clip", /tiger_roar/)
 }
 
 test("Tiger and Squirrel play a real choice and keep their row gestures through Results, Hub and All Values", async ({
@@ -144,7 +148,7 @@ test("Tiger and Squirrel play a real choice and keep their row gestures through 
   await squirrel.tap()
   await expect(
     squirrel.locator('[data-hub-active-clip="true"] img'),
-  ).toHaveAttribute("src", /squirrel_idle_blink/)
+  ).toHaveAttribute("data-clip", /squirrel_idle_blink/)
   await page.getByRole("button", { name: "See my values", exact: true }).tap()
   await tapTigerTwice(page.locator('[id="hub-value-pvcs-2011:fitness"]'))
   await page
@@ -165,7 +169,16 @@ test("Tiger and Squirrel play a real choice and keep their row gestures through 
 test("an unavailable optional Tiger blink preserves the already decoded portrait", async ({
   page,
 }) => {
-  await page.route(/tiger_idle_blink_strip\d+\./, (route) => route.abort())
+  await page.addInitScript(installCharacterDecodeControl)
+  await page.addInitScript(() => {
+    window.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        window.characterDecode.fail = "tiger_idle_blink_strip"
+      },
+      { once: true },
+    )
+  })
   await page.goto("/")
   await page.getByRole("button", { name: "Start", exact: true }).tap()
   await page
@@ -174,17 +187,16 @@ test("an unavailable optional Tiger blink preserves the already decoded portrait
   await page.getByRole("searchbox").fill("fitness")
   const row = page.locator('[id="all-values-row-pvcs-2011:fitness"]')
   const pose = row.locator('[data-hub-active-clip="true"] img')
-  await expect(pose).toHaveAttribute("src", /tiger_idle_strip/)
+  await expect(pose).toHaveAttribute("data-clip", /tiger_idle_strip/)
   await expect
     .poll(() => pose.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0)
-  const failure = page.waitForEvent("requestfailed", (req) =>
-    req.url().includes("tiger_idle_blink_strip"),
-  )
   await row.tap()
-  await failure
+  await expect
+    .poll(() => page.evaluate(() => window.characterDecode.failed))
+    .toBeGreaterThan(0)
   await expect(pose).toBeVisible()
-  await expect(pose).not.toHaveAttribute("src", /idle_blink/)
+  await expect(pose).not.toHaveAttribute("data-clip", /idle_blink/)
   await expect
     .poll(() => pose.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0)

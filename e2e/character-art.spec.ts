@@ -1,0 +1,105 @@
+import { expect, type Page } from "@playwright/test"
+import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
+import { test } from "./fixtures"
+
+test.use({ serviceWorkers: "block", reducedMotion: "reduce" })
+
+async function battleAndExport(page: Page) {
+  await page.getByRole("button", { name: "Battle", exact: true }).click()
+  await page
+    .getByRole("button", { name: /^Choose / })
+    .first()
+    .click()
+  await expect(
+    page.getByRole("button", { name: "Undo", exact: true }),
+  ).toBeEnabled()
+  await page.getByRole("button", { name: "Stop", exact: true }).click()
+  await page.getByRole("button", { name: "See my values", exact: true }).click()
+  await page
+    .getByRole("button", { name: "Share my values card", exact: true })
+    .click()
+  const dialog = page.getByRole("dialog", { name: "Share my values card" })
+  await dialog.getByRole("button", { name: "PNG · Still", exact: true }).click()
+  const downloading = page.waitForEvent("download")
+  await dialog.getByRole("button", { name: "Save PNG", exact: true }).click()
+  expect((await downloading).suggestedFilename()).toMatch(/\.png$/)
+}
+
+test("one post-paint character pack dresses, battles and exports across a fresh page", async ({
+  context,
+  page,
+}) => {
+  test.slow(true, "Runs two complete battles and card exports in fresh pages.")
+  const acquisitions: string[] = []
+  context.on("request", (request) => {
+    const path = new URL(request.url()).pathname
+    if (
+      request.url().startsWith("http") &&
+      (path.startsWith(CHARACTER_ART_ROOT) ||
+        /\/(?:[^/]+_strip\d+|choices|skin_c\d+|face_c\d+|[mf]\d+_c\d+_(?:top|bot)|cloth\d+_c\d+_(?:top|bot)|weapon\d+(?:_c\d+)?_(?:top|bot))\.[^/]+\.png$/.test(
+          path,
+        ))
+    )
+      acquisitions.push(path)
+  })
+  const response = page.waitForResponse((res) =>
+    new URL(res.url()).pathname.startsWith(CHARACTER_ART_ROOT),
+  )
+  await page.goto("/")
+  await (await response).finished()
+  await page.waitForFunction(
+    (root) =>
+      performance
+        .getEntriesByType("resource")
+        .some((entry) => new URL(entry.name).pathname.startsWith(root)),
+    CHARACTER_ART_ROOT,
+  )
+  const timing = await page.evaluate((root) => {
+    const pack = performance
+      .getEntriesByType("resource")
+      .find((e) => new URL(e.name).pathname.startsWith(root))
+    return {
+      start: pack?.startTime,
+      paint: performance.getEntriesByName("first-contentful-paint", "paint")[0]
+        ?.startTime,
+    }
+  }, CHARACTER_ART_ROOT)
+  expect(timing.start).toBeDefined()
+  if (timing.paint !== undefined)
+    expect(timing.start!).toBeGreaterThanOrEqual(timing.paint)
+  else
+    test.info().annotations.push({
+      type: "verification-limit",
+      description: "This browser exposed no first-contentful-paint timestamp.",
+    })
+  await page.getByRole("button", { name: "Start", exact: true }).click()
+  await page.getByRole("button", { name: "Customize my values card" }).click()
+  await page.getByRole("button", { name: "Skin 6", exact: true }).click()
+  await expect(
+    page
+      .getByRole("img", { name: "Your Heroes99 character" })
+      .locator("canvas"),
+  ).toBeVisible()
+  await page
+    .getByRole("button", { name: "Save appearance", exact: true })
+    .click()
+  await battleAndExport(page)
+  expect(acquisitions).toHaveLength(1)
+  expect(acquisitions[0]).toMatch(/\/[a-f0-9]{64}\.pack$/)
+  const next = await context.newPage()
+  const url = page.url()
+  await page.close()
+  await next.goto(url)
+  await next.getByRole("button", { name: "Customize my values card" }).click()
+  await expect(
+    next.getByRole("button", { name: "Skin 6", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    next
+      .getByRole("img", { name: "Your Heroes99 character" })
+      .locator("canvas"),
+  ).toBeVisible()
+  await next.getByRole("button", { name: "Back", exact: true }).click()
+  await battleAndExport(next)
+  expect(acquisitions).toHaveLength(1)
+})
