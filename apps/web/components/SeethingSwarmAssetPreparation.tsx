@@ -11,7 +11,7 @@ import {
   isChoreographyPrepared,
 } from "@game/machines/src/SeethingSwarmAssetPreparation"
 import { useActorRef, useSelector } from "@xstate/react"
-import Image, { type StaticImageData } from "next/image"
+import type { StaticImageData } from "next/image"
 import {
   createContext,
   useContext,
@@ -22,6 +22,7 @@ import {
 } from "react"
 import type { ActorRefFrom } from "xstate"
 import AnimalViewport from "@/components/AnimalViewport"
+import { CharacterImage } from "@/components/CharacterArtProvider"
 import SeethingSwarmBattleVariation, {
   useSeethingSwarmProjectedBattle,
 } from "@/components/SeethingSwarmBattleVariation"
@@ -46,7 +47,8 @@ export default function SeethingSwarmAssetPreparation({
       </AnimalViewport>
       <div hidden aria-hidden="true">
         {[...assets.values()].map(({ clip, generation }) => (
-          <Image
+          <CharacterImage
+            data-clip={clip.relativePath}
             unoptimized
             key={generation}
             src={clip.asset}

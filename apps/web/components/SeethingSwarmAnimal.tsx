@@ -6,7 +6,7 @@ import {
 } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeCharacterClip } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import { cx } from "classix"
-import Image, { type StaticImageData } from "next/image"
+import type { StaticImageData } from "next/image"
 import {
   useCallback,
   useLayoutEffect,
@@ -14,6 +14,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
+import { CharacterImage } from "@/components/CharacterArtProvider"
 import { useSeethingSwarmAssetStatus } from "@/components/SeethingSwarmAssetPreparation"
 
 type SeethingSwarmAnimalStyle = CSSProperties & {
@@ -160,7 +161,8 @@ export default function SeethingSwarmAnimal({
         className="absolute top-(--animal-strip-top) left-(--animal-strip-left) h-(--animal-strip-height) w-(--animal-frame-width) overflow-hidden"
         style={stripStyle}
       >
-        <Image
+        <CharacterImage
+          data-clip={clip.relativePath}
           ref={imageRef}
           alt=""
           className={cx(

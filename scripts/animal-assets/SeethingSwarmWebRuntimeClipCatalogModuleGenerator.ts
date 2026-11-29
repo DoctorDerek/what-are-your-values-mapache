@@ -1,21 +1,16 @@
+import { characterArtMember } from "#game/data/src/CharacterArtDelivery"
 import type { SeethingSwarmRuntimeClipCatalog } from "#game/data/src/SeethingSwarmRuntimeClipCatalog"
 import {
   generateSeethingSwarmTypographyOnlyRuntimeClipCatalogModule,
-  getSeethingSwarmRuntimeAssetImportPath,
-  listSeethingSwarmRuntimeClips,
   serializeSeethingSwarmLicensedRuntimeClipCatalog,
 } from "./SeethingSwarmRuntimeClipCatalogModuleGenerator"
 
 const WEB_RUNTIME_CLIP_CATALOG_EXPORT_NAME =
   "SEETHING_SWARM_WEB_RUNTIME_CLIP_CATALOG"
-const webAssetIdentifierPrefix = "seethingSwarmWebClip"
-
-function getWebAssetIdentifier(index: number) {
-  return `${webAssetIdentifierPrefix}${index.toString().padStart(4, "0")}`
-}
 
 export function generateSeethingSwarmWebRuntimeClipCatalogModule(
   catalog: SeethingSwarmRuntimeClipCatalog<string>,
+  arrival?: { path: string; source: string },
 ) {
   if (catalog.mode === "typography-only") {
     return generateSeethingSwarmTypographyOnlyRuntimeClipCatalogModule(
@@ -23,13 +18,17 @@ export function generateSeethingSwarmWebRuntimeClipCatalogModule(
     )
   }
 
-  const importLines = listSeethingSwarmRuntimeClips(catalog).map(
-    ({ relativePath }, index) =>
-      `import ${getWebAssetIdentifier(index)} from ${JSON.stringify(getSeethingSwarmRuntimeAssetImportPath(relativePath))}`,
-  )
   const catalogLines = serializeSeethingSwarmLicensedRuntimeClipCatalog(
     catalog,
-    (_, assetIndex) => getWebAssetIdentifier(assetIndex),
+    (clip) =>
+      JSON.stringify({
+        src:
+          arrival?.path === clip.relativePath
+            ? arrival.source
+            : characterArtMember("animals", `assets/${clip.relativePath}`),
+        width: clip.frameWidth * clip.frameCount,
+        height: clip.frameHeight,
+      }),
   )
   const licensedCatalogLines = [
     ...catalogLines.slice(0, -1),
@@ -39,7 +38,6 @@ export function generateSeethingSwarmWebRuntimeClipCatalogModule(
   return `${[
     'import type { SeethingSwarmLicensedRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"',
     'import type { StaticImageData } from "next/image"',
-    ...importLines,
     "",
     `export const ${WEB_RUNTIME_CLIP_CATALOG_EXPORT_NAME} = ${licensedCatalogLines[0]}`,
     ...licensedCatalogLines.slice(1),

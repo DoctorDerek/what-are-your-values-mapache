@@ -8,6 +8,7 @@ import {
   resolve,
   sep,
 } from "node:path"
+import { resolveFirstArrivalRaccoon } from "#game/data/src/FirstArrivalPresentation"
 import { createSeethingSwarmAnimalManifest } from "#game/data/src/SeethingSwarmAnimalManifest"
 import {
   createSeethingSwarmAnimalRegistry,
@@ -44,7 +45,10 @@ export type SeethingSwarmPresentationPreparationPaths = Readonly<{
 }>
 
 export type SeethingSwarmRuntimeClipCatalogModuleGenerators = Readonly<{
-  web: (catalog: SeethingSwarmRuntimeClipCatalog<string>) => string
+  web: (
+    catalog: SeethingSwarmRuntimeClipCatalog<string>,
+    arrival?: { path: string; source: string },
+  ) => string
   native: (catalog: SeethingSwarmRuntimeClipCatalog<string>) => string
 }>
 
@@ -567,7 +571,16 @@ async function writeGeneratedModules(
   catalog: SeethingSwarmRuntimeClipCatalog<string>,
   generators: SeethingSwarmRuntimeClipCatalogModuleGenerators,
 ) {
-  const webModuleSource = generators.web(catalog)
+  const runner = resolveFirstArrivalRaccoon(catalog)?.clip
+  const arrival = runner && {
+    path: runner.relativePath,
+    source:
+      "data:image/png;base64," +
+      (
+        await readFile(resolve(webPreparedRoot, "assets", runner.relativePath))
+      ).toString("base64"),
+  }
+  const webModuleSource = generators.web(catalog, arrival)
   const nativeModuleSource = generators.native(catalog)
   if (webModuleSource.trim() === "" || nativeModuleSource.trim() === "") {
     throw new Error("Missing generated SeethingSwarm runtime clip module")

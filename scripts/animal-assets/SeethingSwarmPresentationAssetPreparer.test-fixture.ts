@@ -109,9 +109,10 @@ export function createSeethingSwarmPresentationRegistryFixture() {
     const animations = Object.fromEntries([
       [calmAnimationId, { relativePath: selectedPath, frameCount: 4 }],
       ...Array.from({ length: animationCount - 1 }, (_, animationIndex) => {
-        const animationId = `motion_${animationIndex
-          .toString()
-          .padStart(2, "0")}`
+        const animationId =
+          id === "raccoonpack" && animationIndex === 0
+            ? "run"
+            : `motion_${animationIndex.toString().padStart(2, "0")}`
         const relativePath = `${directory}/${animationId}_strip1.png`
         allAssetPaths.push(relativePath)
         return [animationId, { relativePath, frameCount: 1 }] as const
