@@ -13,12 +13,14 @@ import {
 } from "@game/data/src/Heroes99RuntimeAssets"
 import { HEROES99_SPATIAL_ARCHITECTURE } from "@game/data/src/Heroes99SpatialArchitecture"
 import type { StaticImageData } from "next/image"
+import { readCharacterImage, type WebCharacterArt } from "@/lib/WebCharacterArt"
 
 export async function composeHeroes99(
   appearance: Heroes99Appearance,
   assets: Heroes99RuntimeAssets<StaticImageData>,
   signal: AbortSignal,
   mode: Heroes99PresentationMode = "idle",
+  art?: WebCharacterArt,
 ) {
   const layers = getHeroes99LayerPaths(appearance).map((path) => {
     const layer = assets.layers[path]
@@ -38,9 +40,9 @@ export async function composeHeroes99(
   context.imageSmoothingEnabled = false
   const loaded = await Promise.allSettled(
     layers.map(async (layer) => {
-      const response = await fetch(layer.source.src, { signal })
-      if (!response.ok) throw new Error("Hero layer could not be loaded")
-      return createImageBitmap(await response.blob())
+      return createImageBitmap(
+        await readCharacterImage(layer.source.src, signal, art),
+      )
     }),
   )
   try {

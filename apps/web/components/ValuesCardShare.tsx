@@ -10,6 +10,7 @@ import { valuesCardShareMachine } from "@game/machines/src/ValuesCardShareMachin
 import { useMachine } from "@xstate/react"
 import Image, { type StaticImageData } from "next/image"
 import { useEffect, type ComponentProps } from "react"
+import { useCharacterArt } from "@/components/CharacterArtProvider"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { prepareWebValuesCard } from "@/lib/ValuesCardExport"
@@ -28,9 +29,10 @@ export default function ValuesCardShare({
   >["onCloseAutoFocus"]
 }) {
   const localizedCopy = useLocaleCatalog()
+  const art = useCharacterArt()
   const { copy } = model
   const [state, send, actor] = useMachine(valuesCardShareMachine, {
-    input: { prepare: (options) => prepareWebValuesCard(model, options) },
+    input: { prepare: (options) => prepareWebValuesCard(model, options, art) },
   })
   useEffect(
     () => () => {
