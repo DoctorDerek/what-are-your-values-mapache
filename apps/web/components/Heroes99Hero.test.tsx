@@ -94,6 +94,47 @@ describe("Heroes99 preview lifecycle", () => {
     },
   )
 
+  it("keeps the label-only wardrobe choice usable and ignores a cancelled touch", () => {
+    const choice = HEROES99_CHOICES.Skin[1]!
+    const select = vi.fn()
+    const tile = (disabled: boolean) => (
+      <HeroChoice
+        choice={choice}
+        category="Skin"
+        selected={false}
+        disabled={disabled}
+        reduced
+        select={select}
+        poster={null}
+      />
+    )
+    const { rerender } = render(tile(true))
+    const option = screen.getByRole("button", { name: choice.label })
+    expect(option).toBeDisabled()
+    fireEvent.pointerEnter(option, { pointerType: "mouse" })
+    fireEvent.click(option)
+    expect(select).not.toHaveBeenCalled()
+
+    rerender(tile(false))
+    const touch = {
+      pointerType: "touch",
+      pointerId: 8,
+      isPrimary: true,
+      button: 0,
+      clientX: 5,
+      clientY: 5,
+    }
+    fireEvent.pointerDown(option, touch)
+    fireEvent.pointerCancel(option, touch)
+    fireEvent.click(option, { detail: 1 })
+    expect(select).not.toHaveBeenCalled()
+    fireEvent.pointerDown(option, touch)
+    fireEvent.pointerUp(option, touch)
+    fireEvent.click(option, { detail: 1 })
+    expect(select).toHaveBeenCalledTimes(1)
+    expect(compose).not.toHaveBeenCalled()
+  })
+
   it("accepts pointer entry on the first committed animation strip", async () => {
     const composition = Promise.withResolvers<HeroStrip>()
     compose.mockReturnValueOnce(composition.promise)

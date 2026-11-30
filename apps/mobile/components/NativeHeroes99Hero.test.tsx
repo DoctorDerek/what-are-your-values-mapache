@@ -116,6 +116,37 @@ describe("native hero preview", () => {
     },
   )
 
+  it("retains the wardrobe action and nonmoving feedback when thumbnail artwork is unavailable", async () => {
+    const choice = HEROES99_CHOICES.Skin[1]!
+    const select = jest.fn()
+    const tile = (disabled: boolean) => (
+      <NativeHeroChoice
+        choice={choice}
+        category="Skin"
+        selected={false}
+        disabled={disabled}
+        reduced
+        select={select}
+        poster={null}
+      />
+    )
+    const { rerender } = await render(tile(true))
+    const option = screen.getByRole("button", { name: choice.label })
+    expect(option).toBeDisabled()
+    await fireEvent.press(option)
+    expect(select).not.toHaveBeenCalled()
+    await rerender(tile(false))
+    await fireEvent(option, "focus")
+    expect(option).toHaveProp(
+      "className",
+      expect.stringContaining("border-white"),
+    )
+    await fireEvent(option, "blur")
+    await fireEvent.press(option)
+    expect(select).toHaveBeenCalledTimes(1)
+    expect(compose).not.toHaveBeenCalled()
+  })
+
   it("plays one action per accepted interaction, finishes after exit, and keeps idle for reduced motion", async () => {
     const { rerender } = await render(
       <NativeHeroes99Hero

@@ -1,5 +1,6 @@
 import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
+import type { SeethingSwarmLicensedRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type {
   PreparedValuesCard,
   ValuesCardModel,
@@ -13,7 +14,6 @@ import {
 } from "@testing-library/react-native"
 import NativeValuesCardCharacters from "@/components/NativeValuesCardCharacters"
 import NativeValuesCardShare from "@/components/NativeValuesCardShare"
-import { SEETHING_SWARM_NATIVE_RUNTIME_CLIP_CATALOG as catalog } from "@/generated/seethingswarm/SeethingSwarmRuntimeClipCatalog"
 import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
 import { prepareNativeValuesCard } from "@/lib/NativeValuesCardExport"
 
@@ -231,8 +231,10 @@ it("renders Spanish format names and preserves Back when preparation fails", asy
 })
 
 it("lays out only the exported characters, handles a reduced-motion press and retains the hero if the animal fails", async () => {
-  if (catalog.mode !== "licensed")
-    throw new Error("Expected the fixture roster")
+  const { SEETHING_SWARM_NATIVE_RUNTIME_CLIP_CATALOG: catalog } =
+    jest.requireMock<{
+      SEETHING_SWARM_NATIVE_RUNTIME_CLIP_CATALOG: SeethingSwarmLicensedRuntimeClipCatalog<number>
+    }>("@/generated/seethingswarm/SeethingSwarmRuntimeClipCatalog")
   const first = catalog.animals[0]?.characterClips[0]
   if (!first) throw new Error("Expected a licensed fixture character")
   const rectangle = { x: 100, y: 64, width: 120, height: 96 }
