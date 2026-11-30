@@ -11,8 +11,9 @@ import { getWrappableValueDisplayName } from "@game/data/src/ValueNameTypography
 import { getValueChoiceAccessibilityLabel } from "@game/machines/src/BattleAccessibilityPresentation"
 import type { BattleRewardPresentation } from "@game/machines/src/BattleRewardPresentation"
 import { cx } from "classix"
-import { forwardRef, useId, useState, type ReactNode } from "react"
+import { forwardRef, useId, type ReactNode } from "react"
 import { handleBattleReadingKeyDown } from "@/lib/BattleReadingInput"
+import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 export type ValueChoicePosition = "first" | "second"
 
@@ -51,8 +52,8 @@ export const ValueChoiceCard = forwardRef<
 ) {
   const localizedCopy = useLocaleCatalog()
   const isFirst = position === "first"
-  const [isHovered, setIsHovered] = useState(false)
-  const [isFocused, setIsFocused] = useState(false)
+  const { isAttended, attentionHandlers, acceptsClick } =
+    useAnimalAttentionInput()
   const displayName = getValueDisplayName(value, localizedCopy.values)
   const isWinner = isAnimating && winnerId === value.id
   const positionClasses = isFirst
@@ -87,19 +88,16 @@ export const ValueChoiceCard = forwardRef<
   return (
     <div
       data-value-card={value.id}
-      onFocus={() => {
-        setIsFocused(true)
+      {...attentionHandlers}
+      onFocus={(event) => {
+        attentionHandlers.onFocus(event)
         onFocus(value.id)
       }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget))
-          setIsFocused(false)
+      onClickCapture={(event) => {
+        if (acceptsClick(event)) return
+        event.preventDefault()
+        event.stopPropagation()
       }}
-      onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") setIsHovered(true)
-      }}
-      onPointerLeave={() => setIsHovered(false)}
-      onPointerCancel={() => setIsHovered(false)}
       className="group/choice contents [--choice-focus-width:8px]"
     >
       <label
@@ -220,7 +218,7 @@ export const ValueChoiceCard = forwardRef<
               className="pointer-events-none absolute inset-0 z-40 hidden border-x-(length:--choice-focus-width) border-b-(length:--choice-focus-width) border-white group-has-[button:enabled:focus]/choice:block"
             />
             {combatant(
-              isEnabled && (isHovered || isFocused),
+              isEnabled && isAttended,
               reward ? (
                 <span className="block border-2 border-black bg-white px-1 text-center text-xs leading-4 font-black whitespace-nowrap text-black xl:text-base">
                   {reward.label}

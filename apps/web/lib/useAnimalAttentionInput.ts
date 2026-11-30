@@ -29,7 +29,9 @@ export default function useAnimalAttentionInput(
     isAttended: isHovered || isFocused || isTapped,
     tapRequest,
     acceptsClick: (event: MouseEvent<HTMLElement>) =>
-      event.detail === 0 || completed.current,
+      event.detail === 0 ||
+      completed.current ||
+      lastPointerType.current === null,
     activateAttention: (event: MouseEvent<HTMLElement>) => {
       if (event.detail === 0 && lastPointerType.current !== "touch") {
         setTapRequest((previous) => previous + 1)

@@ -30,6 +30,45 @@ describe("animal card attention", () => {
     fireEvent.click(screen.getByRole("button"))
     expect(props.onActivate).toHaveBeenCalledExactlyOnceWith(props.value.id)
   })
+  it("rejects a drag and a cancelled touch but accepts one completed tap on the animal label", () => {
+    const value = CANONICAL_VALUES[0]
+    const onActivate = vi.fn()
+    render(
+      <ValueChoiceCard
+        position="first"
+        value={value}
+        level={1}
+        winnerId={null}
+        isEnabled
+        isAnimating={false}
+        controlHint={null}
+        onActivate={onActivate}
+        onFocus={vi.fn()}
+        combatant={() => <span>Animal</span>}
+      />,
+    )
+    const animal = screen.getByText("Animal")
+    const touch = {
+      pointerId: 2,
+      pointerType: "touch",
+      isPrimary: true,
+      button: 0,
+      clientX: 4,
+      clientY: 8,
+    }
+    fireEvent.pointerDown(animal, touch)
+    fireEvent.pointerMove(animal, { ...touch, clientY: 40 })
+    fireEvent.pointerUp(animal, { ...touch, clientY: 40 })
+    fireEvent.click(animal, { detail: 1 })
+    fireEvent.pointerDown(animal, touch)
+    fireEvent.pointerCancel(animal, touch)
+    fireEvent.click(animal, { detail: 1 })
+    expect(onActivate).not.toHaveBeenCalled()
+    fireEvent.pointerDown(animal, touch)
+    fireEvent.pointerUp(animal, touch)
+    fireEvent.click(animal, { detail: 1 })
+    expect(onActivate).toHaveBeenCalledExactlyOnceWith(value.id)
+  })
   it("preserves long value copy and selection without inserting text break markers", () => {
     const value = CANONICAL_VALUES.find(
       (value) => value.englishName === "Diligence",
