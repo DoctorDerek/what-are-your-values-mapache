@@ -13,6 +13,7 @@ import { useEffect, type ComponentProps } from "react"
 import { useCharacterArt } from "@/components/CharacterArtProvider"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import ValuesCardCharacters from "@/components/ValuesCardCharacters"
 import { prepareWebValuesCard } from "@/lib/ValuesCardExport"
 
 export default function ValuesCardShare({
@@ -98,23 +99,32 @@ export default function ValuesCardShare({
               </Button>
             ))}
           </div>
-          <div className="bg-player-card-background aspect-video w-full shrink-0">
+          <div className="bg-player-card-background relative aspect-video w-full shrink-0">
             {artifact ? (
-              <Image
-                unoptimized
-                src={
-                  shouldReduceMotion
-                    ? artifact.stillPreviewUri
-                    : artifact.previewUri
-                }
-                width={VALUES_CARD_SIZE.width}
-                height={VALUES_CARD_SIZE.height}
-                alt={localizedCopy.interfaceCopy.screen.cardPreview(
-                  model.title,
-                  model.values.map((value) => value.name),
+              <>
+                <Image
+                  unoptimized
+                  src={
+                    shouldReduceMotion
+                      ? artifact.stillPreviewUri
+                      : artifact.previewUri
+                  }
+                  width={VALUES_CARD_SIZE.width}
+                  height={VALUES_CARD_SIZE.height}
+                  alt={localizedCopy.interfaceCopy.screen.cardPreview(
+                    model.title,
+                    model.values.map((value) => value.name),
+                  )}
+                  className="h-auto w-full"
+                />
+                {artifact.characterTargets.length > 0 && (
+                  <ValuesCardCharacters
+                    targets={artifact.characterTargets}
+                    model={model}
+                    reduced={shouldReduceMotion}
+                  />
                 )}
-                className="h-auto w-full"
-              />
+              </>
             ) : (
               <div
                 role="status"

@@ -5,6 +5,7 @@ import {
   VALUES_CARD_COLOR_VARIABLES,
   VALUES_CARD_SIZE,
   type PreparedValuesCard,
+  type ValuesCardCharacterTarget,
   type ValuesCardModel,
   type ValuesCardPreparation,
 } from "@game/data/src/ValuesCard"
@@ -68,6 +69,7 @@ export async function prepareWebValuesCard(
       )
     const font = (size: number, weight: CardText["weight"]) =>
       `${weight} ${size}px Arial, sans-serif`
+    const targets = new Map<number | "hero", ValuesCardCharacterTarget>()
     const painter: ValuesCardPainter = {
       rectangle: (bounds, color) => {
         context.fillStyle = color
@@ -84,6 +86,8 @@ export async function prepareWebValuesCard(
         context.fillText(value, x, y)
       },
       sprite: (key, source, target, sampling = "pixel") => {
+        if ((key === "hero" || typeof key === "number") && !targets.has(key))
+          targets.set(key, { key, ...target })
         const image = key === "hero" ? hero?.canvas : images.get(key)
         if (!image) throw new Error("Card artwork is unavailable")
         context.imageSmoothingEnabled = sampling === "smooth"
@@ -144,6 +148,7 @@ export async function prepareWebValuesCard(
       format === "png" ? previewUri : URL.createObjectURL(still)
     return {
       format,
+      characterTargets: [...targets.values()],
       previewUri,
       stillPreviewUri,
       byteLength: blob.size,

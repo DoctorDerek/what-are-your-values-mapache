@@ -32,6 +32,7 @@ let file: PreparedValuesCard
 beforeEach(() => {
   file = {
     format: "gif",
+    characterTargets: [],
     previewUri: "http://localhost/card.gif",
     stillPreviewUri: "http://localhost/card.png",
     byteLength: 100,

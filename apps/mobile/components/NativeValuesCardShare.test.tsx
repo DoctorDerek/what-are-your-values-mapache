@@ -14,6 +14,10 @@ import {
 import NativeValuesCardShare from "@/components/NativeValuesCardShare"
 import { prepareNativeValuesCard } from "@/lib/NativeValuesCardExport"
 
+jest.mock("@/lib/ComposeNativeHeroes99", () => ({
+  composeNativeHeroes99: jest.fn(),
+}))
+
 jest.mock("@/lib/NativeValuesCardExport", () => ({
   prepareNativeValuesCard: jest.fn(),
 }))
@@ -56,6 +60,7 @@ let file: PreparedValuesCard
 beforeEach(() => {
   file = {
     format: "gif",
+    characterTargets: [],
     previewUri: "file:///card.gif",
     stillPreviewUri: "file:///card.png",
     byteLength: 100,
