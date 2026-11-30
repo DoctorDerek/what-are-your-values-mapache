@@ -1,0 +1,143 @@
+import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
+import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
+import {
+  VALUES_CARD_COLOR_VARIABLES,
+  type ValuesCardModel,
+} from "@game/data/src/ValuesCard"
+import { encodeGif } from "@game/utils/src/EncodeGif"
+import type { StaticImageData } from "next/image"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { createTestClip } from "@/components/SeethingSwarmBattleStage.test-fixture"
+import { composeHeroes99 } from "@/lib/ComposeHeroes99"
+import { prepareWebValuesCard } from "@/lib/ValuesCardExport"
+import { decodeCharacterImage } from "@/lib/WebCharacterArt"
+
+vi.mock("@/lib/ComposeHeroes99", () => ({ composeHeroes99: vi.fn() }))
+vi.mock("@/lib/WebCharacterArt", () => ({ decodeCharacterImage: vi.fn() }))
+vi.mock("@game/utils/src/EncodeGif", () => ({ encodeGif: vi.fn() }))
+
+const animal = createTestClip("catset/cat04_light_gray", "idle")
+const row = {
+  name: "Curiosity",
+  level: 3,
+  levelLabel: "Level 3",
+  rankLabel: "#1",
+  medal: "gold",
+  animal,
+} as const
+const model: ValuesCardModel<StaticImageData> = {
+  title: "My values",
+  invitation: "Explore these values",
+  copy: getLocaleCatalog().card,
+  hasComparisons: true,
+  appearance: DEFAULT_HEROES99_APPEARANCE,
+  values: [
+    row,
+    { ...row, name: "Kindness", rankLabel: "#2", medal: null, animal: null },
+  ],
+}
+const canvasPrototype = HTMLCanvasElement.prototype
+const originalContext = Object.getOwnPropertyDescriptor(
+  canvasPrototype,
+  "getContext",
+)!
+const originalFonts = Object.getOwnPropertyDescriptor(document, "fonts")
+const drawImage =
+  vi.fn<(image: CanvasImageSource, ...coordinates: number[]) => void>()
+const bitmap = () => ({ width: 32, height: 32, close: vi.fn() })
+
+beforeEach(() => {
+  drawImage.mockClear()
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  })
+  for (const token of VALUES_CARD_COLOR_VARIABLES)
+    document.documentElement.style.setProperty(token, "#334455")
+  Object.defineProperty(canvasPrototype, "getContext", {
+    configurable: true,
+    value: () => ({
+      drawImage,
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      measureText: (text: string) => ({ width: text.length * 8 }),
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+    }),
+  })
+  vi.spyOn(canvasPrototype, "toBlob").mockImplementation((accept, type) =>
+    accept(new Blob(["still"], { type })),
+  )
+})
+afterEach(() => {
+  Object.defineProperty(canvasPrototype, "getContext", originalContext)
+  if (originalFonts) Object.defineProperty(document, "fonts", originalFonts)
+  else Reflect.deleteProperty(document, "fonts")
+  for (const token of VALUES_CARD_COLOR_VARIABLES)
+    document.documentElement.style.removeProperty(token)
+  vi.restoreAllMocks()
+})
+
+it.each(["gif", "png"] as const)(
+  "registers each interactive %s target exactly where its exported art is painted",
+  async (format) => {
+    const cat = bitmap()
+    const medal = bitmap()
+    vi.mocked(decodeCharacterImage).mockImplementation(async (source) =>
+      source === animal.asset.src ? cat : medal,
+    )
+    const canvas = document.createElement("canvas")
+    const bounds = { left: 1, top: 5, width: 40, height: 70 }
+    vi.mocked(composeHeroes99).mockResolvedValue({
+      canvas,
+      bounds,
+      idleBounds: bounds,
+      width: 40,
+      height: 70,
+    })
+    vi.mocked(encodeGif).mockImplementation(async ({ render }) => {
+      render(1)
+      render(2)
+      return new Uint8Array([1, 2, 3])
+    })
+    vi.spyOn(URL, "createObjectURL")
+      .mockReturnValueOnce("blob:export")
+      .mockReturnValueOnce("blob:still")
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    const includeHero = format === "gif"
+    const card = await prepareWebValuesCard(model, {
+      format,
+      includeHero,
+      includeLevels: true,
+      signal: new AbortController().signal,
+    })
+    expect(card.characterTargets.map(({ key }) => key)).toEqual(
+      includeHero ? ["hero", 0] : [0],
+    )
+    for (const target of card.characterTargets) {
+      const sprite = target.key === "hero" ? canvas : cat
+      const painted = drawImage.mock.calls.filter(([image]) => image === sprite)
+      expect(painted.length).toBe(includeHero ? 3 : 1)
+      for (const call of painted)
+        expect(call.slice(5)).toEqual([
+          target.x,
+          target.y,
+          target.width,
+          target.height,
+        ])
+      expect(target.width).toBeGreaterThan(0)
+      expect(target.height).toBeGreaterThan(0)
+    }
+    expect(drawImage.mock.calls.some(([image]) => image === medal)).toBe(true)
+    if (includeHero)
+      expect(vi.mocked(composeHeroes99).mock.lastCall?.[3]).toBe("idle")
+    expect(card.stillPreviewUri).toBe(
+      includeHero ? "blob:still" : card.previewUri,
+    )
+    expect(cat.close).toHaveBeenCalledOnce()
+    expect(medal.close).toHaveBeenCalledOnce()
+    card.dispose()
+    expect(revoke.mock.calls.flat()).toEqual(
+      includeHero ? ["blob:export", "blob:still"] : ["blob:export"],
+    )
+  },
+)
