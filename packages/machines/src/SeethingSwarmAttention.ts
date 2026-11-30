@@ -27,9 +27,11 @@ export function updateSeethingSwarmAttention(
 ): SeethingSwarmAttentionState {
   const enters =
     canAnimate &&
+    !previous.isActive &&
+    alternativeCount > 0 &&
     isAttended &&
     (!previous.isAttended || tapRequest !== previous.tapRequest)
-  const isActive = canAnimate && isAttended && (enters || previous.isActive)
+  const isActive = canAnimate && (enters || previous.isActive)
   if (
     previous.isAttended === isAttended &&
     previous.isActive === isActive &&
@@ -48,4 +50,13 @@ export function updateSeethingSwarmAttention(
     generation:
       previous.generation + (enters || previous.isActive !== isActive ? 1 : 0),
   }
+}
+
+export function completeSeethingSwarmAttention(
+  state: SeethingSwarmAttentionState,
+  generation: number,
+): SeethingSwarmAttentionState {
+  return state.isActive && state.generation === generation
+    ? { ...state, isActive: false }
+    : state
 }

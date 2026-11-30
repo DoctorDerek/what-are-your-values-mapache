@@ -4,10 +4,11 @@ import ValueSummaryRow, {
   type ValueSummaryPresentation,
   type ValueSummaryRowParts,
 } from "@game/ui/src/ValueSummaryRow"
-import { View } from "react-native"
+import { Pressable, View } from "react-native"
 import NativeRankMedal from "@/components/NativeRankMedal"
 import NativeValueAnimal from "@/components/NativeValueAnimal"
 import { Text } from "@/components/ui/text"
+import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 const Group: ValueSummaryRowParts["Group"] = ({ children, className }) => (
   <View className={className}>{children}</View>
@@ -43,21 +44,29 @@ export default function NativeHubValueRow({
   runtimeClipCatalog: SeethingSwarmRuntimeClipCatalog<number>
   presentation?: ValueSummaryPresentation
 }) {
+  const attention = useAnimalAttentionInput()
   return (
-    <ValueSummaryRow
-      value={rankedValue}
-      hasComparisons={showRank}
-      presentation={presentation}
-      parts={parts}
-      renderAnimal={(size) => (
-        <NativeValueAnimal
-          size={size}
-          testID={`${presentation === "hub" ? "hub" : "matching"}-animal-${rankedValue.definition.id}`}
-          definition={rankedValue.definition}
-          runtimeClipCatalog={runtimeClipCatalog}
-          shouldReduceMotion={shouldReduceMotion}
-        />
-      )}
-    />
+    <Pressable
+      accessible={false}
+      focusable={false}
+      {...attention.attentionHandlers}
+    >
+      <ValueSummaryRow
+        value={rankedValue}
+        hasComparisons={showRank}
+        presentation={presentation}
+        parts={parts}
+        renderAnimal={(size) => (
+          <NativeValueAnimal
+            size={size}
+            attention={attention}
+            testID={`${presentation === "hub" ? "hub" : "matching"}-animal-${rankedValue.definition.id}`}
+            definition={rankedValue.definition}
+            runtimeClipCatalog={runtimeClipCatalog}
+            shouldReduceMotion={shouldReduceMotion}
+          />
+        )}
+      />
+    </Pressable>
   )
 }

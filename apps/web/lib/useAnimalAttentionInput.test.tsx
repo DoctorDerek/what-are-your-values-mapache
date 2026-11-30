@@ -61,6 +61,7 @@ describe("Shared animal attention input", () => {
       const output = screen.getByRole("status")
       const pointer = {
         pointerType,
+        isPrimary: true,
         pointerId: 1,
         button: 0,
         clientX: 10,
@@ -111,6 +112,7 @@ describe("Shared animal attention input", () => {
     const row = screen.getByRole("region")
     const touch = {
       pointerType: "touch",
+      isPrimary: true,
       pointerId: 1,
       clientX: 10,
       clientY: 10,

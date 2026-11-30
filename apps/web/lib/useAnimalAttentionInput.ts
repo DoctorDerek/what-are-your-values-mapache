@@ -19,6 +19,7 @@ export default function useAnimalAttentionInput(
   const [tapRequest, setTapRequest] = useState(0)
   const ownsTarget = (target: EventTarget) =>
     scope !== "row" || !(target instanceof Element && target.closest("button"))
+  const completed = useRef(false)
   const lastPointerType = useRef<string | null>(null)
   const pendingTap = useRef<{ pointerId: number; x: number; y: number } | null>(
     null,
@@ -27,8 +28,13 @@ export default function useAnimalAttentionInput(
   return {
     isAttended: isHovered || isFocused || isTapped,
     tapRequest,
-    activateAttention: () => {
-      if (lastPointerType.current !== "touch") onAttentionRequest?.()
+    acceptsClick: (event: MouseEvent<HTMLElement>) =>
+      event.detail === 0 || completed.current,
+    activateAttention: (event: MouseEvent<HTMLElement>) => {
+      if (event.detail === 0 && lastPointerType.current !== "touch") {
+        setTapRequest((previous) => previous + 1)
+        onAttentionRequest?.()
+      }
     },
     attentionHandlers: {
       onMouseDown: (event: MouseEvent<HTMLElement>) => {
@@ -56,12 +62,13 @@ export default function useAnimalAttentionInput(
         }
       },
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        completed.current = false
         lastPointerType.current = event.pointerType
         pendingTap.current = null
         if (
           !ownsTarget(event.target) ||
           event.button !== 0 ||
-          (scope !== "row" && event.pointerType !== "touch")
+          event.isPrimary === false
         )
           return
         setIsTapped(false)
@@ -75,7 +82,8 @@ export default function useAnimalAttentionInput(
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
         const tap = pendingTap.current
         if (
-          tap?.pointerId === event.pointerId &&
+          tap !== null &&
+          tap.pointerId === event.pointerId &&
           Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >
             ANIMAL_TAP_MOVEMENT_TOLERANCE_PX
         )
@@ -84,18 +92,21 @@ export default function useAnimalAttentionInput(
       onPointerUp: (event: PointerEvent<HTMLElement>) => {
         const tap = pendingTap.current
         if (
-          tap?.pointerId === event.pointerId &&
+          tap !== null &&
+          tap.pointerId === event.pointerId &&
           ownsTarget(event.target) &&
           Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <=
             ANIMAL_TAP_MOVEMENT_TOLERANCE_PX
         ) {
+          completed.current = true
           setIsTapped(true)
-          if (scope === "row") setTapRequest((previous) => previous + 1)
+          setTapRequest((previous) => previous + 1)
           onAttentionRequest?.()
         }
         pendingTap.current = null
       },
       onPointerCancel: () => {
+        completed.current = false
         pendingTap.current = null
         setIsHovered(false)
         setIsTapped(false)
@@ -106,7 +117,11 @@ export default function useAnimalAttentionInput(
         setIsFocused(true)
       },
       onFocus: (event: FocusEvent<HTMLElement>) => {
-        if (ownsTarget(event.target) && lastPointerType.current !== "touch") {
+        if (
+          ownsTarget(event.target) &&
+          !pendingTap.current &&
+          lastPointerType.current !== "touch"
+        ) {
           setIsFocused(true)
           onAttentionRequest?.()
         }
