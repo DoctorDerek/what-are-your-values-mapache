@@ -6,10 +6,11 @@ import type {
 } from "@game/data/src/ValuesCard"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { createTestClip } from "@/components/SeethingSwarmBattleStage.test-fixture"
 import ValuesCardShare from "@/components/ValuesCardShare"
-import { SEETHING_SWARM_WEB_RUNTIME_CLIP_CATALOG as catalog } from "@/generated/seethingswarm/SeethingSwarmRuntimeClipCatalog"
 import { prepareWebValuesCard } from "@/lib/ValuesCardExport"
 
+const previewAnimalId = vi.hoisted(() => "catset/cat04_light_gray" as const)
 vi.mock(
   "@/generated/seethingswarm/SeethingSwarmRuntimeClipCatalog",
   async () => {
@@ -17,7 +18,7 @@ vi.mock(
       await import("@/components/SeethingSwarmBattleStage.test-fixture")
     return {
       SEETHING_SWARM_WEB_RUNTIME_CLIP_CATALOG:
-        createSeethingSwarmTestCatalogForAnimals(["catset/cat04_light_gray"]),
+        createSeethingSwarmTestCatalogForAnimals([previewAnimalId]),
     }
   },
 )
@@ -69,10 +70,7 @@ beforeEach(() => {
 })
 
 function previewWithCharacters() {
-  if (catalog.mode !== "licensed")
-    throw new Error("Expected the test animal roster")
-  const clip = catalog.animals[0]?.characterClips[0]
-  if (!clip) throw new Error("Expected the test cat's calm pose")
+  const clip = createTestClip(previewAnimalId, "idle")
   const box = { x: 300, y: 100, width: 90, height: 80 }
   file = {
     ...file,
