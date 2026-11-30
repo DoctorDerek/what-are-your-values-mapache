@@ -3,7 +3,9 @@ import type {
   ValuesCardModel,
 } from "@game/data/src/ValuesCard"
 import { VALUES_CARD_SIZE } from "@game/data/src/ValuesCard"
+import type { CardRectangle } from "@game/data/src/ValuesCardScene"
 import { valuesCardAnimalStage } from "@game/data/src/ValuesCardScene"
+import { getValuesCardCharacterControlBounds } from "@game/data/src/ValuesCardValueLayout"
 import type { StaticImageData } from "next/image"
 import type { CSSProperties } from "react"
 import { useState } from "react"
@@ -15,10 +17,12 @@ import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 function CardAnimal({
   value,
   target,
+  control,
   reduced,
 }: {
   value: ValuesCardModel<StaticImageData>["values"][number]
   target: ValuesCardCharacterTarget
+  control: CardRectangle
   reduced: boolean
 }) {
   const { attentionHandlers, activateAttention, isAttended, tapRequest } =
@@ -37,12 +41,12 @@ function CardAnimal({
     >
       <svg
         aria-hidden="true"
-        viewBox={`0 0 ${target.width} ${target.height}`}
+        viewBox={`${control.x} ${control.y} ${control.width} ${control.height}`}
         className="pointer-events-none absolute inset-0 size-full overflow-visible"
       >
         <foreignObject
-          x={stage.left}
-          y={stage.top}
+          x={target.x + stage.left}
+          y={target.y + stage.top}
           width={stage.geometry.width}
           height={stage.geometry.height}
           className="overflow-visible"
@@ -75,38 +79,42 @@ export default function ValuesCardCharacters({
 }) {
   return (
     <div className="pointer-events-none absolute inset-0">
-      {targets.map((target) => (
-        <div
-          key={target.key}
-          className="absolute top-(--character-y) left-(--character-x) h-(--character-height) w-(--character-width)"
-          style={
-            {
-              "--character-x": `${(100 * target.x) / VALUES_CARD_SIZE.width}%`,
-              "--character-y": `${(100 * target.y) / VALUES_CARD_SIZE.height}%`,
-              "--character-width": `${(100 * target.width) / VALUES_CARD_SIZE.width}%`,
-              "--character-height": `${(100 * target.height) / VALUES_CARD_SIZE.height}%`,
-            } as CSSProperties
-          }
-        >
-          {target.key === "hero" ? (
-            <Heroes99Hero
-              appearance={model.appearance}
-              className="pointer-events-auto size-full"
-              shouldReduceMotion={reduced}
-              previewOverlay
-              stillAtRest
-            />
-          ) : (
-            model.values[target.key] && (
-              <CardAnimal
-                value={model.values[target.key]!}
-                target={target}
-                reduced={reduced}
+      {targets.map((target) => {
+        const control = getValuesCardCharacterControlBounds(target)
+        return (
+          <div
+            key={target.key}
+            className="absolute top-(--character-y) left-(--character-x) h-(--character-height) w-(--character-width)"
+            style={
+              {
+                "--character-x": `${(100 * control.x) / VALUES_CARD_SIZE.width}%`,
+                "--character-y": `${(100 * control.y) / VALUES_CARD_SIZE.height}%`,
+                "--character-width": `${(100 * control.width) / VALUES_CARD_SIZE.width}%`,
+                "--character-height": `${(100 * control.height) / VALUES_CARD_SIZE.height}%`,
+              } as CSSProperties
+            }
+          >
+            {target.key === "hero" ? (
+              <Heroes99Hero
+                appearance={model.appearance}
+                className="pointer-events-auto size-full"
+                shouldReduceMotion={reduced}
+                previewOverlay
+                stillAtRest
               />
-            )
-          )}
-        </div>
-      ))}
+            ) : (
+              model.values[target.key] && (
+                <CardAnimal
+                  value={model.values[target.key]!}
+                  target={target}
+                  control={control}
+                  reduced={reduced}
+                />
+              )
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }

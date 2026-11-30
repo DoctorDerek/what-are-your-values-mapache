@@ -4,6 +4,7 @@ import {
   type ValuesCardModel,
 } from "@game/data/src/ValuesCard"
 import { valuesCardAnimalStage } from "@game/data/src/ValuesCardScene"
+import { getValuesCardCharacterControlBounds } from "@game/data/src/ValuesCardValueLayout"
 import { useState } from "react"
 import { Pressable, View } from "react-native"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
@@ -36,7 +37,7 @@ function CardAnimal({
       <View
         pointerEvents="none"
         className="absolute"
-        style={{ left: stage.left, top: stage.top }}
+        style={{ left: target.x + stage.left, top: target.y + stage.top }}
       >
         <NativeSeethingSwarmHubAnimal
           calmClip={clip}
@@ -73,8 +74,11 @@ export default function NativeValuesCardCharacters({
     >
       {scale > 0 &&
         targets.map((target) => {
+          const control = getValuesCardCharacterControlBounds(target)
           const bounds = {
-            ...target,
+            key: target.key,
+            x: (target.x - control.x) * scale,
+            y: (target.y - control.y) * scale,
             width: target.width * scale,
             height: target.height * scale,
           }
@@ -84,10 +88,10 @@ export default function NativeValuesCardCharacters({
               pointerEvents="box-none"
               className="absolute"
               style={{
-                left: target.x * scale,
-                top: target.y * scale,
-                width: bounds.width,
-                height: bounds.height,
+                left: control.x * scale,
+                top: control.y * scale,
+                width: control.width * scale,
+                height: control.height * scale,
               }}
             >
               {target.key === "hero" ? (

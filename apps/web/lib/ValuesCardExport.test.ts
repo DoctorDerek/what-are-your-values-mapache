@@ -4,6 +4,7 @@ import {
   VALUES_CARD_COLOR_VARIABLES,
   type ValuesCardModel,
 } from "@game/data/src/ValuesCard"
+import { getValuesCardCharacterControlBounds } from "@game/data/src/ValuesCardValueLayout"
 import { encodeGif } from "@game/utils/src/EncodeGif"
 import type { StaticImageData } from "next/image"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
@@ -124,6 +125,14 @@ it.each(["gif", "png"] as const)(
           target.width,
           target.height,
         ])
+      const control = getValuesCardCharacterControlBounds(target)
+      expect(control.x).toBe(target.x)
+      expect(control.y).toBeLessThanOrEqual(target.y)
+      expect(control.y + control.height).toBeGreaterThanOrEqual(
+        target.y + target.height,
+      )
+      if (target.key === "hero") expect(control).toEqual(target)
+      else expect(control.width).toBeGreaterThan(target.width)
       expect(target.width).toBeGreaterThan(0)
       expect(target.height).toBeGreaterThan(0)
     }

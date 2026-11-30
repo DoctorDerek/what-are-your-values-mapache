@@ -21,15 +21,28 @@ async function battleAndExport(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Share my values card" })
   await dialog.getByRole("button", { name: "PNG · Still", exact: true }).click()
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  const animal = dialog
+  await page.setViewportSize({ width: 320, height: 720 })
+  const animals = dialog
     .getByRole("button")
     .filter({ has: page.locator("[data-hub-active-clip]") })
-    .first()
+  const animal = animals.first()
+  await expect(animal).toBeVisible()
+  const rows = await animals.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const { width, top, bottom } = button.getBoundingClientRect()
+      return { width, top, bottom }
+    }),
+  )
+  for (const [index, row] of rows.entries()) {
+    expect(row.width).toBeGreaterThanOrEqual(44)
+    const previous = rows[index - 1]
+    if (previous) expect(row.top).toBeGreaterThanOrEqual(previous.bottom - 1)
+  }
   const frame = animal.locator(
     "[data-hub-active-clip=true] [data-playback-mode]",
   )
   await expect(frame).toHaveAttribute("data-playback-mode", "static")
-  await animal.hover()
+  await animal.hover({ position: { x: rows[0]!.width - 4, y: 4 } })
   await expect(frame).not.toHaveAttribute("data-playback-mode", "static")
   await expect(frame).toHaveAttribute("data-playback-mode", "static")
   await animal.click()
