@@ -8,15 +8,12 @@ import {
   writeFile,
 } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { promisify } from "node:util"
-import { gzip } from "node:zlib"
 import {
   CHARACTER_ART_HEADER_BYTES,
   CHARACTER_ART_ROOT,
   characterArtMember,
 } from "#game/data/src/CharacterArtDelivery"
-
-const compress = promisify(gzip)
+import encodeWebCharacterImage from "./encodeWebCharacterImage"
 
 async function listMembers(
   root: string,
@@ -49,7 +46,10 @@ export default async function prepareWebCharacterArt(repositoryRoot: string) {
   const offsets = new Map<string, number>()
   let nextOffset = 0
   for (const { key, file } of members) {
-    const bytes = await readFile(file)
+    const bytes = await encodeWebCharacterImage(
+      await readFile(file),
+      key.startsWith(characterArtMember("heroes", "layers/")),
+    )
     const digest = createHash("sha256").update(bytes).digest("hex")
     let offset = offsets.get(digest)
     if (offset === undefined) {
@@ -70,9 +70,7 @@ export default async function prepareWebCharacterArt(repositoryRoot: string) {
     const table = Buffer.from(JSON.stringify(index))
     const header = Buffer.alloc(CHARACTER_ART_HEADER_BYTES)
     header.writeUInt32LE(table.length)
-    const pack = await compress(Buffer.concat([header, table, ...chunks]), {
-      level: 6,
-    })
+    const pack = Buffer.concat([header, table, ...chunks])
     digest = createHash("sha256").update(pack).digest("hex")
     const temporary = join(output, digest + "." + randomUUID() + ".tmp")
     try {

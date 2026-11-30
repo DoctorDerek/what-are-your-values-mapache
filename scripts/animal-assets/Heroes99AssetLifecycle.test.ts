@@ -39,6 +39,7 @@ const sourceOwners = [
   "scripts/animal-assets/Heroes99AssetPreparer.ts",
   "packages/data/src/Heroes99Appearance.ts",
   "packages/data/src/Heroes99DressingRoom.ts",
+  "packages/data/src/Heroes99Presentation.ts",
   "packages/data/src/Heroes99RuntimeAssets.ts",
   "packages/data/src/Heroes99SpatialArchitecture.ts",
 ]

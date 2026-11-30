@@ -33,10 +33,7 @@ export default function CharacterArtProvider({
     }
     prepare()
     window.addEventListener("online", prepare)
-    return () => {
-      window.removeEventListener("online", prepare)
-      art.releaseUrls()
-    }
+    return () => window.removeEventListener("online", prepare)
   }, [art])
   return <ArtContext value={art}>{children}</ArtContext>
 }

@@ -5,15 +5,18 @@ import {
 import {
   getHeroes99MotionBounds,
   getHeroes99PresentationFrames,
+  HEROES99_PACKED_STRIP,
   type Heroes99PresentationMode,
 } from "@game/data/src/Heroes99Presentation"
 import {
   unionHeroes99Bounds,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
-import { HEROES99_SPATIAL_ARCHITECTURE } from "@game/data/src/Heroes99SpatialArchitecture"
 import type { StaticImageData } from "next/image"
-import { readCharacterImage, type WebCharacterArt } from "@/lib/WebCharacterArt"
+import {
+  decodeCharacterImage,
+  type WebCharacterArt,
+} from "@/lib/WebCharacterArt"
 
 export async function composeHeroes99(
   appearance: Heroes99Appearance,
@@ -27,8 +30,12 @@ export async function composeHeroes99(
     if (!layer) throw new Error("Hero layers are unavailable")
     return layer
   })
-  const { sheet_width_px: width, sheet_height_px: height } =
-    HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
+  const { width, height } = layers[0]!.source
+  const layout =
+    width === HEROES99_PACKED_STRIP.width &&
+    height === HEROES99_PACKED_STRIP.height
+      ? "strip"
+      : "sheet"
   const idleBounds = unionHeroes99Bounds(
     layers.flatMap((layer) => (layer.bounds.width > 0 ? [layer.bounds] : [])),
   )
@@ -39,11 +46,7 @@ export async function composeHeroes99(
   if (!context) throw new Error("Hero canvas is unavailable")
   context.imageSmoothingEnabled = false
   const loaded = await Promise.allSettled(
-    layers.map(async (layer) => {
-      return createImageBitmap(
-        await readCharacterImage(layer.source.src, signal, art),
-      )
-    }),
+    layers.map((layer) => decodeCharacterImage(layer.source.src, signal, art)),
   )
   try {
     signal.throwIfAborted()
@@ -56,10 +59,13 @@ export async function composeHeroes99(
     for (const result of loaded)
       if (result.status === "fulfilled") result.value.close()
   }
-  const frames = getHeroes99PresentationFrames(mode)
+  const frames = getHeroes99PresentationFrames(mode, layout)
   const bounds =
     mode === "home"
-      ? getHeroes99MotionBounds(context.getImageData(0, 0, width, height).data)
+      ? getHeroes99MotionBounds(
+          context.getImageData(0, 0, width, height).data,
+          layout,
+        )
       : idleBounds
   const strip = document.createElement("canvas")
   strip.width = bounds.width * frames.length

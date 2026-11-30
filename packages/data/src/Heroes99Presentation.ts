@@ -41,48 +41,60 @@ export const HEROES99_FLOURISHES = [
   },
 ] as const
 
-export function getHeroes99PresentationFrames(mode: Heroes99PresentationMode) {
-  const { frame_width_px: width, frame_height_px: height } =
-    HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
-  const idle = Array.from(
-    { length: HEROES99_IDLE_FRAME_COUNT },
-    (_, index) => ({
-      x:
-        ((index + HEROES99_REPRESENTATIVE_FRAME) % HEROES99_IDLE_FRAME_COUNT) *
+type HeroFrameLayout = "sheet" | "strip"
+const {
+  frame_width_px: width,
+  frame_height_px: height,
+  sheet_width_px: sheetWidth,
+} = HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
+const frameOrigin = (x: number, y: number) => Object.freeze({ x, y })
+const sheetFrames = Object.freeze([
+  ...Array.from({ length: HEROES99_IDLE_FRAME_COUNT }, (_, index) =>
+    frameOrigin(
+      ((index + HEROES99_REPRESENTATIVE_FRAME) % HEROES99_IDLE_FRAME_COUNT) *
         width,
-      y: 0,
-    }),
-  )
-  return mode === "idle"
-    ? idle
-    : [
-        ...idle,
-        ...[animations.Attack1, animations.Attack2, animations.Attack3].flatMap(
-          (animation) =>
-            Array.from({ length: count(animation) }, (_, index) => ({
-              x: (animation.cols[0] - 1 + index) * width,
-              y: (animation.row - 1) * height,
-            })),
+      0,
+    ),
+  ),
+  ...[animations.Attack1, animations.Attack2, animations.Attack3].flatMap(
+    (animation) =>
+      Array.from({ length: count(animation) }, (_, index) =>
+        frameOrigin(
+          (animation.cols[0] - 1 + index) * width,
+          (animation.row - 1) * height,
         ),
-      ]
+      ),
+  ),
+])
+const stripFrames = Object.freeze(
+  sheetFrames.map((_, index) => frameOrigin(index * width, 0)),
+)
+export const HEROES99_PACKED_STRIP = Object.freeze({
+  width: stripFrames.length * width,
+  height,
+})
+
+export function getHeroes99PresentationFrames(
+  mode: Heroes99PresentationMode,
+  layout: HeroFrameLayout = "sheet",
+) {
+  const frames = layout === "sheet" ? sheetFrames : stripFrames
+  return mode === "home" ? frames : frames.slice(0, HEROES99_IDLE_FRAME_COUNT)
 }
 
 export function getHeroes99MotionBounds(
   pixels: Uint8Array | Uint8ClampedArray,
+  layout: HeroFrameLayout = "sheet",
 ): Heroes99Bounds {
-  const {
-    frame_width_px: width,
-    frame_height_px: height,
-    sheet_width_px: sheetWidth,
-  } = HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
+  const stride = layout === "sheet" ? sheetWidth : HEROES99_PACKED_STRIP.width
   let left = width
   let top = height
   let right = 0
   let bottom = 0
-  for (const frame of getHeroes99PresentationFrames("home"))
+  for (const frame of getHeroes99PresentationFrames("home", layout))
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++)
-        if (pixels[((frame.y + y) * sheetWidth + frame.x + x) * 4 + 3] > 0) {
+        if (pixels[((frame.y + y) * stride + frame.x + x) * 4 + 3] > 0) {
           left = Math.min(left, x)
           top = Math.min(top, y)
           right = Math.max(right, x + 1)

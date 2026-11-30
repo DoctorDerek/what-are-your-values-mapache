@@ -18,6 +18,7 @@ import {
   applyHeroes99Choice,
   HEROES99_CHOICES,
 } from "#game/data/src/Heroes99DressingRoom"
+import { HEROES99_PACKED_STRIP } from "#game/data/src/Heroes99Presentation"
 import {
   HEROES99_THUMBNAIL,
   unionHeroes99Bounds,
@@ -263,6 +264,7 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
     "scripts/animal-assets/Heroes99AssetPreparer.ts",
     "packages/data/src/Heroes99Appearance.ts",
     "packages/data/src/Heroes99DressingRoom.ts",
+    "packages/data/src/Heroes99Presentation.ts",
     "packages/data/src/Heroes99RuntimeAssets.ts",
     "packages/data/src/Heroes99SpatialArchitecture.ts",
   ])
@@ -305,8 +307,7 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
           platform === 0
             ? JSON.stringify({
                 src: characterArtMember("heroes", `layers/${layer.path}`),
-                width: sheetWidth,
-                height: sheetHeight,
+                ...HEROES99_PACKED_STRIP,
               })
             : `require(${JSON.stringify(relativePath)}) as number`
         entries.push(
