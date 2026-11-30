@@ -32,13 +32,13 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   test.slow(true, "Runs two complete battles and card exports in fresh pages.")
   const acquisitions: string[] = []
   context.on("request", (request) => {
+    if (!request.url().startsWith("http")) return
     const path = new URL(request.url()).pathname
     if (
-      request.url().startsWith("http") &&
-      (path.startsWith(CHARACTER_ART_ROOT) ||
-        /\/(?:[^/]+_strip\d+|choices|skin_c\d+|face_c\d+|[mf]\d+_c\d+_(?:top|bot)|cloth\d+_c\d+_(?:top|bot)|weapon\d+(?:_c\d+)?_(?:top|bot))\.[^/]+\.png$/.test(
-          path,
-        ))
+      path.startsWith(CHARACTER_ART_ROOT) ||
+      /\/(?:[^/]+_strip\d+|choices|skin_c\d+|face_c\d+|[mf]\d+_c\d+_(?:top|bot)|cloth\d+_c\d+_(?:top|bot)|weapon\d+(?:_c\d+)?_(?:top|bot))(?:\.[^/]+)?\.(?:png|webp)$/i.test(
+        path,
+      )
     )
       acquisitions.push(path)
   })
@@ -75,6 +75,9 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   await page.getByRole("button", { name: "Start", exact: true }).click()
   await page.getByRole("button", { name: "Customize my values card" }).click()
   await page.getByRole("button", { name: "Skin 6", exact: true }).click()
+  await page.getByRole("button", { name: "Weapon", exact: true }).click()
+  await page.getByRole("button", { name: "Dagger", exact: true }).click()
+  await page.getByRole("button", { name: "Palette 4", exact: true }).click()
   await expect(
     page
       .getByRole("img", { name: "Your Heroes99 character" })
@@ -94,11 +97,23 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   await expect(
     next.getByRole("button", { name: "Skin 6", exact: true }),
   ).toHaveAttribute("aria-pressed", "true")
+  await next.getByRole("button", { name: "Weapon", exact: true }).click()
   await expect(
-    next
-      .getByRole("img", { name: "Your Heroes99 character" })
-      .locator("canvas"),
-  ).toBeVisible()
+    next.getByRole("button", { name: "Palette 4", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true")
+  const hero = next
+    .getByRole("img", { name: "Your Heroes99 character" })
+    .locator("canvas")
+  await expect(hero).toBeVisible()
+  const pixels = () =>
+    hero.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const savedDagger = await pixels()
+  await context.setOffline(true)
+  await next.getByRole("button", { name: "Palette 1", exact: true }).click()
+  await expect.poll(pixels).not.toBe(savedDagger)
+  await next.getByRole("button", { name: "Palette 4", exact: true }).click()
+  await expect.poll(pixels).toBe(savedDagger)
+  await context.setOffline(false)
   await next.getByRole("button", { name: "Back", exact: true }).click()
   await battleAndExport(next)
   expect(acquisitions).toHaveLength(1)
