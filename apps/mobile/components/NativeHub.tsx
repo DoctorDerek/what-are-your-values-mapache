@@ -177,7 +177,6 @@ export default function NativeHub({
                     <NativeHeroes99Hero
                       appearance={appearance}
                       shouldReduceMotion={shouldReduceMotion}
-                      interactive
                       sizeClassName="h-24 w-[min(10rem,max(4rem,calc(45vw-2rem)))] xl:h-32 xl:w-52"
                     />
                   </View>

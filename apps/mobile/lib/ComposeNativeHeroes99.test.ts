@@ -176,7 +176,7 @@ describe("Heroes99 native composition lifecycle", () => {
         renderer.paint,
       ]),
     )
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       source: { uri: "data:image/png;base64,synthetic-preview" },
       width: 15,
       height: 22,

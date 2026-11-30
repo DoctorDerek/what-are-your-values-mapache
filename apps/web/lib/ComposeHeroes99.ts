@@ -87,6 +87,8 @@ export async function composeHeroes99(
     )
   signal.throwIfAborted()
   return {
+    bounds,
+    idleBounds,
     canvas: strip,
     width: bounds.width,
     height: bounds.height,

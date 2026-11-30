@@ -28,3 +28,25 @@ export function unionHeroes99Bounds(
   const bottom = Math.max(...bounds.map((item) => item.top + item.height))
   return { left, top, width: right - left, height: bottom - top }
 }
+
+export function heroes99ThumbnailClip(
+  idle: Heroes99Bounds,
+  motion: Heroes99Bounds,
+  portrait: boolean,
+) {
+  const { width, height } = HEROES99_THUMBNAIL
+  const crop = portrait ? Math.min(17, idle.height) : idle.height
+  const scale = Math.max(
+    1,
+    Math.floor(Math.min((width - 4) / idle.width, (height - 8) / crop)),
+  )
+  const left = Math.floor((width - idle.width * scale) / 2)
+  const top = Math.floor((height - crop * scale) / 2)
+  return {
+    scale,
+    left: left + (motion.left - idle.left) * scale,
+    top: top + (motion.top - idle.top) * scale,
+    cropTop: top,
+    cropBottom: height - top - crop * scale,
+  }
+}

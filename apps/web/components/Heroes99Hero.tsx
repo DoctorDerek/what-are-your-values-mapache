@@ -10,6 +10,8 @@ import {
   HEROES99_IDLE_CLIP,
 } from "@game/data/src/Heroes99Presentation"
 import {
+  HEROES99_THUMBNAIL,
+  heroes99ThumbnailClip,
   unionHeroes99Bounds,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
@@ -19,6 +21,7 @@ import { heroes99AttentionMachine } from "@game/machines/src/Heroes99AttentionMa
 import { useMachine } from "@xstate/react"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
+import type { ReactNode } from "react"
 import {
   useEffect,
   useLayoutEffect,
@@ -71,12 +74,16 @@ export default function Heroes99Hero({
   appearance,
   shouldReduceMotion,
   className,
-  interactive = false,
+  stillAtRest = false,
+  previewOverlay = false,
+  thumbnail,
 }: {
   appearance: Heroes99Appearance
   shouldReduceMotion: boolean
   className?: string
-  interactive?: boolean
+  stillAtRest?: boolean
+  previewOverlay?: boolean
+  thumbnail?: { request: number; portrait: boolean; poster: ReactNode }
 }) {
   const localizedCopy = useLocaleCatalog()
   const art = useCharacterArt()
@@ -89,17 +96,31 @@ export default function Heroes99Hero({
   const [isActive, setIsActive] = useState(true)
   const [attention, send] = useMachine(heroes99AttentionMachine)
   const canAnimate =
-    interactive && !shouldReduceMotion && isActive && strip !== null && !failed
-  const { attentionHandlers, activateAttention } = useAnimalAttentionInput(() =>
-    send({ type: "HERO_ATTENTION.ACTIVATE" }),
-  )
-  const mode = interactive ? "home" : "idle"
+    !shouldReduceMotion && isActive && strip !== null && !failed
+  const { attentionHandlers, activateAttention, isAttended } =
+    useAnimalAttentionInput(() => send({ type: "HERO_ATTENTION.ACTIVATE" }))
+  const mode = "home"
   const frameCount = getHeroes99PresentationFrames(mode).length
+  const consumed = useRef(0)
+  const request = thumbnail?.request ?? 0
+  useEffect(() => {
+    if (!attention.context.canAnimate || consumed.current === request) return
+    consumed.current = request
+    send({ type: "HERO_ATTENTION.ACTIVATE" })
+  }, [request, attention.context.canAnimate, send])
+  const preview =
+    strip && thumbnail
+      ? heroes99ThumbnailClip(
+          strip.idleBounds,
+          strip.bounds,
+          thumbnail.portrait,
+        )
+      : null
   const isFlourishing = attention.matches("Flourishing")
-  const clip = isFlourishing
-    ? HEROES99_FLOURISHES[attention.context.flourish]
-    : HEROES99_IDLE_CLIP
-  const Surface = interactive ? "button" : "div"
+  const clip =
+    isFlourishing && !thumbnail?.portrait
+      ? HEROES99_FLOURISHES[attention.context.flourish]
+      : HEROES99_IDLE_CLIP
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const update = () => setIsActive(document.visibilityState !== "hidden")
@@ -119,8 +140,10 @@ export default function Heroes99Hero({
     context.clearRect(0, 0, strip.canvas.width, strip.canvas.height)
     context.drawImage(strip.canvas, 0, 0)
   }, [strip, failed, clip.name, attention.context.generation])
+  const awaitingFirstRequest = Boolean(thumbnail && !request)
   useEffect(() => {
     if (art && artStatus !== "ready") return
+    if (awaitingFirstRequest) return
     const controller = new AbortController()
     void composeHeroes99(
       appearance,
@@ -138,28 +161,60 @@ export default function Heroes99Hero({
         if (!controller.signal.aborted) setCompositionFailed(true)
       })
     return () => controller.abort()
-  }, [appearance, mode, art, artStatus])
+  }, [appearance, mode, art, artStatus, awaitingFirstRequest])
+  const Surface = thumbnail ? "span" : "button"
   return (
     <Surface
-      type={interactive ? "button" : undefined}
-      role={interactive ? undefined : "img"}
-      {...(interactive && attentionHandlers)}
-      onClick={interactive ? activateAttention : undefined}
+      type={thumbnail ? undefined : "button"}
+      {...(!thumbnail && attentionHandlers)}
+      onClick={thumbnail ? undefined : activateAttention}
+      aria-hidden={thumbnail ? true : undefined}
       aria-label={
-        failed ? DRESSING_ROOM_COPY.placeholder : DRESSING_ROOM_COPY.character
+        thumbnail
+          ? undefined
+          : failed
+            ? DRESSING_ROOM_COPY.placeholder
+            : DRESSING_ROOM_COPY.character
       }
       className={cx(
         "[container-type:size] relative flex shrink-0 items-end justify-center",
-        interactive &&
-          "cursor-pointer touch-pan-y focus-visible:outline-4 focus-visible:-outline-offset-4",
+        "cursor-pointer touch-pan-y focus-visible:outline-4 focus-visible:-outline-offset-4",
+        shouldReduceMotion && isAttended && "outline-2 -outline-offset-2",
+        previewOverlay && isFlourishing && "bg-player-card-values",
+        thumbnail && "relative overflow-hidden",
         className,
       )}
     >
+      {thumbnail && !isFlourishing && thumbnail.poster}
       {strip && !failed ? (
         <div
-          className="relative aspect-(--hero-aspect) w-[min(100cqw,calc(100cqh*var(--hero-aspect)))] overflow-hidden"
+          className={cx(
+            "aspect-(--hero-aspect) overflow-hidden",
+            thumbnail?.portrait && "[clip-path:var(--hero-crop)]",
+            preview
+              ? "absolute top-(--hero-top) left-(--hero-left) w-(--hero-width)"
+              : previewOverlay
+                ? "absolute top-(--hero-top) left-(--hero-left) w-(--hero-width)"
+                : "relative w-[min(100cqw,calc(100cqh*var(--hero-aspect)))]",
+            (previewOverlay || thumbnail) && !isFlourishing && "invisible",
+          )}
           style={
-            { "--hero-aspect": strip.width / strip.height } as CSSProperties
+            {
+              "--hero-aspect": strip.width / strip.height,
+              ...(preview && {
+                "--hero-left": `${preview.left}px`,
+                "--hero-top": `${preview.top}px`,
+                "--hero-width": `${strip.width * preview.scale}px`,
+                ...(thumbnail?.portrait && {
+                  "--hero-crop": `inset(${Math.max(0, preview.cropTop - preview.top)}px 0 ${Math.max(0, strip.height * preview.scale + preview.top - (HEROES99_THUMBNAIL.height - preview.cropBottom))}px 0)`,
+                }),
+              }),
+              ...(previewOverlay && {
+                "--hero-left": `${(100 * (strip.bounds.left - strip.idleBounds.left)) / strip.idleBounds.width}%`,
+                "--hero-top": `${(100 * (strip.bounds.top - strip.idleBounds.top)) / strip.idleBounds.height}%`,
+                "--hero-width": `${(100 * strip.width) / strip.idleBounds.width}%`,
+              }),
+            } as CSSProperties
           }
         >
           <canvas
@@ -172,6 +227,7 @@ export default function Heroes99Hero({
               "absolute top-0 left-0 h-full w-(--hero-strip-width) max-w-none [image-rendering:pixelated]",
               !shouldReduceMotion &&
                 isActive &&
+                (isFlourishing || !stillAtRest) &&
                 (isFlourishing
                   ? "animate-heroes99-flourish motion-reduce:animate-none"
                   : "animate-heroes99-idle motion-reduce:animate-none"),
@@ -195,6 +251,8 @@ export default function Heroes99Hero({
           />
         </div>
       ) : (
+        !previewOverlay &&
+        !thumbnail &&
         (firstPose(appearance) ?? (
           <span className="text-mapache-vivid-dark max-w-32 text-center text-sm">
             {failed

@@ -73,7 +73,6 @@ export default function PersonalValuesCard({
           <Heroes99Hero
             appearance={appearance}
             shouldReduceMotion={shouldReduceMotion}
-            interactive
             className="h-24 w-full xl:h-32"
           />
         </div>

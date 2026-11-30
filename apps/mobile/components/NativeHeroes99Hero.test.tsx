@@ -27,6 +27,8 @@ jest.mock("uniwind", () => ({
 const compose = jest.mocked(composeNativeHeroes99)
 const strip = {
   source: { uri: "data:image/png;base64,fixture" },
+  bounds: { left: 0, top: 0, width: 40, height: 80 },
+  idleBounds: { left: 0, top: 0, width: 40, height: 80 },
   width: 40,
   height: 80,
 }
@@ -56,7 +58,6 @@ describe("native hero preview", () => {
       <NativeHeroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion={false}
-        interactive
       />,
     )
     const hero = screen.getByRole("button", { name: "Your Heroes99 character" })
@@ -97,7 +98,6 @@ describe("native hero preview", () => {
       <NativeHeroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion
-        interactive
       />,
     )
     await fireEvent.press(hero)
@@ -117,9 +117,9 @@ describe("native hero preview", () => {
       />,
     )
     expect(
-      screen.getByRole("image", { name: "Your Heroes99 character" }),
+      screen.getByRole("button", { name: "Your Heroes99 character" }),
     ).toHaveStyle({ width: 100, height: 160 })
-    expect(image()).toHaveStyle({ width: 480, height: 160 })
+    expect(image()).toHaveStyle({ width: 1760, height: 160 })
     expect(screen.getByTestId("heroes99-frame-viewport", hidden)).toHaveStyle({
       width: 80,
       height: 160,
@@ -175,7 +175,7 @@ describe("native hero preview", () => {
       />,
     )
     expect(
-      screen.getByRole("image", { name: "Hero preview unavailable" }),
+      screen.getByRole("button", { name: "Hero preview unavailable" }),
     ).toBeOnTheScreen()
     await rerender(
       <NativeHeroes99Hero

@@ -20,9 +20,10 @@ type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
 const compose = vi.mocked(composeHeroes99)
 const createStrip = (width = 12): HeroStrip => {
   const canvas = document.createElement("canvas")
-  canvas.width = width * 6
+  canvas.width = width * 22
   canvas.height = 24
-  return { canvas, width, height: 24 }
+  const bounds = { left: 0, top: 0, width, height: 24 }
+  return { canvas, width, height: 24, bounds, idleBounds: bounds }
 }
 
 describe("Heroes99 preview lifecycle", () => {
@@ -35,7 +36,6 @@ describe("Heroes99 preview lifecycle", () => {
         <Heroes99Hero
           appearance={DEFAULT_HEROES99_APPEARANCE}
           shouldReduceMotion={false}
-          interactive
         />
       </Profiler>,
     )
@@ -72,7 +72,6 @@ describe("Heroes99 preview lifecycle", () => {
       <Heroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion={false}
-        interactive
       />,
     )
     const hero = screen.getByRole("button", {
@@ -95,7 +94,6 @@ describe("Heroes99 preview lifecycle", () => {
       <Heroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion
-        interactive
       />,
     )
     fireEvent.click(hero)
@@ -142,12 +140,12 @@ describe("Heroes99 preview lifecycle", () => {
     await waitFor(() =>
       expect(context.drawImage).toHaveBeenCalledWith(firstStrip.canvas, 0, 0),
     )
-    const image = screen.getByRole("img", {
+    const image = screen.getByRole("button", {
       name: DRESSING_ROOM_COPY.character,
     })
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "72")
+    expect(image.querySelector("canvas")).toHaveAttribute("width", "264")
     expect(context.imageSmoothingEnabled).toBe(false)
-    expect(context.clearRect).toHaveBeenCalledWith(0, 0, 72, 24)
+    expect(context.clearRect).toHaveBeenCalledWith(0, 0, 264, 24)
     const stale = Promise.withResolvers<HeroStrip>()
     const current = Promise.withResolvers<HeroStrip>()
     compose
@@ -160,7 +158,7 @@ describe("Heroes99 preview lifecycle", () => {
       />,
     )
     expect(compose.mock.calls[0]![2].aborted).toBe(true)
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "72")
+    expect(image.querySelector("canvas")).toHaveAttribute("width", "264")
     expect(
       screen.queryByText(DRESSING_ROOM_COPY.loading),
     ).not.toBeInTheDocument()
@@ -174,7 +172,7 @@ describe("Heroes99 preview lifecycle", () => {
     const latestStrip = createStrip(15)
     await act(async () => current.resolve(latestStrip))
     await act(async () => stale.resolve(createStrip(20)))
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "90")
+    expect(image.querySelector("canvas")).toHaveAttribute("width", "330")
     expect(context.drawImage).toHaveBeenLastCalledWith(latestStrip.canvas, 0, 0)
     unmount()
     expect(compose.mock.calls[2]![2].aborted).toBe(true)
@@ -188,7 +186,7 @@ describe("Heroes99 preview lifecycle", () => {
         shouldReduceMotion
       />,
     )
-    await screen.findByRole("img", { name: DRESSING_ROOM_COPY.placeholder })
+    await screen.findByRole("button", { name: DRESSING_ROOM_COPY.placeholder })
     expect(screen.getByText(DRESSING_ROOM_COPY.placeholder)).toBeVisible()
     const strip = createStrip()
     compose.mockResolvedValueOnce(strip)
@@ -203,7 +201,7 @@ describe("Heroes99 preview lifecycle", () => {
     )
     expect(
       screen
-        .getByRole("img", { name: DRESSING_ROOM_COPY.character })
+        .getByRole("button", { name: DRESSING_ROOM_COPY.character })
         .querySelector("canvas"),
     ).not.toBeNull()
     expect(
@@ -232,7 +230,7 @@ describe("Heroes99 preview lifecycle", () => {
     )
     await act(async () => stale.reject(new Error("cancelled decode")))
     expect(
-      screen.getByRole("img", { name: DRESSING_ROOM_COPY.character }),
+      screen.getByRole("button", { name: DRESSING_ROOM_COPY.character }),
     ).toBeVisible()
     expect(
       screen.queryByText(DRESSING_ROOM_COPY.placeholder),

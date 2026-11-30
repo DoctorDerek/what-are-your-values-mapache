@@ -119,7 +119,7 @@ describe("Heroes99 browser composition", () => {
         22,
       ]),
     )
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       canvas: contexts[1]!.canvas,
       width: 15,
       height: 22,
