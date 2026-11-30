@@ -35,29 +35,31 @@ function CardAnimal({
       onClick={activateAttention}
       className="pointer-events-auto relative block size-full touch-pan-y focus-visible:outline-4 motion-reduce:hover:outline-2 motion-reduce:active:outline-2"
     >
-      <span
-        className="pointer-events-none absolute top-(--stage-y) left-(--stage-x) h-(--stage-height) w-(--stage-width)"
-        style={
-          {
-            "--stage-x": `${stage.left}px`,
-            "--stage-y": `${stage.top}px`,
-            "--stage-width": `${stage.geometry.width}px`,
-            "--stage-height": `${stage.geometry.height}px`,
-          } as CSSProperties
-        }
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${target.width} ${target.height}`}
+        className="pointer-events-none absolute inset-0 size-full overflow-visible"
       >
-        <SeethingSwarmHubAnimal
-          calmClip={clip}
-          catalog={catalog}
-          geometry={stage.geometry}
-          previewCover={stage.cover}
-          isAttended={isAttended}
-          tapRequest={tapRequest}
-          stillAtRest
-          shouldReduceMotion={reduced}
-          onLoadError={() => setFailed(true)}
-        />
-      </span>
+        <foreignObject
+          x={stage.left}
+          y={stage.top}
+          width={stage.geometry.width}
+          height={stage.geometry.height}
+          className="overflow-visible"
+        >
+          <SeethingSwarmHubAnimal
+            calmClip={clip}
+            catalog={catalog}
+            geometry={stage.geometry}
+            previewCover={stage.cover}
+            isAttended={isAttended}
+            tapRequest={tapRequest}
+            stillAtRest
+            shouldReduceMotion={reduced}
+            onLoadError={() => setFailed(true)}
+          />
+        </foreignObject>
+      </svg>
     </button>
   )
 }
@@ -72,18 +74,19 @@ export default function ValuesCardCharacters({
   reduced: boolean
 }) {
   return (
-    <svg
-      viewBox={`0 0 ${VALUES_CARD_SIZE.width} ${VALUES_CARD_SIZE.height}`}
-      className="pointer-events-none absolute inset-0 size-full"
-    >
+    <div className="pointer-events-none absolute inset-0">
       {targets.map((target) => (
-        <foreignObject
+        <div
           key={target.key}
-          x={target.x}
-          y={target.y}
-          width={target.width}
-          height={target.height}
-          className="overflow-visible"
+          className="absolute top-(--character-y) left-(--character-x) h-(--character-height) w-(--character-width)"
+          style={
+            {
+              "--character-x": `${(100 * target.x) / VALUES_CARD_SIZE.width}%`,
+              "--character-y": `${(100 * target.y) / VALUES_CARD_SIZE.height}%`,
+              "--character-width": `${(100 * target.width) / VALUES_CARD_SIZE.width}%`,
+              "--character-height": `${(100 * target.height) / VALUES_CARD_SIZE.height}%`,
+            } as CSSProperties
+          }
         >
           {target.key === "hero" ? (
             <Heroes99Hero
@@ -102,8 +105,8 @@ export default function ValuesCardCharacters({
               />
             )
           )}
-        </foreignObject>
+        </div>
       ))}
-    </svg>
+    </div>
   )
 }
