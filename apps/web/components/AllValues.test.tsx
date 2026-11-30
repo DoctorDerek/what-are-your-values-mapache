@@ -194,6 +194,8 @@ describe("All Values Component Integration", () => {
     fireEvent.pointerEnter(row, { pointerType: "mouse" })
     await waitFor(() => expect(active()).toBe(crouch))
     fireEvent.pointerCancel(row)
+    expect(active()).toBe(crouch)
+    fireEvent.animationEnd(crouch)
     await waitFor(() => expect(active()).toBe(idle))
   })
   it("shows every fresh value alphabetically with definitions visible and no fabricated Top Five", () => {
