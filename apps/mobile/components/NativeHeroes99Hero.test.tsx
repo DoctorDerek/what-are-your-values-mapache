@@ -1,4 +1,5 @@
 import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
+import { HEROES99_CHOICES } from "@game/data/src/Heroes99DressingRoom"
 import {
   afterEach,
   beforeEach,
@@ -8,8 +9,9 @@ import {
   jest,
 } from "@jest/globals"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { AppState, type AppStateStatus } from "react-native"
+import { AppState, Text, type AppStateStatus } from "react-native"
 import { getAnimatedStyle } from "react-native-reanimated"
+import NativeHeroChoice from "@/components/NativeHeroChoice"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
 import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
 
@@ -53,6 +55,67 @@ afterEach(() => {
 })
 
 describe("native hero preview", () => {
+  it.each(["Skin", "Weapon"] as const)(
+    "shows the %s swatch until its image is decoded and keeps selection on the parent",
+    async (category) => {
+      const choice = HEROES99_CHOICES[category][0]!
+      const select = jest.fn()
+      compose.mockResolvedValue({
+        ...strip,
+        width: 24,
+        height: 32,
+        bounds: { left: 10, top: 5, width: 24, height: 32 },
+        idleBounds: { left: 12, top: 7, width: 20, height: 28 },
+      })
+      await render(
+        <NativeHeroChoice
+          choice={choice}
+          category={category}
+          selected={false}
+          disabled={false}
+          reduced={false}
+          select={select}
+          poster={<Text>Wardrobe swatch</Text>}
+        />,
+      )
+      const option = screen.getByRole("button", { name: choice.label })
+      expect(screen.getAllByRole("button")).toHaveLength(1)
+      expect(screen.getByText("Wardrobe swatch", hidden)).toBeOnTheScreen()
+      expect(compose).not.toHaveBeenCalled()
+
+      await fireEvent(option, "hoverIn")
+      const viewport = () =>
+        screen.getByTestId("heroes99-frame-viewport", hidden)
+      expect(viewport()).toHaveStyle({ opacity: 0 })
+      await fireEvent(image(), "load")
+      expect(select).not.toHaveBeenCalled()
+      expect(screen.queryByText("Wardrobe swatch", hidden)).toBeNull()
+      expect(viewport()).toHaveStyle(
+        category === "Skin"
+          ? { left: -4, top: 14, height: 51, width: 72, opacity: 1 }
+          : { left: 8, top: 8, height: 64, width: 48, opacity: 1 },
+      )
+      await act(async () => {
+        jest.advanceTimersByTime(1100)
+      })
+      expect(viewport()).toHaveStyle({ opacity: 0 })
+      expect(screen.getByText("Wardrobe swatch", hidden)).toBeOnTheScreen()
+
+      await fireEvent(option, "hoverOut")
+      await fireEvent(option, "pressIn")
+      await fireEvent.press(option)
+      await act(async () => {
+        jest.advanceTimersByTime(40)
+      })
+      expect(select).toHaveBeenCalledTimes(1)
+      expect(viewport()).toHaveStyle({ opacity: 1 })
+      expect(getAnimatedStyle(animation())).toMatchObject({
+        transform: [{ translateX: category === "Skin" ? -0 : -576 }],
+      })
+      expect(compose).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it("plays one action per accepted interaction, finishes after exit, and keeps idle for reduced motion", async () => {
     const { rerender } = await render(
       <NativeHeroes99Hero

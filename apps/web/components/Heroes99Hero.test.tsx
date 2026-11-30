@@ -1,8 +1,12 @@
 import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
-import { DRESSING_ROOM_COPY } from "@game/data/src/Heroes99DressingRoom"
+import {
+  DRESSING_ROOM_COPY,
+  HEROES99_CHOICES,
+} from "@game/data/src/Heroes99DressingRoom"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Profiler } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import HeroChoice from "@/components/HeroChoice"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
 
@@ -27,6 +31,69 @@ const createStrip = (width = 12): HeroStrip => {
 }
 
 describe("Heroes99 preview lifecycle", () => {
+  it.each(["Skin", "Weapon"] as const)(
+    "keeps the %s swatch selectable while its matching preview plays",
+    async (category) => {
+      const choice = HEROES99_CHOICES[category][0]!
+      const select = vi.fn()
+      const strip = createStrip(24)
+      strip.canvas.height = 32
+      compose.mockResolvedValue({
+        ...strip,
+        height: 32,
+        bounds: { left: 10, top: 5, width: 24, height: 32 },
+        idleBounds: { left: 12, top: 7, width: 20, height: 28 },
+      })
+      render(
+        <HeroChoice
+          choice={choice}
+          category={category}
+          selected={false}
+          disabled={false}
+          reduced={false}
+          select={select}
+          poster={<span>Wardrobe swatch</span>}
+        />,
+      )
+      const option = screen.getByRole("button", { name: choice.label })
+      expect(screen.getAllByRole("button")).toHaveLength(1)
+      expect(screen.getByText("Wardrobe swatch")).toBeVisible()
+      expect(compose).not.toHaveBeenCalled()
+
+      fireEvent.pointerEnter(option, { pointerType: "mouse" })
+      await waitFor(() =>
+        expect(screen.queryByText("Wardrobe swatch")).toBeNull(),
+      )
+      expect(select).not.toHaveBeenCalled()
+      const frame = () => option.querySelector("canvas")!
+      const viewport = frame().parentElement!
+      const portrait = category === "Skin"
+      expect(frame()).toHaveAttribute(
+        "data-hero-clip",
+        portrait ? "idle" : "attack_1",
+      )
+      expect(viewport.style.getPropertyValue("--hero-left")).toBe(
+        portrait ? "-4px" : "8px",
+      )
+      expect(viewport.style.getPropertyValue("--hero-crop")).toBe(
+        portrait ? "inset(6px 0 39px 0)" : "",
+      )
+      fireEvent.animationEnd(frame())
+      expect(screen.getByText("Wardrobe swatch")).toBeVisible()
+
+      fireEvent.click(option)
+      expect(select).toHaveBeenCalledTimes(1)
+      expect(frame()).toHaveAttribute(
+        "data-hero-clip",
+        portrait ? "idle" : "attack_2",
+      )
+      expect(screen.queryByText("Wardrobe swatch")).toBeNull()
+      fireEvent.animationEnd(frame())
+      expect(screen.getByText("Wardrobe swatch")).toBeVisible()
+      expect(compose).toHaveBeenCalledTimes(1)
+    },
+  )
+
   it("accepts pointer entry on the first committed animation strip", async () => {
     const composition = Promise.withResolvers<HeroStrip>()
     compose.mockReturnValueOnce(composition.promise)
