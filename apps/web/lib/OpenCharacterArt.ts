@@ -14,19 +14,23 @@ export default async function openCharacterArt(
     digest
   )
     throw new Error("Character art release integrity changed")
-  const data = await new Response(
-    new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
-  ).blob()
-  const header = await data.slice(0, CHARACTER_ART_HEADER_BYTES).arrayBuffer()
-  const start =
-    CHARACTER_ART_HEADER_BYTES + new DataView(header).getUint32(0, true)
-  if (start > data.size) throw new Error("Invalid character art index length")
+  if (bytes.byteLength < CHARACTER_ART_HEADER_BYTES)
+    throw new Error("Invalid character art header")
+  const indexLength = new DataView(bytes).getUint32(0, true)
+  const start = CHARACTER_ART_HEADER_BYTES + indexLength
+  if (start > bytes.byteLength)
+    throw new Error("Invalid character art index length")
   const index: unknown = JSON.parse(
-    await data.slice(CHARACTER_ART_HEADER_BYTES, start).text(),
+    new TextDecoder().decode(
+      new Uint8Array(bytes, CHARACTER_ART_HEADER_BYTES, indexLength),
+    ),
   )
   if (!Array.isArray(index) || index.length !== count)
     throw new Error("Invalid character art index")
-  const members = new Map<string, { start: number; end: number }>()
+  const members = new Map<
+    string,
+    { start: number; length: number; url?: string }
+  >()
   for (const entry of index) {
     if (!Array.isArray(entry) || entry.length !== 3)
       throw new Error("Invalid character art entry")
@@ -41,13 +45,24 @@ export default async function openCharacterArt(
       typeof length !== "number" ||
       !Number.isSafeInteger(length) ||
       length < 1 ||
-      start + offset + length > data.size
+      start + offset + length > bytes.byteLength
     )
       throw new Error("Invalid character art bounds")
-    members.set(key, { start: start + offset, end: start + offset + length })
+    members.set(key, { start: start + offset, length })
   }
   return (source: string) => {
     const range = members.get(source)
-    return range && data.slice(range.start, range.end, "image/png")
+    if (!range) return undefined
+    if (!range.url) {
+      const image = new Uint8Array(bytes, range.start, range.length)
+      const base64 =
+        typeof image.toBase64 === "function"
+          ? image.toBase64()
+          : btoa(
+              Array.from(image, (byte) => String.fromCharCode(byte)).join(""),
+            )
+      range.url = `data:image/webp;base64,${base64}`
+    }
+    return range.url
   }
 }

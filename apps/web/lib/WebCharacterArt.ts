@@ -12,7 +12,6 @@ export default function createWebCharacterArt(
   let memberFor: Awaited<ReturnType<typeof openCharacterArt>> | undefined
   let pending: Promise<void> | undefined
   let status: "idle" | "ready" | "failed" = release.count ? "idle" : "ready"
-  const urls = new Map<string, string>()
   const listeners = new Set<() => void>()
   const publish = (next: typeof status) => {
     status = next
@@ -62,40 +61,30 @@ export default function createWebCharacterArt(
       }
     },
     url(source: string) {
-      let url = urls.get(source)
-      if (!url) {
-        const member = memberFor?.(source)
-        if (!member) return undefined
-        url = URL.createObjectURL(member)
-        urls.set(source, url)
-      }
-      return url
-    },
-    async blob(source: string, signal: AbortSignal) {
-      await prepare()
-      signal.throwIfAborted()
-      const member = memberFor?.(source)
-      if (!member) throw new Error("Character art member is unavailable")
-      return member
-    },
-    releaseUrls() {
-      for (const url of urls.values()) URL.revokeObjectURL(url)
-      urls.clear()
+      return memberFor?.(source)
     },
   }
 }
 
 export type WebCharacterArt = ReturnType<typeof createWebCharacterArt>
-export async function readCharacterImage(
+export async function decodeCharacterImage(
   source: string,
   signal: AbortSignal,
   art?: WebCharacterArt,
 ) {
   if (source.startsWith(CHARACTER_ART_MEMBER_PREFIX)) {
     if (!art) throw new Error("Missing character art owner")
-    return art.blob(source, signal)
+    await art.prepare()
+    signal.throwIfAborted()
+    const url = art.url(source)
+    if (!url) throw new Error("Character art member is unavailable")
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    signal.throwIfAborted()
+    return createImageBitmap(image)
   }
   const response = await fetch(source, { signal })
   if (!response.ok) throw new Error("Image could not be loaded")
-  return response.blob()
+  return createImageBitmap(await response.blob())
 }

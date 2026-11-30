@@ -9,11 +9,11 @@ import {
 } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { gunzipSync } from "node:zlib"
 import {
   CHARACTER_ART_HEADER_BYTES,
   characterArtMember,
 } from "#game/data/src/CharacterArtDelivery"
+import sharp from "sharp"
 import { afterEach, beforeEach, expect, it } from "vitest"
 import prepareWebCharacterArt from "./prepareWebCharacterArt"
 
@@ -39,34 +39,44 @@ const readRelease = async () => {
   )
   return release
 }
-it("reads the original bytes independently and deduplicates identical members across releases", async () => {
+it("directly decodes exact WebP pixels and deduplicates identical images across releases", async () => {
   const animal = join(root, "apps/web/generated/seethingswarm/assets/bat.png")
-  const hero = join(root, "apps/web/generated/heroes99/layers/skin.png")
-  const art = Buffer.from("original fixture bytes")
-  await Promise.all([writeFile(animal, art), writeFile(hero, art)])
+  const picker = join(root, "apps/web/generated/heroes99/choices.png")
+  const art = Buffer.from([3, 17, 70, 0, 101, 89, 5, 127, 0, 23, 61, 255])
+  const raw = { width: 3, height: 1, channels: 4 } as const
+  const png = await sharp(art, { raw }).png().toBuffer()
+  await Promise.all([writeFile(animal, png), writeFile(picker, png)])
   await prepareWebCharacterArt(root)
   const { digest, count } = await readRelease()
   expect(count).toBe(2)
   const published = join(root, "apps/web/public/generated/character-art")
   const packed = await readFile(join(published, digest + ".pack"))
   expect(createHash("sha256").update(packed).digest("hex")).toBe(digest)
-  const unpacked = gunzipSync(packed)
-  const start = CHARACTER_ART_HEADER_BYTES + unpacked.readUInt32LE()
+  const start = CHARACTER_ART_HEADER_BYTES + packed.readUInt32LE()
+  const member = packed.subarray(start)
   const entries: unknown = JSON.parse(
-    unpacked.toString("utf8", CHARACTER_ART_HEADER_BYTES, start),
+    packed.toString("utf8", CHARACTER_ART_HEADER_BYTES, start),
   )
   expect(entries).toEqual([
-    [characterArtMember("animals", "assets/bat.png"), 0, art.length],
-    [characterArtMember("heroes", "layers/skin.png"), 0, art.length],
+    [characterArtMember("animals", "assets/bat.png"), 0, member.length],
+    [characterArtMember("heroes", "choices.png"), 0, member.length],
   ])
-  expect(unpacked.subarray(start)).toEqual(art)
+  expect(await sharp(member).metadata()).toMatchObject({
+    format: "webp",
+    width: 3,
+    height: 1,
+  })
+  expect(await sharp(member).ensureAlpha().raw().toBuffer()).toEqual(art)
   await prepareWebCharacterArt(root)
   expect(await readRelease()).toEqual({ digest, count })
-  await writeFile(hero, "changed source")
+  const changed = await sharp(Buffer.alloc(art.length, 255), { raw })
+    .png()
+    .toBuffer()
+  await writeFile(picker, changed)
   await prepareWebCharacterArt(root)
   expect((await readRelease()).digest).not.toBe(digest)
   expect(await readdir(published)).toHaveLength(1)
-  await Promise.all([rm(animal), rm(hero)])
+  await Promise.all([rm(animal), rm(picker)])
   await prepareWebCharacterArt(root)
   expect(await readRelease()).toEqual({ digest: "", count: 0 })
   expect(await readdir(published)).toEqual([])
