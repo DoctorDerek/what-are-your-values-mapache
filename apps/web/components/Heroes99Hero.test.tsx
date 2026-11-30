@@ -1,6 +1,7 @@
 import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
 import { DRESSING_ROOM_COPY } from "@game/data/src/Heroes99DressingRoom"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { Profiler } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
@@ -25,6 +26,46 @@ const createStrip = (width = 12): HeroStrip => {
 }
 
 describe("Heroes99 preview lifecycle", () => {
+  it("accepts pointer entry on the first committed animation strip", async () => {
+    const composition = Promise.withResolvers<HeroStrip>()
+    compose.mockReturnValueOnce(composition.promise)
+    const onCommit = vi.fn<() => void>()
+    render(
+      <Profiler id="hero" onRender={onCommit}>
+        <Heroes99Hero
+          appearance={DEFAULT_HEROES99_APPEARANCE}
+          shouldReduceMotion={false}
+          interactive
+        />
+      </Profiler>,
+    )
+    const hero = screen.getByRole("button", {
+      name: DRESSING_ROOM_COPY.character,
+    })
+    fireEvent.pointerEnter(hero, { pointerType: "mouse" })
+    fireEvent.pointerLeave(hero)
+    onCommit.mockImplementationOnce(() => {
+      expect(hero.querySelector("canvas")).toHaveAttribute(
+        "data-hero-clip",
+        "idle",
+      )
+      hero.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+        }),
+      )
+    })
+    await act(async () => {
+      composition.resolve(createStrip())
+      await composition.promise
+    })
+    expect(hero.querySelector("canvas")).toHaveAttribute(
+      "data-hero-clip",
+      "attack_1",
+    )
+  })
+
   it("plays separate varied flourishes, finishes after exit and ignores overlapping input", async () => {
     compose.mockResolvedValue(createStrip())
     const { rerender } = render(

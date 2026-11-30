@@ -88,6 +88,8 @@ export default function Heroes99Hero({
   const failed = compositionFailed || artStatus === "failed"
   const [isActive, setIsActive] = useState(true)
   const [attention, send] = useMachine(heroes99AttentionMachine)
+  const canAnimate =
+    interactive && !shouldReduceMotion && isActive && strip !== null && !failed
   const { attentionHandlers, activateAttention } = useAnimalAttentionInput(() =>
     send({ type: "HERO_ATTENTION.ACTIVATE" }),
   )
@@ -105,13 +107,10 @@ export default function Heroes99Hero({
     document.addEventListener("visibilitychange", update)
     return () => document.removeEventListener("visibilitychange", update)
   }, [])
-  useEffect(() => {
-    send({
-      type: "HERO_ATTENTION.AVAILABILITY",
-      canAnimate:
-        interactive && !shouldReduceMotion && isActive && !!strip && !failed,
-    })
-  }, [interactive, shouldReduceMotion, isActive, strip, failed, send])
+  useLayoutEffect(() => {
+    if (attention.context.canAnimate !== canAnimate)
+      send({ type: "HERO_ATTENTION.AVAILABILITY", canAnimate })
+  }, [attention.context.canAnimate, canAnimate, send])
   useLayoutEffect(() => {
     if (!strip || !canvas.current) return
     const context = canvas.current.getContext("2d")
