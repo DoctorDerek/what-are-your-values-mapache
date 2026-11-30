@@ -117,7 +117,7 @@ for (const copy of locales) {
       await page
         .getByRole("button", { name: copy.customize, exact: true })
         .click()
-      const hero = page.getByRole("img", { name: copy.hero, exact: true })
+      const hero = page.getByRole("button", { name: copy.hero, exact: true })
       const canvas = hero.locator("canvas")
       await expect(canvas).toBeVisible()
       const readPixels = () =>

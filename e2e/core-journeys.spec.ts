@@ -32,11 +32,11 @@ test("a player previews every appearance category and retains only saved choices
   ).toBeVisible()
   await expect(
     page
-      .getByRole("img", { name: "Your Heroes99 character" })
+      .getByRole("button", { name: "Your Heroes99 character" })
       .locator("canvas"),
   ).toBeVisible()
   const heroCanvas = page
-    .getByRole("img", { name: "Your Heroes99 character" })
+    .getByRole("button", { name: "Your Heroes99 character" })
     .locator("canvas")
   const initialAppearance = await heroCanvas.evaluate(
     (canvas: HTMLCanvasElement) => canvas.toDataURL(),
