@@ -177,7 +177,7 @@ export default function Heroes99Hero({
             : DRESSING_ROOM_COPY.character
       }
       className={cx(
-        "[container-type:size] relative flex shrink-0 items-end justify-center",
+        "[container-type:size] relative flex shrink-0 items-end justify-center [&>*]:pointer-events-none",
         "cursor-pointer touch-pan-y focus-visible:outline-4 focus-visible:-outline-offset-4",
         shouldReduceMotion && isAttended && "outline-2 -outline-offset-2",
         previewOverlay && isFlourishing && "bg-player-card-values",
@@ -229,8 +229,8 @@ export default function Heroes99Hero({
                 isActive &&
                 (isFlourishing || !stillAtRest) &&
                 (isFlourishing
-                  ? "animate-heroes99-flourish motion-reduce:animate-none"
-                  : "animate-heroes99-idle motion-reduce:animate-none"),
+                  ? "animate-heroes99-flourish"
+                  : "animate-heroes99-idle"),
             )}
             style={
               {

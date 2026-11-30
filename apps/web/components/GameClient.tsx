@@ -39,7 +39,6 @@ import { getHubPreparationClips } from "@game/machines/src/SeethingSwarmAssetPre
 import { getErrorMessage } from "@game/utils/src/Errors"
 import RenderRecoveryBoundary from "@game/utils/src/RenderRecoveryBoundary"
 import useRecoverableActorSnapshot from "@game/utils/src/useRecoverableActorSnapshot"
-import { useReducedMotion } from "motion/react"
 import dynamic from "next/dynamic"
 import type { StaticImageData } from "next/image"
 import {
@@ -85,6 +84,7 @@ import {
   downloadPlayerDataFile,
   readPlayerDataFile,
 } from "@/lib/PlayerDataFiles"
+import useSystemReducedMotion from "@/lib/useSystemReducedMotion"
 import useWebExclusiveWriterLease from "@/lib/useWebExclusiveWriterLease"
 import useWebSemanticBack from "@/lib/useWebSemanticBack"
 import { activateWebControllerMenu } from "@/lib/WebControllerFocus"
@@ -106,7 +106,7 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
 
   const state = useRecoverableActorSnapshot(gameActor)
   const send = gameActor.send
-  const systemShouldReduceMotion = useReducedMotion() === true
+  const systemShouldReduceMotion = useSystemReducedMotion()
   const browseAllValuesButtonRef = useRef<HTMLButtonElement>(null)
   const hubRosterScrollTop = useRef(0)
   const preserveHubRosterScroll = useCallback((node: HTMLDivElement | null) => {
