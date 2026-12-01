@@ -135,6 +135,8 @@ describe("native Dressing Room", () => {
     }
     await fireEvent.press(screen.getByRole("button", { name: "Dagger" }))
     await fireEvent.press(screen.getByRole("button", { name: "Palette 4" }))
+    expect(screen.getByRole("button", { name: "Dagger" })).toBeSelected()
+    await fireEvent.press(screen.getByRole("button", { name: "Dagger" }))
     expect(screen.getByRole("button", { name: "Palette 4" })).toBeSelected()
     await fireEvent.press(screen.getByRole("button", { name: "Hair" }))
     await fireEvent.press(screen.getByRole("button", { name: "None" }))

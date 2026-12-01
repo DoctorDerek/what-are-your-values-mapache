@@ -18,7 +18,10 @@ import {
   applyHeroes99Choice,
   HEROES99_CHOICES,
 } from "#game/data/src/Heroes99DressingRoom"
-import { HEROES99_PACKED_STRIP } from "#game/data/src/Heroes99Presentation"
+import {
+  findHeroes99MotionBounds,
+  HEROES99_PACKED_STRIP,
+} from "#game/data/src/Heroes99Presentation"
 import {
   HEROES99_THUMBNAIL,
   unionHeroes99Bounds,
@@ -37,6 +40,7 @@ type PreparedLayer = {
   bytes: Buffer
   firstPose: string
   bounds: Heroes99Bounds
+  motionBounds: Heroes99Bounds | null
   color: string
 }
 const {
@@ -69,10 +73,7 @@ async function listPngPaths(root: string, prefix = ""): Promise<string[]> {
   return paths.sort()
 }
 
-async function inspectLayer(
-  path: string,
-  bytes: Buffer,
-): Promise<PreparedLayer> {
+async function inspectLayer(bytes: Buffer) {
   const metadata = await sharp(bytes).metadata()
   if (metadata.width !== sheetWidth || metadata.height !== sheetHeight)
     throw new Error(
@@ -114,8 +115,9 @@ async function inspectLayer(
     colors.set(color, (colors.get(color) ?? 0) + 1)
   }
   return {
-    path,
-    bytes,
+    motionBounds: findHeroes99MotionBounds(
+      await sharp(bytes).ensureAlpha().raw().toBuffer(),
+    ),
     firstPose:
       "data:image/png;base64," +
       (
@@ -284,25 +286,47 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
   )
   if (isCurrent.every(Boolean)) return
   const layers: PreparedLayer[] = []
-  for (const source of sources)
-    layers.push(await inspectLayer(source.path, source.bytes))
+  const inspected = new Map<string, Awaited<ReturnType<typeof inspectLayer>>>()
+  for (const source of sources) {
+    const digest = createHash("sha256").update(source.bytes).digest("hex")
+    let geometry = inspected.get(digest)
+    if (!geometry) {
+      geometry = await inspectLayer(source.bytes)
+      inspected.set(digest, geometry)
+    }
+    layers.push({ ...source, ...geometry })
+  }
   const atlas = hasSource ? await createThumbnailAtlas(layers) : null
   const palettes = createPalettes(layers)
+  const motionShapes = [
+    ...new Set(
+      layers.flatMap(({ motionBounds }) =>
+        motionBounds ? [JSON.stringify(motionBounds)] : [],
+      ),
+    ),
+  ]
   for (const [platform, outputRoot] of outputRoots.entries()) {
     const preparedRoot = `${outputRoot}.${randomUUID()}.temporary`
     await mkdir(preparedRoot, { recursive: true })
     try {
-      const imports = [
+      const declarations = [
         'import type { Heroes99RuntimeAssets } from "@game/data/src/Heroes99RuntimeAssets"',
       ]
       const entries: string[] = []
       if (platform === 0)
-        imports.push('import type { StaticImageData } from "next/image"')
+        declarations.push('import type { StaticImageData } from "next/image"')
+      if (motionShapes.length)
+        declarations.push(
+          `const motionShapes = [${motionShapes.join(",")}] as const`,
+        )
       for (const layer of layers) {
         const destination = resolve(preparedRoot, "layers", layer.path)
         await mkdir(dirname(destination), { recursive: true })
         await copyFile(resolve(sourceRoot, layer.path), destination)
         const relativePath = `./layers/${layer.path}`
+        const motion = layer.motionBounds
+          ? `motionShapes[${motionShapes.indexOf(JSON.stringify(layer.motionBounds))}]`
+          : "null"
         const source =
           platform === 0
             ? JSON.stringify({
@@ -311,7 +335,7 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
               })
             : `require(${JSON.stringify(relativePath)}) as number`
         entries.push(
-          `${JSON.stringify(layer.path)}: { source: ${source}, bounds: ${JSON.stringify(layer.bounds)} }`,
+          `${JSON.stringify(layer.path)}: { source: ${source}, bounds: ${JSON.stringify(layer.bounds)}, motionBounds: ${motion} }`,
         )
       }
       if (atlas) {
@@ -334,7 +358,7 @@ export async function prepareHeroes99Assets(repositoryRoot: string) {
         : "null"
       await writeFile(
         resolve(preparedRoot, "Heroes99Assets.ts"),
-        `${imports.join("\n")}\nexport const HEROES99_ASSETS = { layers: {${entries.join(",\n")}}, thumbnailAtlas: ${thumbnail}, thumbnailIndexByChoiceId: ${JSON.stringify(atlas?.indices ?? {})}, palettes: ${JSON.stringify(palettes)} } satisfies Heroes99RuntimeAssets<${platform === 0 ? "StaticImageData" : "number"}>\n`,
+        `${declarations.join("\n")}\nexport const HEROES99_ASSETS = { layers: {${entries.join(",\n")}}, thumbnailAtlas: ${thumbnail}, thumbnailIndexByChoiceId: ${JSON.stringify(atlas?.indices ?? {})}, palettes: ${JSON.stringify(palettes)} } satisfies Heroes99RuntimeAssets<${platform === 0 ? "StaticImageData" : "number"}>\n`,
       )
       await writeFile(resolve(preparedRoot, "identity.txt"), identity)
       if (platform === 0)

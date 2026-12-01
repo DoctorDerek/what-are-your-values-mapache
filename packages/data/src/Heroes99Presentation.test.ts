@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  findHeroes99MotionBounds,
   getHeroes99MotionBounds,
   getHeroes99PresentationFrames,
   HEROES99_FLOURISHES,
@@ -47,6 +48,9 @@ describe("Heroes99 shared presentation geometry", () => {
         ] = 255
       const bounds = getHeroes99MotionBounds(pixels, layout)
       expect(bounds).toEqual({ left: 22, top: 8, width: 22, height: 12 })
+      expect(
+        findHeroes99MotionBounds(new Uint8Array(pixels.length), layout),
+      ).toBeNull()
       expect(() =>
         getHeroes99MotionBounds(new Uint8Array(pixels.length), layout),
       ).toThrow("Hero artwork is empty")

@@ -82,10 +82,10 @@ export function getHeroes99PresentationFrames(
   return mode === "home" ? frames : frames.slice(0, HEROES99_IDLE_FRAME_COUNT)
 }
 
-export function getHeroes99MotionBounds(
+export function findHeroes99MotionBounds(
   pixels: Uint8Array | Uint8ClampedArray,
   layout: HeroFrameLayout = "sheet",
-): Heroes99Bounds {
+): Heroes99Bounds | null {
   const stride = layout === "sheet" ? sheetWidth : HEROES99_PACKED_STRIP.width
   let left = width
   let top = height
@@ -100,6 +100,15 @@ export function getHeroes99MotionBounds(
           right = Math.max(right, x + 1)
           bottom = Math.max(bottom, y + 1)
         }
-  if (right <= left || bottom <= top) throw new Error("Hero artwork is empty")
+  if (right <= left || bottom <= top) return null
   return { left, top, width: right - left, height: bottom - top }
+}
+
+export function getHeroes99MotionBounds(
+  pixels: Uint8Array | Uint8ClampedArray,
+  layout: HeroFrameLayout = "sheet",
+) {
+  const bounds = findHeroes99MotionBounds(pixels, layout)
+  if (!bounds) throw new Error("Hero artwork is empty")
+  return bounds
 }

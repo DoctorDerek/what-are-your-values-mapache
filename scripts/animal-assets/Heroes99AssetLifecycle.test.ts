@@ -153,6 +153,7 @@ describe("Heroes99 asset custody and preparation", () => {
       }
     }
     pixels.set([255, 230, 82, 255], (100 * 800 + 799) * 4)
+    pixels.set([255, 230, 82, 255], ((5 * 40 + 10) * 800 + 80) * 4)
     const sheet = await sharp(pixels, {
       raw: { width: 800, height: 680, channels: 4 },
     })
@@ -195,6 +196,11 @@ describe("Heroes99 asset custody and preparation", () => {
       expect(modules[index]).toContain(
         'bounds: {"left":0,"top":0,"width":0,"height":0}',
       )
+      expect(modules[index]).toContain(
+        'const motionShapes = [{"left":47,"top":8,"width":34,"height":18}]',
+      )
+      expect(modules[index]).toContain("motionBounds: motionShapes[0]")
+      expect(modules[index]).toContain("motionBounds: null")
       expect(modules[index]).toContain('"Hair-m4":["#009dae"')
       expect(modules[index]).toContain('"Clothing-14":["#009dae"')
       expect(modules[index]).toContain('"Weapon-dagger":["#009dae"')

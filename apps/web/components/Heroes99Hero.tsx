@@ -8,11 +8,12 @@ import {
   getHeroes99PresentationFrames,
   HEROES99_FLOURISHES,
   HEROES99_IDLE_CLIP,
+  type Heroes99PresentationMode,
 } from "@game/data/src/Heroes99Presentation"
 import {
+  equippedHeroes99Bounds,
   HEROES99_THUMBNAIL,
   heroes99ThumbnailClip,
-  unionHeroes99Bounds,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
 import { HEROES99_SPATIAL_ARCHITECTURE } from "@game/data/src/Heroes99SpatialArchitecture"
@@ -40,16 +41,21 @@ import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
 
-function firstPose(appearance: Heroes99Appearance) {
+function firstPose(
+  appearance: Heroes99Appearance,
+  mode: Heroes99PresentationMode,
+) {
   const assets: Heroes99RuntimeAssets<StaticImageData> = HEROES99_ASSETS
   const sources: Readonly<Record<string, string>> = firstPoses
   const paths = getHeroes99LayerPaths(appearance)
-  const bounds = paths.flatMap((path) => {
-    const bounds = assets.layers[path]?.bounds
-    return bounds && bounds.width > 0 ? [bounds] : []
-  })
-  if (!bounds.length || paths.some((path) => !sources[path])) return null
-  const { left, top, width, height } = unionHeroes99Bounds(bounds)
+  const layers = paths
+    .map((path) => assets.layers[path])
+    .filter((layer) => layer !== undefined)
+  if (layers.length !== paths.length || paths.some((path) => !sources[path]))
+    return null
+  const bounds = equippedHeroes99Bounds(layers, mode)
+  if (!bounds) return null
+  const { left, top, width, height } = bounds
   const grid = HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
   return (
     <svg
@@ -253,7 +259,7 @@ export default function Heroes99Hero({
       ) : (
         !previewOverlay &&
         !thumbnail &&
-        (firstPose(appearance) ?? (
+        (firstPose(appearance, mode) ?? (
           <span className="text-mapache-vivid-dark max-w-32 text-center text-sm">
             {failed
               ? DRESSING_ROOM_COPY.placeholder
