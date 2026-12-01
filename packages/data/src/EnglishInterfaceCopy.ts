@@ -96,6 +96,8 @@ export const INTERFACE_FORMATTER_SAMPLES: Readonly<
 > = Object.freeze({
   "interfaceCopy.results.profileLevel": [["1"], ["1,000"]],
   "interfaceCopy.results.profileXp": [["0"], ["10,000"]],
+  "interfaceCopy.heroChoices.equipWeapon": [["Wand"], ["Daga"]],
+  "interfaceCopy.heroChoices.keepWeapon": [["Dagger"], ["Varita · Paleta 4"]],
   ...Object.fromEntries(
     ["skin", "face", "style", "outfit", "palette"].map((key) => [
       `interfaceCopy.heroChoices.${key}`,
