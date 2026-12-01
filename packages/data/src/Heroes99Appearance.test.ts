@@ -5,12 +5,16 @@ import {
   randomizeHeroes99Appearance,
   readHeroes99Appearance,
 } from "./Heroes99Appearance"
+import { HEROES99_CHOICE_COPY } from "./Heroes99ChoiceCopy"
 import {
   applyHeroes99Choice,
+  getHeroes99Choices,
   getHeroes99PaletteChoices,
+  getHeroes99PaletteId,
   HEROES99_CHOICES,
 } from "./Heroes99DressingRoom"
 import { unionHeroes99Bounds } from "./Heroes99RuntimeAssets"
+import { MEXICAN_SPANISH_CUSTOMIZATION_COPY } from "./MexicanSpanishCustomizationCopy"
 
 describe("Heroes99 appearance contract", () => {
   it("maps the approved default and optional layers in source z-order", () => {
@@ -64,12 +68,49 @@ describe("Heroes99 appearance contract", () => {
   })
 
   it.each([
+    [HEROES99_CHOICE_COPY, "Dagger", "Wand"],
+    [MEXICAN_SPANISH_CUSTOMIZATION_COPY.heroChoices, "Daga", "Varita"],
+  ] as const)(
+    "matches localized labels to source layers and keeps old saves equipped",
+    (copy, dagger, wand) => {
+      const choices = getHeroes99Choices(copy).Weapon
+      for (const [savedStyle, palette, label, sourceId, suffix, swatches] of [
+        ["wand", 1, dagger, "weapon3", "", 0],
+        ["dagger", 4, wand, "weapon5", "_c4", 4],
+      ] as const) {
+        const restored = readHeroes99Appearance({
+          ...DEFAULT_HEROES99_APPEARANCE,
+          weaponStyle: savedStyle,
+          weaponPalette: palette,
+        })
+        const choice = choices.find((option) => option.label === label)
+        expect(choice?.change.weaponStyle).toBe(savedStyle)
+        expect(
+          getHeroes99LayerPaths(restored).filter((path) =>
+            path.startsWith("weapon/"),
+          ),
+        ).toEqual(
+          ["bot", "top"].map(
+            (part) =>
+              `weapon/${sourceId}/${sourceId}_${part}/${sourceId}${suffix}_${part}.png`,
+          ),
+        )
+        expect(getHeroes99PaletteChoices("Weapon", restored)).toHaveLength(
+          swatches,
+        )
+        expect(getHeroes99PaletteId("Weapon", restored)).toBe(sourceId)
+      }
+    },
+  )
+
+  it.each([
     null,
     [],
     { ...DEFAULT_HEROES99_APPEARANCE, packVersion: "unknown" },
     { ...DEFAULT_HEROES99_APPEARANCE, skinPalette: 7 },
     { ...DEFAULT_HEROES99_APPEARANCE, hairStyle: "m15" },
     { ...DEFAULT_HEROES99_APPEARANCE, weaponStyle: "gun" },
+    { ...DEFAULT_HEROES99_APPEARANCE, weaponStyle: "wand", weaponPalette: 4 },
     { ...DEFAULT_HEROES99_APPEARANCE, weaponPalette: 2 },
     { ...DEFAULT_HEROES99_APPEARANCE, facePalette: 0.5 },
   ])("rejects unsupported or malformed external appearances %#", (value) => {
