@@ -1,10 +1,10 @@
-import type { Heroes99WeaponStyle } from "./Heroes99Appearance"
+import type { Heroes99WeaponName } from "./Heroes99Appearance"
 
 export type Heroes99ChoiceCopy = Readonly<{
   categories: Readonly<
     Record<"Skin" | "Face" | "Hair" | "Clothing" | "Weapon", string>
   >
-  weapons: Readonly<Record<Heroes99WeaponStyle, string>>
+  weapons: Readonly<Record<Heroes99WeaponName, string>>
   none: string
   skin: (number: string) => string
   face: (number: string) => string

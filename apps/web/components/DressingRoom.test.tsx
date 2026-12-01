@@ -104,6 +104,8 @@ describe("Dressing Room", () => {
       ).toHaveLength(choices.length)
     }
     fireEvent.click(screen.getByRole("button", { name: "Dagger" }))
+    expect(screen.queryByRole("group", { name: "Weapon palette" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Wand" }))
     expect(
       within(
         screen.getByRole("group", { name: "Weapon palette" }),

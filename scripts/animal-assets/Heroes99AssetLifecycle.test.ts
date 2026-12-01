@@ -203,7 +203,7 @@ describe("Heroes99 asset custody and preparation", () => {
       expect(modules[index]).toContain("motionBounds: null")
       expect(modules[index]).toContain('"Hair-m4":["#009dae"')
       expect(modules[index]).toContain('"Clothing-14":["#009dae"')
-      expect(modules[index]).toContain('"Weapon-dagger":["#009dae"')
+      expect(modules[index]).toContain('"weapon5":["#009dae"')
       expect(modules[index]).toContain(
         index === 0
           ? "satisfies Heroes99RuntimeAssets<StaticImageData>"

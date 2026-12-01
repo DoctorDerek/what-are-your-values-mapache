@@ -51,7 +51,7 @@ test("a player previews every appearance category and retains only saved choices
   await page.getByRole("button", { name: "Outfit 17", exact: true }).click()
   await page.getByRole("button", { name: "Palette 8", exact: true }).click()
   await page.getByRole("button", { name: "Weapon", exact: true }).click()
-  await page.getByRole("button", { name: "Dagger", exact: true }).click()
+  await page.getByRole("button", { name: "Wand", exact: true }).click()
   await page.getByRole("button", { name: "Palette 4", exact: true }).click()
   await expect
     .poll(() =>
