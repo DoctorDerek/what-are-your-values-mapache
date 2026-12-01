@@ -64,7 +64,10 @@ export function getHeroes99Choices(
       ...HEROES99_WEAPON_STYLES.map((weaponStyle) => ({
         id: `weapon-${weaponStyle}`,
         label: copy.weapons[weaponStyle],
-        change: { weaponStyle, weaponPalette: 1 },
+        change:
+          weaponStyle === "dagger"
+            ? { weaponStyle }
+            : { weaponStyle, weaponPalette: 1 },
       })),
     ],
   })
@@ -84,9 +87,7 @@ export function isHeroes99ChoiceSelected(
   choice: Heroes99Choice,
 ) {
   return Object.entries(choice.change).every(
-    ([key, value]) =>
-      (key === "weaponPalette" && "weaponStyle" in choice.change) ||
-      Reflect.get(appearance, key) === value,
+    ([key, value]) => Reflect.get(appearance, key) === value,
   )
 }
 

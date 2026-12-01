@@ -115,8 +115,17 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   await expect(strip).toHaveAttribute("data-hero-clip", "attack_2")
   await page.getByRole("button", { name: "Skin 6", exact: true }).click()
   await page.getByRole("button", { name: "Weapon", exact: true }).click()
-  await page.getByRole("button", { name: "Dagger", exact: true }).click()
+  const dagger = page.getByRole("button", { name: "Dagger", exact: true })
+  await dagger.click()
+  await expect(
+    page.getByRole("button", { name: "Palette 1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "Palette 4", exact: true }).click()
+  await expect(dagger).toHaveAttribute("aria-pressed", "true")
+  await dagger.click()
+  await expect(
+    page.getByRole("button", { name: "Palette 4", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true")
   await expect(
     page
       .getByRole("button", { name: "Your Heroes99 character" })
