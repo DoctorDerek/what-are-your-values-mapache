@@ -20,6 +20,33 @@ async function battleAndExport(page: Page) {
     .click()
   const dialog = page.getByRole("dialog", { name: "Share my values card" })
   await dialog.getByRole("button", { name: "PNG · Still", exact: true }).click()
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.setViewportSize({ width: 320, height: 720 })
+  const animals = dialog
+    .getByRole("button")
+    .filter({ has: page.locator("[data-hub-active-clip]") })
+  const animal = animals.first()
+  await expect(animal).toBeVisible()
+  const rows = await animals.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const { width, top, bottom } = button.getBoundingClientRect()
+      return { width, top, bottom }
+    }),
+  )
+  for (const [index, row] of rows.entries()) {
+    expect(row.width).toBeGreaterThanOrEqual(44)
+    const previous = rows[index - 1]
+    if (previous) expect(row.top).toBeGreaterThanOrEqual(previous.bottom - 1)
+  }
+  const frame = animal.locator(
+    "[data-hub-active-clip=true] [data-playback-mode]",
+  )
+  await expect(frame).toHaveAttribute("data-playback-mode", "static")
+  await animal.hover({ position: { x: rows[0]!.width - 4, y: 4 } })
+  await expect(frame).not.toHaveAttribute("data-playback-mode", "static")
+  await expect(frame).toHaveAttribute("data-playback-mode", "static")
+  await animal.click()
+  await expect(frame).not.toHaveAttribute("data-playback-mode", "static")
   const downloading = page.waitForEvent("download")
   await dialog.getByRole("button", { name: "Save PNG", exact: true }).click()
   expect((await downloading).suggestedFilename()).toMatch(/\.png$/)
@@ -74,13 +101,25 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
     })
   await page.getByRole("button", { name: "Start", exact: true }).click()
   await page.getByRole("button", { name: "Customize my values card" }).click()
+  const dressingHero = page.getByRole("button", {
+    name: "Your Heroes99 character",
+    exact: true,
+  })
+  const strip = dressingHero.locator("canvas")
+  await expect(strip).toBeVisible()
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await dressingHero.hover()
+  await expect(strip).toHaveAttribute("data-hero-clip", "attack_1")
+  await expect(strip).toHaveAttribute("data-hero-clip", "idle")
+  await dressingHero.click()
+  await expect(strip).toHaveAttribute("data-hero-clip", "attack_2")
   await page.getByRole("button", { name: "Skin 6", exact: true }).click()
   await page.getByRole("button", { name: "Weapon", exact: true }).click()
   await page.getByRole("button", { name: "Dagger", exact: true }).click()
   await page.getByRole("button", { name: "Palette 4", exact: true }).click()
   await expect(
     page
-      .getByRole("img", { name: "Your Heroes99 character" })
+      .getByRole("button", { name: "Your Heroes99 character" })
       .locator("canvas"),
   ).toBeVisible()
   await page
@@ -102,7 +141,7 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
     next.getByRole("button", { name: "Palette 4", exact: true }),
   ).toHaveAttribute("aria-pressed", "true")
   const hero = next
-    .getByRole("img", { name: "Your Heroes99 character" })
+    .getByRole("button", { name: "Your Heroes99 character" })
     .locator("canvas")
   await expect(hero).toBeVisible()
   const pixels = () =>

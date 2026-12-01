@@ -1,6 +1,25 @@
 import { graphemeSegments } from "unicode-segmenter/grapheme"
-import type { ValuesCardModel } from "./ValuesCard"
-import type { ValuesCardPainter } from "./ValuesCardScene"
+import type { ValuesCardCharacterTarget, ValuesCardModel } from "./ValuesCard"
+import type { CardRectangle, ValuesCardPainter } from "./ValuesCardScene"
+
+const rowHeight = 119
+const contentRight = 1542
+
+function rowMiddle(index: number) {
+  return 235 + index * rowHeight
+}
+
+export function getValuesCardCharacterControlBounds(
+  target: ValuesCardCharacterTarget,
+): CardRectangle {
+  if (target.key === "hero") return target
+  return {
+    x: target.x,
+    y: rowMiddle(target.key) - rowHeight / 2,
+    width: contentRight - target.x,
+    height: rowHeight,
+  }
+}
 
 function wrapCardName(
   value: string,
@@ -36,11 +55,11 @@ export function layoutValuesCardValues<Asset>(
   const initialShift = includeHero ? 0 : -188
   const nameX = 731 + initialShift
   const rows = model.values.map((value, index) => {
-    const middle = 235 + index * 119
+    const middle = rowMiddle(index)
     const levelWidth = includeLevels
       ? painter.measure(value.levelLabel, 55, 400)
       : 0
-    const nameWidth = 1542 - levelWidth - 24 - nameX
+    const nameWidth = contentRight - levelWidth - 24 - nameX
     let size = 78
     let lines = wrapCardName(value.name, nameWidth, size, painter)
     while ((lines.length > 2 || lines.length * size > 100) && size > 12) {
@@ -91,12 +110,12 @@ export function layoutValuesCardValues<Asset>(
       ),
       right: Math.max(
         nameRight,
-        includeLevels ? 1542 : nameRight,
+        includeLevels ? contentRight : nameRight,
         animal ? animal.x + animal.width : nameRight,
       ),
     }
   })
-  const targetCenter = includeHero ? (450 + 1542) / 2 : 800
+  const targetCenter = includeHero ? (450 + contentRight) / 2 : 800
   const adjustment =
     (includeHero && includeLevels) || rows.length === 0
       ? 0
@@ -108,7 +127,7 @@ export function layoutValuesCardValues<Asset>(
     rows,
     columnShift: initialShift + adjustment,
     nameX: nameX + adjustment,
-    levelX: 1542 + adjustment,
+    levelX: contentRight + adjustment,
     adjustment,
   }
 }

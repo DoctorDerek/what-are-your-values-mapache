@@ -146,6 +146,7 @@ describe("custom-value matching presentation", () => {
       row.querySelector<HTMLImageElement>('[data-hub-active-clip="true"] img')!
     const calm = activeImage()
     const down = {
+      isPrimary: true,
       pointerType: "touch",
       pointerId: 1,
       button: 0,

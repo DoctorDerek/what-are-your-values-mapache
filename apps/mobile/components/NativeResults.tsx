@@ -54,7 +54,8 @@ function NativeResultsValueRow({
   )
 
   const { value, rank, totalXp } = frameValue
-  const { isAttended, attentionHandlers } = useAnimalAttentionInput()
+  const { isAttended, attentionHandlers, tapRequest } =
+    useAnimalAttentionInput()
   const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
     getLevelProgressFromXP(totalXp)
   const finalLevel = getLevelProgressFromXP(value.exitProgress.totalXp).level
@@ -115,6 +116,7 @@ function NativeResultsValueRow({
           }}
         >
           <NativeSeethingSwarmHubAnimal
+            tapRequest={tapRequest}
             calmClip={valuePresentation.clip}
             catalog={runtimeClipCatalog}
             isAttended={isAttended}

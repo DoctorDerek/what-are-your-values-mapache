@@ -1,5 +1,12 @@
 import { HEROES99_IDLE_FRAME_COUNT } from "./Heroes99SpatialArchitecture"
-import { SEETHING_SWARM_CALM_FRAME_DURATION_MS } from "./SeethingSwarmAnimalPresentation"
+import {
+  createSeethingSwarmAnimalPresentationGeometry,
+  SEETHING_SWARM_CALM_FRAME_DURATION_MS,
+} from "./SeethingSwarmAnimalPresentation"
+import type {
+  SeethingSwarmRuntimeCharacterClip,
+  SeethingSwarmRuntimeClipCatalog,
+} from "./SeethingSwarmRuntimeClipCatalog"
 import {
   FLUENT_MEDAL_SOURCE_SIZE,
   type ValueRankMedalColor,
@@ -206,4 +213,39 @@ export function paintValuesCard<Asset>({
     color: palette.invitationText,
     align: "center",
   })
+}
+
+export function valuesCardAnimalStage<Asset>(
+  clip: SeethingSwarmRuntimeCharacterClip<Asset>,
+  catalog: SeethingSwarmRuntimeClipCatalog<Asset>,
+  target: CardRectangle,
+) {
+  const animal =
+    catalog.mode === "licensed" &&
+    catalog.animals.find((item) => item.animalId === clip.animalId)
+  if (!animal) return null
+  const source = createSeethingSwarmAnimalPresentationGeometry(
+    animal.referencePose,
+    animal.characterClips,
+  )
+  const bounds = source.visibleBounds
+  const scale = target.width / clip.visibleBounds.width
+  const left = (bounds.left - clip.visibleBounds.left) * scale
+  const top = (bounds.top - clip.visibleBounds.top) * scale
+  const geometry = {
+    ...source,
+    integerScale: scale,
+    frameOffsetX: -bounds.left * scale,
+    frameOffsetY: -bounds.top * scale,
+    width: bounds.width * scale,
+    height: bounds.height * scale,
+    anchorX: (animal.referencePose.anchor.x - bounds.left) * scale,
+    anchorY: (animal.referencePose.anchor.y - bounds.top) * scale,
+  }
+  return {
+    left,
+    top,
+    geometry,
+    cover: { x: -left, y: -top, width: target.width, height: target.height },
+  }
 }

@@ -20,6 +20,7 @@ import { useMemo, useState } from "react"
 import { Image, Pressable, ScrollView, View } from "react-native"
 import type { ActorRefFrom } from "xstate"
 import MapacheScreen from "@/components/MapacheScreen"
+import NativeHeroChoice from "@/components/NativeHeroChoice"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
 import NativeUnsavedChangesDialog from "@/components/NativeUnsavedChangesDialog"
 import { Button } from "@/components/ui/button"
@@ -139,63 +140,53 @@ export default function NativeDressingRoom({
                 {choices[category].map((choice) => {
                   const index = assets.thumbnailIndexByChoiceId[choice.id]
                   return (
-                    <Pressable
+                    <NativeHeroChoice
                       key={choice.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={choice.label}
-                      accessibilityState={{
-                        selected: isHeroes99ChoiceSelected(draft, choice),
-                        disabled: isSaving,
-                      }}
+                      choice={choice}
+                      category={category}
+                      selected={isHeroes99ChoiceSelected(draft, choice)}
                       disabled={isSaving}
-                      onPress={() =>
+                      reduced={shouldReduceMotion}
+                      select={() =>
                         actor.send({
                           type: "AVATAR.CHANGE",
                           change: choice.change,
                         })
                       }
-                      className={cx(
-                        "min-h-28 w-24 items-center justify-center border-4 border-black p-1",
-                        isHeroes99ChoiceSelected(draft, choice)
-                          ? "bg-mapache-vivid-primary-cyan"
-                          : "bg-white",
-                      )}
-                    >
-                      {assets.thumbnailAtlas && index !== undefined && (
-                        <View
-                          pointerEvents="none"
-                          className="relative h-20 w-16 overflow-hidden"
-                        >
-                          <Image
-                            alt=""
-                            aria-hidden
-                            source={assets.thumbnailAtlas}
-                            className="absolute"
-                            resizeMode="stretch"
-                            style={{
-                              width:
-                                HEROES99_THUMBNAIL.width *
-                                HEROES99_THUMBNAIL.columns,
-                              height:
-                                Math.ceil(
-                                  Object.keys(assets.thumbnailIndexByChoiceId)
-                                    .length / HEROES99_THUMBNAIL.columns,
-                                ) * HEROES99_THUMBNAIL.height,
-                              left:
-                                -(index % HEROES99_THUMBNAIL.columns) *
-                                HEROES99_THUMBNAIL.width,
-                              top:
-                                -Math.floor(
-                                  index / HEROES99_THUMBNAIL.columns,
-                                ) * HEROES99_THUMBNAIL.height,
-                            }}
-                          />
-                        </View>
-                      )}
-                      <Text className="text-sm font-bold text-black">
-                        {choice.label}
-                      </Text>
-                    </Pressable>
+                      poster={
+                        assets.thumbnailAtlas && index !== undefined ? (
+                          <View
+                            pointerEvents="none"
+                            className="relative h-20 w-16 overflow-hidden"
+                          >
+                            <Image
+                              alt=""
+                              aria-hidden
+                              source={assets.thumbnailAtlas}
+                              className="absolute"
+                              resizeMode="stretch"
+                              style={{
+                                width:
+                                  HEROES99_THUMBNAIL.width *
+                                  HEROES99_THUMBNAIL.columns,
+                                height:
+                                  Math.ceil(
+                                    Object.keys(assets.thumbnailIndexByChoiceId)
+                                      .length / HEROES99_THUMBNAIL.columns,
+                                  ) * HEROES99_THUMBNAIL.height,
+                                left:
+                                  -(index % HEROES99_THUMBNAIL.columns) *
+                                  HEROES99_THUMBNAIL.width,
+                                top:
+                                  -Math.floor(
+                                    index / HEROES99_THUMBNAIL.columns,
+                                  ) * HEROES99_THUMBNAIL.height,
+                              }}
+                            />
+                          </View>
+                        ) : null
+                      }
+                    />
                   )
                 })}
               </View>

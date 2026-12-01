@@ -163,8 +163,17 @@ export function getValuesCardDeliveryMessage(
       return ""
   }
 }
+export type ValuesCardCharacterTarget = Readonly<{
+  key: "hero" | number
+  x: number
+  y: number
+  width: number
+  height: number
+}>
+
 export type PreparedValuesCard = Readonly<{
   format: ValuesCardFormat
+  characterTargets: readonly ValuesCardCharacterTarget[]
   previewUri: string
   stillPreviewUri: string
   byteLength: number

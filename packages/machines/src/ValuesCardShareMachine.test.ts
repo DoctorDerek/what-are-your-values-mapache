@@ -12,6 +12,7 @@ import {
 function artifact(): PreparedValuesCard {
   return {
     format: "gif",
+    characterTargets: [],
     previewUri: "card.gif",
     stillPreviewUri: "card.png",
     byteLength: 123,

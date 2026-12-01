@@ -82,6 +82,24 @@ describe("native first-arrival crossing", () => {
     expect(complete).toHaveBeenCalledTimes(1)
   })
 
+  it("keeps one crossing when the player taps before the run strip is ready and hovers during travel", async () => {
+    const complete = jest.fn()
+    await render(<NativeFirstArrivalRaccoon onComplete={complete} />)
+    const runner = screen.getByRole("button", { name: "Mapache" })
+    await fireEvent.press(runner)
+    await act(async () => {
+      jest.advanceTimersByTime(5000)
+    })
+    expect(complete).not.toHaveBeenCalled()
+    await fireEvent(image(), "load")
+    await fireEvent(runner, "hoverIn")
+    await fireEvent(runner, "hoverOut")
+    await fireEvent.press(runner)
+    await act(async () => {
+      jest.advanceTimersByTime(5000)
+    })
+    expect(complete).toHaveBeenCalledTimes(1)
+  })
   it("finishes missing artwork gracefully and cancels an active crossing on exit", async () => {
     const complete = jest.fn()
     const { unmount } = await render(

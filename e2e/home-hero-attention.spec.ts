@@ -67,7 +67,13 @@ test("intentional touch requests a flourish but dragging and cancelled touches d
   const hero = page.getByRole("button", { name: "Your Heroes99 character" })
   const artwork = hero.locator("canvas")
   await expect(artwork).toHaveAttribute("data-hero-clip", "idle")
-  const point = { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 }
+  const point = {
+    isPrimary: true,
+    pointerType: "touch",
+    pointerId: 1,
+    clientX: 10,
+    clientY: 10,
+  }
   await hero.dispatchEvent("pointerdown", point)
   await hero.dispatchEvent("pointermove", { ...point, clientY: 40 })
   await hero.dispatchEvent("pointerup", { ...point, clientY: 40 })

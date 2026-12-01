@@ -1,8 +1,12 @@
 import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
-import { DRESSING_ROOM_COPY } from "@game/data/src/Heroes99DressingRoom"
+import {
+  DRESSING_ROOM_COPY,
+  HEROES99_CHOICES,
+} from "@game/data/src/Heroes99DressingRoom"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Profiler } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import HeroChoice from "@/components/HeroChoice"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
 
@@ -20,12 +24,117 @@ type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
 const compose = vi.mocked(composeHeroes99)
 const createStrip = (width = 12): HeroStrip => {
   const canvas = document.createElement("canvas")
-  canvas.width = width * 6
+  canvas.width = width * 22
   canvas.height = 24
-  return { canvas, width, height: 24 }
+  const bounds = { left: 0, top: 0, width, height: 24 }
+  return { canvas, width, height: 24, bounds, idleBounds: bounds }
 }
 
 describe("Heroes99 preview lifecycle", () => {
+  it.each(["Skin", "Weapon"] as const)(
+    "keeps the %s swatch selectable while its matching preview plays",
+    async (category) => {
+      const choice = HEROES99_CHOICES[category][0]!
+      const select = vi.fn()
+      const strip = createStrip(24)
+      strip.canvas.height = 32
+      compose.mockResolvedValue({
+        ...strip,
+        height: 32,
+        bounds: { left: 10, top: 5, width: 24, height: 32 },
+        idleBounds: { left: 12, top: 7, width: 20, height: 28 },
+      })
+      render(
+        <HeroChoice
+          choice={choice}
+          category={category}
+          selected={false}
+          disabled={false}
+          reduced={false}
+          select={select}
+          poster={<span>Wardrobe swatch</span>}
+        />,
+      )
+      const option = screen.getByRole("button", { name: choice.label })
+      expect(screen.getAllByRole("button")).toHaveLength(1)
+      expect(screen.getByText("Wardrobe swatch")).toBeVisible()
+      expect(compose).not.toHaveBeenCalled()
+
+      fireEvent.pointerEnter(option, { pointerType: "mouse" })
+      await waitFor(() =>
+        expect(screen.queryByText("Wardrobe swatch")).toBeNull(),
+      )
+      expect(select).not.toHaveBeenCalled()
+      const frame = () => option.querySelector("canvas")!
+      const viewport = frame().parentElement!
+      const portrait = category === "Skin"
+      expect(frame()).toHaveAttribute(
+        "data-hero-clip",
+        portrait ? "idle" : "attack_1",
+      )
+      expect(viewport.style.getPropertyValue("--hero-left")).toBe(
+        portrait ? "-4px" : "8px",
+      )
+      expect(viewport.style.getPropertyValue("--hero-crop")).toBe(
+        portrait ? "inset(6px 0 39px 0)" : "",
+      )
+      fireEvent.animationEnd(frame())
+      expect(screen.getByText("Wardrobe swatch")).toBeVisible()
+
+      fireEvent.click(option)
+      expect(select).toHaveBeenCalledTimes(1)
+      expect(frame()).toHaveAttribute(
+        "data-hero-clip",
+        portrait ? "idle" : "attack_2",
+      )
+      expect(screen.queryByText("Wardrobe swatch")).toBeNull()
+      fireEvent.animationEnd(frame())
+      expect(screen.getByText("Wardrobe swatch")).toBeVisible()
+      expect(compose).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it("keeps the label-only wardrobe choice usable and ignores a cancelled touch", () => {
+    const choice = HEROES99_CHOICES.Skin[1]!
+    const select = vi.fn()
+    const tile = (disabled: boolean) => (
+      <HeroChoice
+        choice={choice}
+        category="Skin"
+        selected={false}
+        disabled={disabled}
+        reduced
+        select={select}
+        poster={null}
+      />
+    )
+    const { rerender } = render(tile(true))
+    const option = screen.getByRole("button", { name: choice.label })
+    expect(option).toBeDisabled()
+    fireEvent.pointerEnter(option, { pointerType: "mouse" })
+    fireEvent.click(option)
+    expect(select).not.toHaveBeenCalled()
+
+    rerender(tile(false))
+    const touch = {
+      pointerType: "touch",
+      pointerId: 8,
+      isPrimary: true,
+      button: 0,
+      clientX: 5,
+      clientY: 5,
+    }
+    fireEvent.pointerDown(option, touch)
+    fireEvent.pointerCancel(option, touch)
+    fireEvent.click(option, { detail: 1 })
+    expect(select).not.toHaveBeenCalled()
+    fireEvent.pointerDown(option, touch)
+    fireEvent.pointerUp(option, touch)
+    fireEvent.click(option, { detail: 1 })
+    expect(select).toHaveBeenCalledTimes(1)
+    expect(compose).not.toHaveBeenCalled()
+  })
+
   it("accepts pointer entry on the first committed animation strip", async () => {
     const composition = Promise.withResolvers<HeroStrip>()
     compose.mockReturnValueOnce(composition.promise)
@@ -35,7 +144,6 @@ describe("Heroes99 preview lifecycle", () => {
         <Heroes99Hero
           appearance={DEFAULT_HEROES99_APPEARANCE}
           shouldReduceMotion={false}
-          interactive
         />
       </Profiler>,
     )
@@ -72,7 +180,6 @@ describe("Heroes99 preview lifecycle", () => {
       <Heroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion={false}
-        interactive
       />,
     )
     const hero = screen.getByRole("button", {
@@ -95,7 +202,6 @@ describe("Heroes99 preview lifecycle", () => {
       <Heroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion
-        interactive
       />,
     )
     fireEvent.click(hero)
@@ -142,12 +248,12 @@ describe("Heroes99 preview lifecycle", () => {
     await waitFor(() =>
       expect(context.drawImage).toHaveBeenCalledWith(firstStrip.canvas, 0, 0),
     )
-    const image = screen.getByRole("img", {
+    const image = screen.getByRole("button", {
       name: DRESSING_ROOM_COPY.character,
     })
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "72")
+    expect(image.querySelector("canvas")).toHaveAttribute("width", "264")
     expect(context.imageSmoothingEnabled).toBe(false)
-    expect(context.clearRect).toHaveBeenCalledWith(0, 0, 72, 24)
+    expect(context.clearRect).toHaveBeenCalledWith(0, 0, 264, 24)
     const stale = Promise.withResolvers<HeroStrip>()
     const current = Promise.withResolvers<HeroStrip>()
     compose
@@ -160,7 +266,7 @@ describe("Heroes99 preview lifecycle", () => {
       />,
     )
     expect(compose.mock.calls[0]![2].aborted).toBe(true)
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "72")
+    expect(image.querySelector("canvas")).toHaveAttribute("width", "264")
     expect(
       screen.queryByText(DRESSING_ROOM_COPY.loading),
     ).not.toBeInTheDocument()
@@ -174,7 +280,7 @@ describe("Heroes99 preview lifecycle", () => {
     const latestStrip = createStrip(15)
     await act(async () => current.resolve(latestStrip))
     await act(async () => stale.resolve(createStrip(20)))
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "90")
+    expect(image.querySelector("canvas")).toHaveAttribute("width", "330")
     expect(context.drawImage).toHaveBeenLastCalledWith(latestStrip.canvas, 0, 0)
     unmount()
     expect(compose.mock.calls[2]![2].aborted).toBe(true)
@@ -188,7 +294,7 @@ describe("Heroes99 preview lifecycle", () => {
         shouldReduceMotion
       />,
     )
-    await screen.findByRole("img", { name: DRESSING_ROOM_COPY.placeholder })
+    await screen.findByRole("button", { name: DRESSING_ROOM_COPY.placeholder })
     expect(screen.getByText(DRESSING_ROOM_COPY.placeholder)).toBeVisible()
     const strip = createStrip()
     compose.mockResolvedValueOnce(strip)
@@ -203,7 +309,7 @@ describe("Heroes99 preview lifecycle", () => {
     )
     expect(
       screen
-        .getByRole("img", { name: DRESSING_ROOM_COPY.character })
+        .getByRole("button", { name: DRESSING_ROOM_COPY.character })
         .querySelector("canvas"),
     ).not.toBeNull()
     expect(
@@ -232,7 +338,7 @@ describe("Heroes99 preview lifecycle", () => {
     )
     await act(async () => stale.reject(new Error("cancelled decode")))
     expect(
-      screen.getByRole("img", { name: DRESSING_ROOM_COPY.character }),
+      screen.getByRole("button", { name: DRESSING_ROOM_COPY.character }),
     ).toBeVisible()
     expect(
       screen.queryByText(DRESSING_ROOM_COPY.placeholder),

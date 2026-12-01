@@ -8,6 +8,7 @@ import type {
   SeethingSwarmRuntimeClipCatalog,
 } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import {
+  completeSeethingSwarmAttention,
   createSeethingSwarmAttentionState,
   updateSeethingSwarmAttention,
 } from "@game/machines/src/SeethingSwarmAttention"
@@ -15,6 +16,7 @@ import { createSeethingSwarmAttentionAlternatives } from "@game/machines/src/See
 import { createSeethingSwarmAttentionPlayback } from "@game/machines/src/SeethingSwarmBattlePlayback"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
+import type { CSSProperties } from "react"
 import { useMemo, useState } from "react"
 import SeethingSwarmAnimal from "@/components/SeethingSwarmAnimal"
 import { useSeethingSwarmPreparedAssets } from "@/components/SeethingSwarmAssetPreparation"
@@ -26,6 +28,10 @@ export default function SeethingSwarmHubAnimal({
   catalog,
   isAttended,
   shouldReduceMotion,
+  onReady,
+  calmFrameDurationMs = SEETHING_SWARM_CALM_FRAME_DURATION_MS,
+  stillAtRest = false,
+  previewCover,
   onLoadError,
 }: {
   calmClip: SeethingSwarmRuntimeCharacterClip<StaticImageData>
@@ -33,6 +39,15 @@ export default function SeethingSwarmHubAnimal({
   catalog: SeethingSwarmRuntimeClipCatalog<StaticImageData>
   isAttended: boolean
   tapRequest?: number
+  onReady?: () => void
+  calmFrameDurationMs?: number
+  stillAtRest?: boolean
+  previewCover?: Readonly<{
+    x: number
+    y: number
+    width: number
+    height: number
+  }>
   shouldReduceMotion: boolean
   onLoadError: () => void
 }) {
@@ -113,6 +128,10 @@ export default function SeethingSwarmHubAnimal({
     (loadedPaths.has(path) || preparedAssets?.get(path)?.status === "ready")
   const recipeFailed = steps.some(({ clip }) => isFailed(clip.relativePath))
   const recipeReady = steps.every(({ clip }) => isReady(clip.relativePath))
+  if (attended && recipeFailed)
+    setAttention(
+      completeSeethingSwarmAttention(nextAttention, nextAttention.generation),
+    )
   const requestedClip = attended && !recipeFailed ? step.clip : calmClip
   const requestedReady =
     isReady(requestedClip.relativePath) &&
@@ -122,7 +141,27 @@ export default function SeethingSwarmHubAnimal({
   const visibleClip = requestedReady ? requestedClip : retainedClip
 
   return (
-    <span className="relative block size-full" aria-hidden="true">
+    <span
+      className={cx(
+        "relative block size-full",
+        previewCover && !(attended && requestedReady) && "opacity-0",
+        shouldReduceMotion && isAttended && "outline-2 -outline-offset-2",
+      )}
+      aria-hidden="true"
+    >
+      {previewCover && (
+        <span
+          className="bg-player-card-values absolute top-(--cover-y) left-(--cover-x) h-(--cover-height) w-(--cover-width)"
+          style={
+            {
+              "--cover-x": `${previewCover.x}px`,
+              "--cover-y": `${previewCover.y}px`,
+              "--cover-width": `${previewCover.width}px`,
+              "--cover-height": `${previewCover.height}px`,
+            } as CSSProperties
+          }
+        />
+      )}
       {clips.map((clip) => {
         const visible = clip.relativePath === visibleClip.relativePath
         return (
@@ -145,11 +184,11 @@ export default function SeethingSwarmHubAnimal({
               frameDurationMs={
                 attended && !recipeFailed
                   ? step.frameDurationMs
-                  : SEETHING_SWARM_CALM_FRAME_DURATION_MS
+                  : calmFrameDurationMs
               }
               playbackIdentity={`${nextAttention.generation}:${index}:${attended}`}
               playbackMode={
-                !visible || shouldReduceMotion
+                !visible || shouldReduceMotion || (stillAtRest && !attended)
                   ? "static"
                   : !requestedReady
                     ? "hold-final-frame"
@@ -158,13 +197,14 @@ export default function SeethingSwarmHubAnimal({
                       : "loop"
               }
               shouldReduceMotion={shouldReduceMotion}
-              onReady={() =>
+              onReady={() => {
+                if (clip.relativePath === calmClip.relativePath) onReady?.()
                 setLoadedPaths((previous) =>
                   previous.has(clip.relativePath)
                     ? previous
                     : new Set([...previous, clip.relativePath]),
                 )
-              }
+              }}
               onLoadError={() => {
                 setFailedPaths(
                   (previous) => new Set([...previous, clip.relativePath]),
@@ -181,13 +221,23 @@ export default function SeethingSwarmHubAnimal({
                 attended &&
                 !recipeFailed &&
                 index < steps.length - 1
-                  ? () =>
+                  ? () => {
+                      if (index === steps.length - 2) {
+                        setAttention((state) =>
+                          completeSeethingSwarmAttention(
+                            state,
+                            nextAttention.generation,
+                          ),
+                        )
+                        return
+                      }
                       setPlayback((previous) =>
                         previous.generation === nextAttention.generation &&
                         previous.index === index
                           ? { ...previous, index: index + 1 }
                           : previous,
                       )
+                    }
                   : undefined
               }
             />

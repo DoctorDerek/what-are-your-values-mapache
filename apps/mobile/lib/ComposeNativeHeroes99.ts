@@ -101,6 +101,8 @@ export async function composeNativeHeroes99(
         try {
           signal.throwIfAborted()
           return {
+            bounds,
+            idleBounds,
             source: {
               uri: `data:image/png;base64,${preview.encodeToBase64(ImageFormat.PNG)}`,
             },

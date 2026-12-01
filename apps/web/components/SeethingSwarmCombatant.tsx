@@ -6,6 +6,7 @@ import {
   type BattleAnimationSpeed,
 } from "@game/machines/src/BattleAnimationSpeed"
 import {
+  completeSeethingSwarmAttention,
   createSeethingSwarmAttentionState,
   updateSeethingSwarmAttention,
 } from "@game/machines/src/SeethingSwarmAttention"
@@ -156,6 +157,10 @@ export default function SeethingSwarmCombatant({
   const attentionFailed =
     cue === "attention" &&
     steps.some(({ clip }) => failedClips.has(clip.animationId))
+  if (attentionFailed && nextAttention.isActive)
+    setAttention(
+      completeSeethingSwarmAttention(nextAttention, nextAttention.generation),
+    )
   const attentionReady =
     cue !== "attention" ||
     steps.every(({ clip }) => loadedClips.has(clip.animationId))
@@ -233,6 +238,12 @@ export default function SeethingSwarmCombatant({
 
   const finishStep = () => {
     if (isComplete) return
+    if (cue === "attention" && stepIndex + 1 >= steps.length - 1) {
+      setAttention((state) =>
+        completeSeethingSwarmAttention(state, nextAttention.generation),
+      )
+      return
+    }
     setPlayback((previous) =>
       previous.cue === cue &&
       previous.generation === nextAttention.generation &&

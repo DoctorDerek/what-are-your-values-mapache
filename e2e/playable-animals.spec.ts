@@ -108,6 +108,11 @@ async function tapTigerTwice(row: Locator) {
   await expect(sprite).toHaveAttribute("data-clip", /tiger_idle/)
   await row.tap()
   await expect(sprite).toHaveAttribute("data-clip", /tiger_crouch/)
+  await expect(
+    row.locator(
+      '[data-hub-active-clip="true"] [data-playback-mode="loop"] img',
+    ),
+  ).toHaveAttribute("data-clip", /tiger_idle_blink/)
   await row.tap()
   await expect(sprite).toHaveAttribute("data-clip", /tiger_roar/)
 }

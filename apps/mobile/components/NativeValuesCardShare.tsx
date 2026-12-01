@@ -12,6 +12,7 @@ import { useEffect, useState } from "react"
 import { Modal, Pressable, ScrollView, View } from "react-native"
 import { useCSSVariable, withUniwind } from "uniwind"
 import MapacheScreen from "@/components/MapacheScreen"
+import NativeValuesCardCharacters from "@/components/NativeValuesCardCharacters"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
 import { prepareNativeValuesCard } from "@/lib/NativeValuesCardExport"
@@ -103,22 +104,31 @@ export default function NativeValuesCardShare({
                 </Button>
               ))}
             </View>
-            <View className="bg-player-card-background aspect-video w-full">
+            <View className="bg-player-card-background relative aspect-video w-full">
               {artifact ? (
-                <CardImage
-                  source={{
-                    uri: shouldReduceMotion
-                      ? artifact.stillPreviewUri
-                      : artifact.previewUri,
-                  }}
-                  contentFit="contain"
-                  className="h-full w-full"
-                  accessibilityLabel={localizedCopy.interfaceCopy.screen.cardPreview(
-                    model.title,
-                    model.values.map((value) => value.name),
+                <>
+                  <CardImage
+                    source={{
+                      uri: shouldReduceMotion
+                        ? artifact.stillPreviewUri
+                        : artifact.previewUri,
+                    }}
+                    contentFit="contain"
+                    className="h-full w-full"
+                    accessibilityLabel={localizedCopy.interfaceCopy.screen.cardPreview(
+                      model.title,
+                      model.values.map((value) => value.name),
+                    )}
+                    accessible
+                  />
+                  {artifact.characterTargets.length > 0 && (
+                    <NativeValuesCardCharacters
+                      targets={artifact.characterTargets}
+                      model={model}
+                      reduced={shouldReduceMotion}
+                    />
                   )}
-                  accessible
-                />
+                </>
               ) : (
                 <View className="h-full items-center justify-center p-4">
                   <Text

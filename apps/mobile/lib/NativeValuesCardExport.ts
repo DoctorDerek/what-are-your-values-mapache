@@ -3,6 +3,7 @@ import {
   getValuesCardMedals,
   VALUES_CARD_SIZE,
   type PreparedValuesCard,
+  type ValuesCardCharacterTarget,
   type ValuesCardModel,
   type ValuesCardPalette,
   type ValuesCardPreparation,
@@ -108,6 +109,7 @@ export async function prepareNativeValuesCard(
         builder.dispose()
       }
     }
+    const targets = new Map<number | "hero", ValuesCardCharacterTarget>()
     const painter: ValuesCardPainter = {
       rectangle: (bounds, color) => {
         paint.setColor(Skia.Color(color))
@@ -149,6 +151,8 @@ export async function prepareNativeValuesCard(
         )
       },
       sprite: (key, source, target, sampling = "pixel") => {
+        if ((key === "hero" || typeof key === "number") && !targets.has(key))
+          targets.set(key, { key, ...target })
         const image = images.get(key)
         if (!image) throw new Error("Card artwork is unavailable")
         canvas.drawImageRectOptions(
@@ -210,6 +214,7 @@ export async function prepareNativeValuesCard(
     isPrepared = true
     return {
       format,
+      characterTargets: [...targets.values()],
       previewUri: file.uri,
       stillPreviewUri: still.uri,
       byteLength: bytes.byteLength,

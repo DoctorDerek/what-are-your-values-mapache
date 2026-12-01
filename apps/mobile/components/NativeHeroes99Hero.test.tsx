@@ -1,4 +1,5 @@
 import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
+import { HEROES99_CHOICES } from "@game/data/src/Heroes99DressingRoom"
 import {
   afterEach,
   beforeEach,
@@ -8,8 +9,9 @@ import {
   jest,
 } from "@jest/globals"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { AppState, type AppStateStatus } from "react-native"
+import { AppState, Text, type AppStateStatus } from "react-native"
 import { getAnimatedStyle } from "react-native-reanimated"
+import NativeHeroChoice from "@/components/NativeHeroChoice"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
 import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
 
@@ -27,6 +29,8 @@ jest.mock("uniwind", () => ({
 const compose = jest.mocked(composeNativeHeroes99)
 const strip = {
   source: { uri: "data:image/png;base64,fixture" },
+  bounds: { left: 0, top: 0, width: 40, height: 80 },
+  idleBounds: { left: 0, top: 0, width: 40, height: 80 },
   width: 40,
   height: 80,
 }
@@ -51,12 +55,103 @@ afterEach(() => {
 })
 
 describe("native hero preview", () => {
+  it.each(["Skin", "Weapon"] as const)(
+    "shows the %s swatch until its image is decoded and keeps selection on the parent",
+    async (category) => {
+      const choice = HEROES99_CHOICES[category][0]!
+      const select = jest.fn()
+      compose.mockResolvedValue({
+        ...strip,
+        width: 24,
+        height: 32,
+        bounds: { left: 10, top: 5, width: 24, height: 32 },
+        idleBounds: { left: 12, top: 7, width: 20, height: 28 },
+      })
+      await render(
+        <NativeHeroChoice
+          choice={choice}
+          category={category}
+          selected={false}
+          disabled={false}
+          reduced={false}
+          select={select}
+          poster={<Text>Wardrobe swatch</Text>}
+        />,
+      )
+      const option = screen.getByRole("button", { name: choice.label })
+      expect(screen.getAllByRole("button")).toHaveLength(1)
+      expect(screen.getByText("Wardrobe swatch", hidden)).toBeOnTheScreen()
+      expect(compose).not.toHaveBeenCalled()
+
+      await fireEvent(option, "hoverIn")
+      const viewport = () =>
+        screen.getByTestId("heroes99-frame-viewport", hidden)
+      expect(viewport()).toHaveStyle({ opacity: 0 })
+      await fireEvent(image(), "load")
+      expect(select).not.toHaveBeenCalled()
+      expect(screen.queryByText("Wardrobe swatch", hidden)).toBeNull()
+      expect(viewport()).toHaveStyle(
+        category === "Skin"
+          ? { left: -4, top: 14, height: 51, width: 72, opacity: 1 }
+          : { left: 8, top: 8, height: 64, width: 48, opacity: 1 },
+      )
+      await act(async () => {
+        jest.advanceTimersByTime(1100)
+      })
+      expect(viewport()).toHaveStyle({ opacity: 0 })
+      expect(screen.getByText("Wardrobe swatch", hidden)).toBeOnTheScreen()
+
+      await fireEvent(option, "hoverOut")
+      await fireEvent(option, "pressIn")
+      await fireEvent.press(option)
+      await act(async () => {
+        jest.advanceTimersByTime(40)
+      })
+      expect(select).toHaveBeenCalledTimes(1)
+      expect(viewport()).toHaveStyle({ opacity: 1 })
+      expect(getAnimatedStyle(animation())).toMatchObject({
+        transform: [{ translateX: category === "Skin" ? -0 : -576 }],
+      })
+      expect(compose).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it("retains the wardrobe action and nonmoving feedback when thumbnail artwork is unavailable", async () => {
+    const choice = HEROES99_CHOICES.Skin[1]!
+    const select = jest.fn()
+    const tile = (disabled: boolean) => (
+      <NativeHeroChoice
+        choice={choice}
+        category="Skin"
+        selected={false}
+        disabled={disabled}
+        reduced
+        select={select}
+        poster={null}
+      />
+    )
+    const { rerender } = await render(tile(true))
+    const option = screen.getByRole("button", { name: choice.label })
+    expect(option).toBeDisabled()
+    await fireEvent.press(option)
+    expect(select).not.toHaveBeenCalled()
+    await rerender(tile(false))
+    await fireEvent(option, "focus")
+    expect(option).toHaveProp(
+      "className",
+      expect.stringContaining("border-white"),
+    )
+    await fireEvent(option, "blur")
+    await fireEvent.press(option)
+    expect(select).toHaveBeenCalledTimes(1)
+    expect(compose).not.toHaveBeenCalled()
+  })
+
   it("plays one action per accepted interaction, finishes after exit, and keeps idle for reduced motion", async () => {
     const { rerender } = await render(
       <NativeHeroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion={false}
-        interactive
       />,
     )
     const hero = screen.getByRole("button", { name: "Your Heroes99 character" })
@@ -97,7 +192,6 @@ describe("native hero preview", () => {
       <NativeHeroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion
-        interactive
       />,
     )
     await fireEvent.press(hero)
@@ -117,9 +211,9 @@ describe("native hero preview", () => {
       />,
     )
     expect(
-      screen.getByRole("image", { name: "Your Heroes99 character" }),
+      screen.getByRole("button", { name: "Your Heroes99 character" }),
     ).toHaveStyle({ width: 100, height: 160 })
-    expect(image()).toHaveStyle({ width: 480, height: 160 })
+    expect(image()).toHaveStyle({ width: 1760, height: 160 })
     expect(screen.getByTestId("heroes99-frame-viewport", hidden)).toHaveStyle({
       width: 80,
       height: 160,
@@ -175,7 +269,7 @@ describe("native hero preview", () => {
       />,
     )
     expect(
-      screen.getByRole("image", { name: "Hero preview unavailable" }),
+      screen.getByRole("button", { name: "Hero preview unavailable" }),
     ).toBeOnTheScreen()
     await rerender(
       <NativeHeroes99Hero

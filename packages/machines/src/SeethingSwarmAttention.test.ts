@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  completeSeethingSwarmAttention,
   createSeethingSwarmAttentionState,
   updateSeethingSwarmAttention,
 } from "./SeethingSwarmAttention"
@@ -13,6 +14,8 @@ describe("mounted attention entries", () => {
       expect(state.isActive).toBe(true)
       expect(updateSeethingSwarmAttention(state, true, true, 3)).toBe(state)
       state = updateSeethingSwarmAttention(state, false, true, 3)
+      expect(state.isActive).toBe(true)
+      state = completeSeethingSwarmAttention(state, state.generation)
       expect(state.isActive).toBe(false)
     }
     expect(createSeethingSwarmAttentionState().alternativeIndex).toBe(0)
@@ -26,9 +29,13 @@ describe("mounted attention entries", () => {
       2,
       1,
     )
-    const second = updateSeethingSwarmAttention(first, true, true, 2, 2)
+    const busy = updateSeethingSwarmAttention(first, true, true, 2, 1 + 1)
+    expect(busy.entries).toBe(1)
+    expect(completeSeethingSwarmAttention(busy, 0)).toBe(busy)
+    const completed = completeSeethingSwarmAttention(busy, busy.generation)
+    const second = updateSeethingSwarmAttention(completed, true, true, 2, 3)
     expect(second).toMatchObject({ entries: 2, alternativeIndex: 1 })
-    expect(updateSeethingSwarmAttention(second, true, true, 2, 2)).toBe(second)
+    expect(updateSeethingSwarmAttention(second, true, true, 2, 3)).toBe(second)
     const reduced = updateSeethingSwarmAttention(second, true, false, 2, 3)
     expect(reduced).toMatchObject({
       entries: 2,

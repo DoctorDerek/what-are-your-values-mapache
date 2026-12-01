@@ -34,6 +34,10 @@ export function resolveFirstArrivalRaccoon<PlatformAsset>(
   if (!animal || !clip) return null
   return {
     clip,
+    attentionGeometry: createSeethingSwarmAnimalPresentationGeometry(
+      animal.referencePose,
+      animal.characterClips,
+    ),
     geometry: createSeethingSwarmAnimalPresentationGeometry(
       animal.referencePose,
       [clip],

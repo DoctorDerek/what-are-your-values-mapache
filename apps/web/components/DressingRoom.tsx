@@ -22,6 +22,7 @@ import type { StaticImageData } from "next/image"
 import { useMemo, useState, type CSSProperties } from "react"
 import type { ActorRefFrom } from "xstate"
 import { useCharacterSource } from "@/components/CharacterArtProvider"
+import HeroChoice from "@/components/HeroChoice"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import MapacheScreen from "@/components/MapacheScreen"
 import { Button } from "@/components/ui/button"
@@ -135,39 +136,34 @@ export default function DressingRoom({
                 {choices[category].map((choice) => {
                   const index = assets.thumbnailIndexByChoiceId[choice.id]
                   return (
-                    <button
-                      type="button"
+                    <HeroChoice
                       key={choice.id}
+                      choice={choice}
+                      category={category}
+                      selected={isHeroes99ChoiceSelected(draft, choice)}
                       disabled={isSaving}
-                      aria-label={choice.label}
-                      aria-pressed={isHeroes99ChoiceSelected(draft, choice)}
-                      onClick={() =>
+                      reduced={shouldReduceMotion}
+                      select={() =>
                         actor.send({
                           type: "AVATAR.CHANGE",
                           change: choice.change,
                         })
                       }
-                      className={cx(
-                        "flex min-h-28 cursor-pointer flex-col items-center justify-center border-4 border-black p-1 text-black focus-visible:outline-4 focus-visible:outline-white",
-                        isHeroes99ChoiceSelected(draft, choice)
-                          ? "bg-mapache-vivid-primary-cyan"
-                          : "hover:bg-mapache-vivid-light bg-white",
-                      )}
-                    >
-                      {thumbnailAtlas && index !== undefined && (
-                        <span
-                          aria-hidden="true"
-                          className="block h-[80px] w-[64px] shrink-0 bg-(image:--thumbnail-atlas) bg-position-(--thumbnail-position) [image-rendering:pixelated]"
-                          style={
-                            {
-                              "--thumbnail-atlas": `url(${thumbnailAtlas})`,
-                              "--thumbnail-position": `-${(index % HEROES99_THUMBNAIL.columns) * HEROES99_THUMBNAIL.width}px -${Math.floor(index / HEROES99_THUMBNAIL.columns) * HEROES99_THUMBNAIL.height}px`,
-                            } as CSSProperties
-                          }
-                        />
-                      )}
-                      <span className="text-sm font-bold">{choice.label}</span>
-                    </button>
+                      poster={
+                        thumbnailAtlas && index !== undefined ? (
+                          <span
+                            aria-hidden="true"
+                            className="block h-[80px] w-[64px] shrink-0 bg-(image:--thumbnail-atlas) bg-position-(--thumbnail-position) [image-rendering:pixelated]"
+                            style={
+                              {
+                                "--thumbnail-atlas": `url(${thumbnailAtlas})`,
+                                "--thumbnail-position": `-${(index % HEROES99_THUMBNAIL.columns) * HEROES99_THUMBNAIL.width}px -${Math.floor(index / HEROES99_THUMBNAIL.columns) * HEROES99_THUMBNAIL.height}px`,
+                              } as CSSProperties
+                            }
+                          />
+                        ) : null
+                      }
+                    />
                   )
                 })}
               </div>
