@@ -7,6 +7,8 @@ import { installVisibleTextBounds } from "./visible-text-bounds"
 
 test.use({ serviceWorkers: "block" })
 
+const bunnyAndHedgehogSeed = "00000000-0000-4000-8000-000000000073"
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(installVisibleTextBounds)
 })
@@ -194,21 +196,57 @@ test("prepares before Battle and retains real animals while the next pair loads"
   }
 })
 
+async function openBattleWithUnavailablePack(page: Page, seed: string) {
+  await prepareSeededMatchups(page, seed)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.route(`**${CHARACTER_ART_ROOT}*.pack`, (route) => route.abort())
+  const failedPack = page.waitForEvent("requestfailed", (request) =>
+    request.url().includes(CHARACTER_ART_ROOT),
+  )
+  await page.goto("/", { waitUntil: "commit" })
+  await page.getByRole("button", { name: "Start", exact: true }).click()
+  await failedPack
+  await page.getByRole("button", { name: "Battle", exact: true }).click()
+  return page.getByRole("main", { name: "Value battle" })
+}
+
+test("failed battle art keeps the embedded raccoon visible beside a fallback", async ({
+  page,
+}) => {
+  const battle = await openBattleWithUnavailablePack(
+    page,
+    "00000000-0000-4000-8000-000000000009",
+  )
+  const raccoon = battle.locator(
+    '[data-animal-id="raccoonpack"] [data-battle-active-clip="true"] img',
+  )
+  await expect(raccoon).toBeVisible()
+  await expect
+    .poll(() =>
+      raccoon.evaluate(
+        (image: HTMLImageElement) =>
+          image.complete &&
+          image.naturalWidth > 0 &&
+          image.currentSrc.startsWith("data:image/"),
+      ),
+    )
+    .toBe(true)
+  await expect(
+    battle.locator('[data-animal-id="cranepack"] [data-placeholder-playback]'),
+  ).toBeVisible()
+})
+
 test("failed battle art falls back and preserves one choice after reopening", async ({
   page,
 }, testInfo) => {
   const copy = getLocaleCatalog("en").interfaceCopy
-  await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.route(`**${CHARACTER_ART_ROOT}*.pack`, (route) => route.abort())
-  const failedStrip = page.waitForEvent("requestfailed", (request) =>
-    request.url().includes(CHARACTER_ART_ROOT),
-  )
-  await page.goto("/")
-  await page.getByRole("button", { name: "Start", exact: true }).click()
-  await failedStrip
-  await page.getByRole("button", { name: "Battle", exact: true }).click()
-  const battle = page.getByRole("main", { name: "Value battle" })
-  await expect(battle.locator("[data-placeholder-playback]")).toHaveCount(2)
+  const battle = await openBattleWithUnavailablePack(page, bunnyAndHedgehogSeed)
+  for (const animalId of ["bunnypack", "lilhedgehog"])
+    await expect(
+      battle.locator(
+        `[data-animal-id="${animalId}"] [data-placeholder-playback]`,
+      ),
+    ).toBeVisible()
   await battle
     .getByRole("button", { name: /^Choose / })
     .first()
@@ -399,7 +437,7 @@ for (const { animalId, seed } of [
   },
   {
     animalId: "bunnypack",
-    seed: "00000000-0000-4000-8000-000000000073",
+    seed: bunnyAndHedgehogSeed,
   },
 ]) {
   test(`${animalId} completes equal-duration windup and contact segments`, async ({
@@ -496,7 +534,7 @@ async function expectRenderedCombatant(
 test("the Zoo of War holds both animals through a committed battle", async ({
   page,
 }) => {
-  await prepareSeededMatchups(page, "00000000-0000-4000-8000-000000000073")
+  await prepareSeededMatchups(page, bunnyAndHedgehogSeed)
   await page.addInitScript(() => {
     window.completedAnimalClips = []
     window.animalStrikes = []
