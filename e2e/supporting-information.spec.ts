@@ -48,7 +48,7 @@ for (const locale of ["en", "es-MX"] as const) {
         const pageErrors: string[] = []
         page.on("pageerror", (error) => pageErrors.push(error.message))
         await page.setViewportSize({ width, height: width === 320 ? 540 : 900 })
-        await page.goto(locale === "en" ? "/" : "/que-valoras-en-la-vida")
+        await page.goto(catalog.metadata.webPath, { waitUntil: "commit" })
         await page
           .getByRole("button", {
             name: catalog.introduction.startAction,

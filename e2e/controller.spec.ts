@@ -100,7 +100,7 @@ test.beforeEach(async ({ page }) => {
   })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto("/")
+  await page.goto("/", { waitUntil: "commit" })
   await page.bringToFront()
 })
 
@@ -116,7 +116,7 @@ for (const locale of ["en", "es-MX"] as const) {
       name: copy.menu.title,
       exact: true,
     })
-    await page.goto(catalog.metadata.webPath)
+    await page.goto(catalog.metadata.webPath, { waitUntil: "commit" })
     await action(catalog.introduction.startAction).click()
     await expect(action(catalog.hub.battle)).toBeEnabled()
     await tapControllerButton(page, 9)

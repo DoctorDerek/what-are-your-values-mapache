@@ -35,7 +35,7 @@ for (const copy of locales) {
     }, testInfo) => {
       await page.setViewportSize(viewport)
       await page.emulateMedia({ reducedMotion: "reduce" })
-      await page.goto(copy.route)
+      await page.goto(copy.route, { waitUntil: "commit" })
       await page.getByRole("button", { name: copy.start, exact: true }).click()
       await page.getByRole("button", { name: copy.menu, exact: true }).click()
       await page
