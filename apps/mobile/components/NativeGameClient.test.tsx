@@ -781,25 +781,39 @@ describe("NativeGameClient file operations and destructive actions", () => {
 
     await user.press(await screen.findByRole("button", { name: "Start" }))
     await user.press(await screen.findByRole("button", { name: "Add value" }))
-    await user.type(screen.getByLabelText("Value name"), "Craftsmanship")
-    await user.type(screen.getByLabelText("Definition"), "To hone my craft.")
+    await fireEvent.changeText(
+      screen.getByLabelText("Value name"),
+      "Craftsmanship",
+    )
+    await fireEvent.changeText(
+      screen.getByLabelText("Definition"),
+      "To hone my craft.",
+    )
     await user.press(screen.getByRole("button", { name: "Save" }))
     await user.press(
       await screen.findByRole("button", { name: "Browse All Values" }),
     )
 
-    await user.type(screen.getByLabelText("Search All Values"), "Craftsmanship")
+    await fireEvent.changeText(
+      screen.getByLabelText("Search All Values"),
+      "Craftsmanship",
+    )
     const craftsmanship = await screen.findByLabelText("Craftsmanship details")
     await user.press(
       within(craftsmanship).getByRole("button", { name: "Edit" }),
     )
     const definition = screen.getByLabelText("What This Value Means to Me")
-    await user.clear(definition)
-    await user.type(definition, "Resourceful and original problem solving.")
+    await fireEvent.changeText(
+      definition,
+      "Resourceful and original problem solving.",
+    )
     await user.press(screen.getByRole("button", { name: "Review Update" }))
     await user.press(screen.getByRole("button", { name: "Update Value" }))
 
-    await user.type(screen.getByLabelText("Search All Values"), "Craftsmanship")
+    await fireEvent.changeText(
+      screen.getByLabelText("Search All Values"),
+      "Craftsmanship",
+    )
     expect(
       await screen.findByText("“Resourceful and original problem solving.”"),
     ).toBeOnTheScreen()
