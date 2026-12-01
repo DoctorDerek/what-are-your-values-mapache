@@ -121,7 +121,7 @@ describe("Appearance editor", () => {
       change: {
         hairStyle: null,
         clothingStyle: 17,
-        weaponStyle: "dagger",
+        weaponId: "weapon5",
         weaponPalette: 4,
       },
     })
@@ -135,7 +135,7 @@ describe("Appearance editor", () => {
     expect(restored.state.head.playerData.appearance).toMatchObject({
       hairStyle: null,
       clothingStyle: 17,
-      weaponStyle: "dagger",
+      weaponId: "weapon5",
       weaponPalette: 4,
     })
     expect(restored.state.head.playerData.settings.battleAnimationSpeed).toBe(

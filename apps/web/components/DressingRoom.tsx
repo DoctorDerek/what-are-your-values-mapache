@@ -5,6 +5,7 @@ import {
   getHeroes99Choices,
   getHeroes99PaletteChoices,
   getHeroes99PaletteId,
+  getLegacyWeaponChoices,
   HEROES99_CATEGORIES,
   isHeroes99ChoiceSelected,
   type Heroes99Category,
@@ -58,6 +59,7 @@ export default function DressingRoom({
   const state = useRecoverableActorSnapshot(actor)
   const [category, setCategory] = useState<Heroes99Category>("Skin")
   const { draft } = state.context
+  const weaponChoices = getLegacyWeaponChoices(draft, choiceCopy, integer)
   const isSaving = state.matches("Saving")
   const paletteChoices = getHeroes99PaletteChoices(
     category,
@@ -78,6 +80,26 @@ export default function DressingRoom({
             {DRESSING_ROOM_COPY.title}
           </h1>
         </header>
+        {weaponChoices.length > 0 && (
+          <fieldset
+            className="flex shrink-0 flex-wrap gap-2"
+            disabled={isSaving}
+          >
+            <legend className="mb-2 font-black">
+              {DRESSING_ROOM_COPY.legacyWeaponChoice}
+            </legend>
+            {weaponChoices.map(({ change, label }) => (
+              <Button
+                key={label}
+                size="sm"
+                variant="secondary"
+                onClick={() => actor.send({ type: "AVATAR.CHANGE", change })}
+              >
+                {label}
+              </Button>
+            ))}
+          </fieldset>
+        )}
         <div className="flex min-h-[max(260px,10em)] flex-1 flex-col gap-2 xl:grid xl:w-full xl:max-w-7xl xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:gap-6">
           <section
             aria-label={DRESSING_ROOM_COPY.preview}

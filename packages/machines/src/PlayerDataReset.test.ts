@@ -340,7 +340,7 @@ describe("Player Data Reset", () => {
       const played = createPlayedCustomPlayerData()
       const playerData = createPlayerData({
         ...played,
-        appearance: { ...played.appearance, skinPalette: 6, weaponStyle: null },
+        appearance: { ...played.appearance, skinPalette: 6, weaponId: null },
       })
       const candidate = createScopedPlayerDataResetCandidate({
         playerData,

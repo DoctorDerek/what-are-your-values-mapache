@@ -49,6 +49,8 @@ export const MEXICAN_SPANISH_CUSTOMIZATION_COPY: Pick<
     },
   },
   dressingRoom: {
+    legacyWeaponChoice:
+      "Las versiones anteriores intercambiaban los nombres de la varita y la daga. ¿Qué arma querías?",
     preview: "Vista previa de la apariencia",
     category: "Categoría de apariencia",
     character: "Tu personaje de Heroes99",
@@ -77,6 +79,8 @@ export const MEXICAN_SPANISH_CUSTOMIZATION_COPY: Pick<
     loading: "Cargando tu héroe…",
   },
   heroChoices: {
+    equipWeapon: (name) => `Equipar ${name.toLocaleLowerCase("es-MX")}`,
+    keepWeapon: (name) => `Conservar ${name.toLocaleLowerCase("es-MX")}`,
     categories: {
       Skin: "Piel",
       Face: "Rostro",

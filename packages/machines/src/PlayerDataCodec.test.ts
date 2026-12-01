@@ -18,7 +18,7 @@ describe("Player Data Codec", () => {
       appearance: {
         ...migrated.appearance,
         hairStyle: null,
-        weaponStyle: "dagger",
+        weaponId: "weapon5",
         weaponPalette: 4,
       },
     })
@@ -41,7 +41,7 @@ describe("Player Data Codec", () => {
       }),
     )
 
-    expect(() => decodePlayerData([3, ...encoded.slice(1)])).toThrow(
+    expect(() => decodePlayerData([4, ...encoded.slice(1)])).toThrow(
       "Unsupported Player Data codec version",
     )
     expect(() =>
