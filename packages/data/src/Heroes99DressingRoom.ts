@@ -78,37 +78,7 @@ export function applyHeroes99Choice(
   appearance: Heroes99Appearance,
   change: Partial<Heroes99Appearance>,
 ) {
-  return readHeroes99Appearance({
-    ...appearance,
-    ...change,
-    ...("weaponId" in change || "weaponPalette" in change
-      ? { weaponChoicePending: undefined }
-      : {}),
-  })
-}
-
-export function getLegacyWeaponChoices(
-  appearance: Heroes99Appearance,
-  copy: Heroes99ChoiceCopy,
-  formatInteger: (value: number) => string,
-) {
-  const pictured = getHeroes99Weapon(appearance.weaponId)
-  if (!appearance.weaponChoicePending || !pictured) return []
-  const labeled = HEROES99_WEAPONS.find(
-    (weapon) => weapon.name === pictured.legacyStyle,
-  )!
-  return [labeled, pictured].map((weapon) => {
-    const palette = weapon === pictured ? appearance.weaponPalette : 1
-    const name =
-      palette > 1
-        ? `${copy.weapons[weapon.name]} · ${copy.palette(formatInteger(palette))}`
-        : copy.weapons[weapon.name]
-    return {
-      label:
-        weapon === pictured ? copy.keepWeapon(name) : copy.equipWeapon(name),
-      change: { weaponId: weapon.sourceId, weaponPalette: palette },
-    }
-  })
+  return readHeroes99Appearance({ ...appearance, ...change })
 }
 
 export function isHeroes99ChoiceSelected(
@@ -162,8 +132,6 @@ export function getHeroes99PaletteId(
 }
 
 export const DRESSING_ROOM_COPY = Object.freeze({
-  legacyWeaponChoice:
-    "Older versions swapped the Wand and Dagger names. Which weapon did you mean?",
   preview: "Appearance preview",
   category: "Appearance category",
   character: "Your Heroes99 character",

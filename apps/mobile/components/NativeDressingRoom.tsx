@@ -3,7 +3,6 @@ import {
   getHeroes99Choices,
   getHeroes99PaletteChoices,
   getHeroes99PaletteId,
-  getLegacyWeaponChoices,
   HEROES99_CATEGORIES,
   isHeroes99ChoiceSelected,
   type Heroes99Category,
@@ -55,7 +54,6 @@ export default function NativeDressingRoom({
   const state = useRecoverableActorSnapshot(actor)
   const [category, setCategory] = useState<Heroes99Category>("Skin")
   const { draft } = state.context
-  const weaponChoices = getLegacyWeaponChoices(draft, choiceCopy, integer)
   const isSaving = state.matches("Saving")
   const palettes = getHeroes99PaletteChoices(
     category,
@@ -79,26 +77,6 @@ export default function NativeDressingRoom({
             {DRESSING_ROOM_COPY.title}
           </Text>
         </View>
-        {weaponChoices.length > 0 && (
-          <View className="gap-2 px-3">
-            <Text className="font-black">
-              {DRESSING_ROOM_COPY.legacyWeaponChoice}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {weaponChoices.map(({ change, label }) => (
-                <Button
-                  key={label}
-                  size="compact"
-                  variant="secondary"
-                  disabled={isSaving}
-                  onPress={() => actor.send({ type: "AVATAR.CHANGE", change })}
-                >
-                  <Text>{label}</Text>
-                </Button>
-              ))}
-            </View>
-          </View>
-        )}
         <View className="min-h-80 flex-1 gap-2 p-3 xl:flex-row xl:justify-center xl:gap-5">
           <ScrollView
             className="max-h-[35%] min-h-0 shrink-0 grow-0 border-4 border-black bg-white xl:max-h-none xl:flex-1"

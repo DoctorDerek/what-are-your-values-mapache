@@ -61,7 +61,6 @@ export type Heroes99Appearance = Readonly<{
   clothingPalette: number
   weaponId: Heroes99WeaponId | null
   weaponPalette: number
-  weaponChoicePending?: true
 }>
 
 export const DEFAULT_HEROES99_APPEARANCE: Heroes99Appearance = Object.freeze({
@@ -101,13 +100,6 @@ export function readHeroes99Appearance(value: unknown): Heroes99Appearance {
     throw new Error("Invalid Heroes99 hair style")
   if (source.weaponId !== null && !weapon)
     throw new Error("Invalid Heroes99 weapon ID")
-  if (
-    source.weaponChoicePending !== undefined &&
-    (source.weaponChoicePending !== true ||
-      !weapon ||
-      weapon.legacyStyle === weapon.name)
-  )
-    throw new Error("Invalid Heroes99 weapon choice")
   return Object.freeze({
     packVersion: HEROES99_PACK_VERSION,
     skinPalette: readPalette("skinPalette", HEROES99_PALETTE_COUNTS.skin),
@@ -121,9 +113,6 @@ export function readHeroes99Appearance(value: unknown): Heroes99Appearance {
     ),
     weaponId: weapon?.sourceId ?? null,
     weaponPalette: readPalette("weaponPalette", weapon?.paletteCount ?? 1),
-    ...(source.weaponChoicePending === true
-      ? { weaponChoicePending: true as const }
-      : {}),
   })
 }
 

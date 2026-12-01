@@ -5,8 +5,6 @@ export type Heroes99ChoiceCopy = Readonly<{
     Record<"Skin" | "Face" | "Hair" | "Clothing" | "Weapon", string>
   >
   weapons: Readonly<Record<Heroes99WeaponName, string>>
-  equipWeapon: (name: string) => string
-  keepWeapon: (name: string) => string
   none: string
   skin: (number: string) => string
   face: (number: string) => string
@@ -31,8 +29,6 @@ export const HEROES99_CHOICE_COPY: Heroes99ChoiceCopy = Object.freeze({
     dagger: "Dagger",
   },
   none: "None",
-  equipWeapon: (name: string) => `Equip ${name}`,
-  keepWeapon: (name: string) => `Keep ${name}`,
   skin: (number: string) => `Skin ${number}`,
   face: (number: string) => `Face ${number}`,
   style: (number: string) => `Style ${number}`,

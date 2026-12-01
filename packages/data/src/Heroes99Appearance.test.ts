@@ -111,7 +111,6 @@ describe("Heroes99 appearance contract", () => {
     { ...DEFAULT_HEROES99_APPEARANCE, hairStyle: "m15" },
     { ...DEFAULT_HEROES99_APPEARANCE, weaponId: "unlisted" },
     { ...DEFAULT_HEROES99_APPEARANCE, weaponId: "weapon3", weaponPalette: 4 },
-    { ...DEFAULT_HEROES99_APPEARANCE, weaponChoicePending: true },
     { ...DEFAULT_HEROES99_APPEARANCE, weaponPalette: 2 },
     { ...DEFAULT_HEROES99_APPEARANCE, facePalette: 0.5 },
   ])("rejects unsupported or malformed external appearances %#", (value) => {

@@ -1,8 +1,4 @@
 import {
-  DEFAULT_HEROES99_APPEARANCE,
-  type Heroes99Appearance,
-} from "@game/data/src/Heroes99Appearance"
-import {
   DRESSING_ROOM_COPY,
   HEROES99_CHOICES,
 } from "@game/data/src/Heroes99DressingRoom"
@@ -43,22 +39,16 @@ jest.mock("@/generated/heroes99/Heroes99Assets", () => {
   }
 })
 
-async function mountEditor(
-  reduceMotion = false,
-  appearance: Heroes99Appearance = DEFAULT_HEROES99_APPEARANCE,
-) {
+async function mountEditor(reduceMotion = false) {
   const backing = createInMemoryDurableStore()
   const commit = jest.fn(backing.compareAndSwapVerified)
   const store = { ...backing, compareAndSwapVerified: commit }
   const state = await initializeBattleProfileStore({
     store,
-    playerData: {
-      ...createInitialPlayerData({
-        schedulerSeed: "native-dressing",
-        createdAt: "2026-10-06T12:00:00.000Z",
-      }),
-      appearance,
-    },
+    playerData: createInitialPlayerData({
+      schedulerSeed: "native-dressing",
+      createdAt: "2026-10-06T12:00:00.000Z",
+    }),
     createdAt: "2026-10-06T12:00:00.000Z",
     appVersion: "test",
   })
@@ -82,32 +72,6 @@ async function mountEditor(
 }
 
 describe("native Dressing Room", () => {
-  it("accepts the pictured wand and retains its fourth palette through Save", async () => {
-    const { actor } = await mountEditor(true, {
-      ...DEFAULT_HEROES99_APPEARANCE,
-      weaponId: "weapon5",
-      weaponPalette: 4,
-      weaponChoicePending: true,
-    })
-    expect(
-      screen.getByText(DRESSING_ROOM_COPY.legacyWeaponChoice),
-    ).toBeOnTheScreen()
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Keep Wand · Palette 4" }),
-    )
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Save appearance" }),
-    )
-    await waitFor(() => expect(actor.getSnapshot().status).toBe("done"))
-    expect(
-      actor.getSnapshot().context.state.head.playerData.appearance,
-    ).toEqual({
-      ...DEFAULT_HEROES99_APPEARANCE,
-      weaponId: "weapon5",
-      weaponPalette: 4,
-    })
-    actor.stop()
-  })
   it("keeps the selected appearance when hardware Back closes the unsaved-change dialog", async () => {
     const { actor, store, container } = await mountEditor()
     const before = await store.readAll()

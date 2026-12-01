@@ -1,7 +1,4 @@
-import {
-  DEFAULT_HEROES99_APPEARANCE,
-  type Heroes99Appearance,
-} from "@game/data/src/Heroes99Appearance"
+import { DEFAULT_HEROES99_APPEARANCE } from "@game/data/src/Heroes99Appearance"
 import {
   DRESSING_ROOM_COPY,
   HEROES99_CHOICES,
@@ -43,21 +40,16 @@ vi.mock("@/generated/heroes99/Heroes99Assets", async () => {
   }
 })
 
-async function mountEditor(
-  appearance: Heroes99Appearance = DEFAULT_HEROES99_APPEARANCE,
-) {
+async function mountEditor() {
   const backing = createInMemoryDurableStore()
   const commit = vi.fn(backing.compareAndSwapVerified)
   const store = { ...backing, compareAndSwapVerified: commit }
   const state = await initializeBattleProfileStore({
     store,
-    playerData: {
-      ...createInitialPlayerData({
-        schedulerSeed: "dressing-room",
-        createdAt: "2026-10-06T12:00:00.000Z",
-      }),
-      appearance,
-    },
+    playerData: createInitialPlayerData({
+      schedulerSeed: "dressing-room",
+      createdAt: "2026-10-06T12:00:00.000Z",
+    }),
     createdAt: "2026-10-06T12:00:00.000Z",
     appVersion: "test",
   })
@@ -77,36 +69,6 @@ async function mountEditor(
 }
 
 describe("Dressing Room", () => {
-  it("keeps a fourth-palette wand pending until the player saves their choice", async () => {
-    const { actor, store } = await mountEditor({
-      ...DEFAULT_HEROES99_APPEARANCE,
-      weaponId: "weapon5",
-      weaponPalette: 4,
-      weaponChoicePending: true,
-    })
-    const prompt = screen.getByRole("group", {
-      name: DRESSING_ROOM_COPY.legacyWeaponChoice,
-    })
-    expect(
-      within(prompt).getByRole("button", { name: "Keep Wand · Palette 4" }),
-    ).toBeVisible()
-    fireEvent.click(
-      within(prompt).getByRole("button", { name: "Equip Dagger" }),
-    )
-    expect(
-      actor.getSnapshot().context.state.head.playerData.appearance
-        .weaponChoicePending,
-    ).toBe(true)
-    fireEvent.click(screen.getByRole("button", { name: "Save appearance" }))
-    await waitFor(() => expect(actor.getSnapshot().status).toBe("done"))
-    const saved = await inspectBattleProfileStore({ store, appVersion: "test" })
-    if (saved.status !== "ready") throw new Error("Expected saved profile")
-    expect(saved.state.head.playerData.appearance).toEqual({
-      ...DEFAULT_HEROES99_APPEARANCE,
-      weaponId: "weapon3",
-    })
-    actor.stop()
-  })
   it("leaves an unchanged appearance through Back without saving", async () => {
     const { actor, commit } = await mountEditor()
     commit.mockClear()
