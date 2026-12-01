@@ -14,6 +14,8 @@ const assets: Heroes99RuntimeAssets<StaticImageData> = {
       path,
       {
         source: { src: `/hero/${path}`, width: 800, height: 680 },
+        motionBounds:
+          index === 0 ? null : { left: 24, top: 6, width: 45, height: 25 },
         bounds:
           index === 0
             ? { left: 0, top: 0, width: 0, height: 0 }
@@ -126,6 +128,23 @@ describe("Heroes99 browser composition", () => {
     })
     expect([result.canvas.width, result.canvas.height]).toEqual([90, 22])
     for (const bitmap of bitmaps) expect(bitmap.close).toHaveBeenCalledOnce()
+  })
+
+  it("uses the equipped motion bounds for all 22 Home frames and retains the idle anchor for card controls", async () => {
+    const result = await composeHeroes99(
+      DEFAULT_HEROES99_APPEARANCE,
+      assets,
+      new AbortController().signal,
+      "home",
+    )
+    expect(result.bounds).toEqual({ left: 24, top: 6, width: 45, height: 25 })
+    expect(result.idleBounds).toEqual({
+      left: 40,
+      top: 6,
+      width: 15,
+      height: 22,
+    })
+    expect([result.canvas.width, result.canvas.height]).toEqual([45 * 22, 25])
   })
 
   it("releases every successfully decoded layer when another request fails", async () => {

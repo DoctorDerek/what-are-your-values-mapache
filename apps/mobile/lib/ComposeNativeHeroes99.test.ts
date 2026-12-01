@@ -97,6 +97,7 @@ const assets: Heroes99RuntimeAssets<number> = {
       path,
       {
         source: index + 1,
+        motionBounds: null,
         bounds:
           index === 0
             ? { left: 0, top: 0, width: 0, height: 0 }

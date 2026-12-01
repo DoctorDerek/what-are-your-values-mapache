@@ -3,13 +3,12 @@ import {
   type Heroes99Appearance,
 } from "@game/data/src/Heroes99Appearance"
 import {
-  getHeroes99MotionBounds,
   getHeroes99PresentationFrames,
   HEROES99_PACKED_STRIP,
   type Heroes99PresentationMode,
 } from "@game/data/src/Heroes99Presentation"
 import {
-  unionHeroes99Bounds,
+  equippedHeroes99Bounds,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
 import type { StaticImageData } from "next/image"
@@ -36,9 +35,10 @@ export async function composeHeroes99(
     height === HEROES99_PACKED_STRIP.height
       ? "strip"
       : "sheet"
-  const idleBounds = unionHeroes99Bounds(
-    layers.flatMap((layer) => (layer.bounds.width > 0 ? [layer.bounds] : [])),
-  )
+  const idleBounds = equippedHeroes99Bounds(layers, "idle")
+  const bounds =
+    mode === "idle" ? idleBounds : equippedHeroes99Bounds(layers, mode)
+  if (!idleBounds || !bounds) throw new Error("Hero artwork is empty")
   const sheet = document.createElement("canvas")
   sheet.width = width
   sheet.height = height
@@ -60,13 +60,6 @@ export async function composeHeroes99(
       if (result.status === "fulfilled") result.value.close()
   }
   const frames = getHeroes99PresentationFrames(mode, layout)
-  const bounds =
-    mode === "home"
-      ? getHeroes99MotionBounds(
-          context.getImageData(0, 0, width, height).data,
-          layout,
-        )
-      : idleBounds
   const strip = document.createElement("canvas")
   strip.width = bounds.width * frames.length
   strip.height = bounds.height

@@ -1,12 +1,18 @@
+import type { Heroes99PresentationMode } from "./Heroes99Presentation"
+
 export type Heroes99Bounds = Readonly<{
   left: number
   top: number
   width: number
   height: number
 }>
+type HeroLayerGeometry = Readonly<{
+  bounds: Heroes99Bounds
+  motionBounds: Heroes99Bounds | null
+}>
 export type Heroes99RuntimeAssets<Source> = Readonly<{
   layers: Readonly<
-    Record<string, Readonly<{ source: Source; bounds: Heroes99Bounds }>>
+    Record<string, HeroLayerGeometry & Readonly<{ source: Source }>>
   >
   thumbnailAtlas: Source | null
   thumbnailIndexByChoiceId: Readonly<Record<string, number>>
@@ -49,4 +55,16 @@ export function heroes99ThumbnailClip(
     cropTop: top,
     cropBottom: height - top - crop * scale,
   }
+}
+
+export function equippedHeroes99Bounds(
+  layers: readonly HeroLayerGeometry[],
+  mode: Heroes99PresentationMode,
+) {
+  const visible = layers
+    .map((layer) => (mode === "home" ? layer.motionBounds : layer.bounds))
+    .filter(
+      (bounds): bounds is Heroes99Bounds => bounds !== null && bounds.width > 0,
+    )
+  return visible.length ? unionHeroes99Bounds(visible) : null
 }
