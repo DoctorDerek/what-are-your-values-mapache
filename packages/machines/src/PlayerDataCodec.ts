@@ -1,5 +1,7 @@
 import {
   DEFAULT_HEROES99_APPEARANCE,
+  getHeroes99Weapon,
+  HEROES99_WEAPONS,
   readHeroes99Appearance,
   type Heroes99Appearance,
 } from "@game/data/src/Heroes99Appearance"
@@ -21,8 +23,8 @@ import {
   type EncodedPlayerSettings,
 } from "./PlayerSettings"
 
-export const PLAYER_DATA_CODEC_VERSION = 2 as const
-export type PlayerDataCodecVersion = 1 | typeof PLAYER_DATA_CODEC_VERSION
+export const PLAYER_DATA_CODEC_VERSION = 3 as const
+export type PlayerDataCodecVersion = 1 | 2 | typeof PLAYER_DATA_CODEC_VERSION
 type EncodedHeroes99Appearance = readonly [
   packVersion: string,
   skinPalette: number,
@@ -31,12 +33,13 @@ type EncodedHeroes99Appearance = readonly [
   hairPalette: number,
   clothingStyle: number,
   clothingPalette: number,
-  weaponStyle: string | null,
+  weapon: string | null,
   weaponPalette: number,
 ]
 
 function encodeAppearance(
   appearance: Heroes99Appearance,
+  version: 2 | typeof PLAYER_DATA_CODEC_VERSION,
 ): EncodedHeroes99Appearance {
   return [
     appearance.packVersion,
@@ -46,13 +49,24 @@ function encodeAppearance(
     appearance.hairPalette,
     appearance.clothingStyle,
     appearance.clothingPalette,
-    appearance.weaponStyle,
+    version === 2
+      ? (getHeroes99Weapon(appearance.weaponId)?.legacyStyle ?? null)
+      : appearance.weaponId,
     appearance.weaponPalette,
   ]
 }
 
-function decodeAppearance(value: unknown): Heroes99Appearance {
+function decodeAppearance(
+  value: unknown,
+  version: 2 | typeof PLAYER_DATA_CODEC_VERSION,
+): Heroes99Appearance {
   const tuple = readTuple(value, 9, "Heroes99 appearance")
+  const legacy =
+    version === 2
+      ? HEROES99_WEAPONS.find((weapon) => weapon.legacyStyle === tuple[7])
+      : undefined
+  if (version === 2 && tuple[7] !== null && !legacy)
+    throw new Error("Invalid legacy Heroes99 weapon style")
   return readHeroes99Appearance({
     packVersion: tuple[0],
     skinPalette: tuple[1],
@@ -61,7 +75,7 @@ function decodeAppearance(value: unknown): Heroes99Appearance {
     hairPalette: tuple[4],
     clothingStyle: tuple[5],
     clothingPalette: tuple[6],
-    weaponStyle: tuple[7],
+    weaponId: version === 2 ? (legacy?.sourceId ?? null) : tuple[7],
     weaponPalette: tuple[8],
   })
 }
@@ -75,7 +89,7 @@ export type EncodedPlayerData =
       progressGenerationStartedAt: string,
     ]
   | readonly [
-      version: typeof PLAYER_DATA_CODEC_VERSION,
+      version: 2 | typeof PLAYER_DATA_CODEC_VERSION,
       profile: EncodedBattleProfile,
       achievements: EncodedAchievementState,
       settings: EncodedPlayerSettings,
@@ -97,11 +111,7 @@ export function encodePlayerData(
   ] as const
   return version === 1
     ? [1, ...fields]
-    : [
-        PLAYER_DATA_CODEC_VERSION,
-        ...fields,
-        encodeAppearance(validated.appearance),
-      ]
+    : [version, ...fields, encodeAppearance(validated.appearance, version)]
 }
 
 export function readPlayerDataCodecVersion(
@@ -109,7 +119,7 @@ export function readPlayerDataCodecVersion(
 ): PlayerDataCodecVersion {
   if (
     !Array.isArray(value) ||
-    (value[0] !== 1 && value[0] !== PLAYER_DATA_CODEC_VERSION)
+    (value[0] !== 1 && value[0] !== 2 && value[0] !== PLAYER_DATA_CODEC_VERSION)
   ) {
     throw new Error("Unsupported Player Data codec version")
   }
@@ -130,7 +140,9 @@ export function decodePlayerData(value: unknown) {
       "Progress generation start timestamp",
     ),
     appearance:
-      version === 1 ? DEFAULT_HEROES99_APPEARANCE : decodeAppearance(tuple[5]),
+      version === 1
+        ? DEFAULT_HEROES99_APPEARANCE
+        : decodeAppearance(tuple[5], version),
   })
 
   if (

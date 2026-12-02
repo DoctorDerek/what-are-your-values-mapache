@@ -233,15 +233,15 @@ function createPalettes(layers: readonly PreparedLayer[]) {
   const palettes: Record<string, string[]> = {}
   for (const { path, color } of layers) {
     const match = path.match(
-      /(?:hair\/([^/]+)\/.*_c(\d+)_top|cloth\/(cloth\d+)\/.*_c(\d+)_bot|weapon\/weapon5\/.*_c(\d+)_bot)\.png$/u,
+      /(?:hair\/([^/]+)\/.*_c(\d+)_top|cloth\/(cloth\d+)\/.*_c(\d+)_bot|weapon\/(weapon\d+)\/.*_c(\d+)_bot)\.png$/u,
     )
     if (!match) continue
     const id = match[1]
       ? `Hair-${match[1]}`
       : match[3]
         ? `Clothing-${match[3].slice(5)}`
-        : "Weapon-dagger"
-    const palette = Number(match[2] ?? match[4] ?? match[5])
+        : match[5]!
+    const palette = Number(match[2] ?? match[4] ?? match[6])
     ;(palettes[id] ??= [])[palette - 1] = color
   }
   return palettes

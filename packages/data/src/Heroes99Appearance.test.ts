@@ -5,12 +5,16 @@ import {
   randomizeHeroes99Appearance,
   readHeroes99Appearance,
 } from "./Heroes99Appearance"
+import { HEROES99_CHOICE_COPY } from "./Heroes99ChoiceCopy"
 import {
   applyHeroes99Choice,
+  getHeroes99Choices,
   getHeroes99PaletteChoices,
+  getHeroes99PaletteId,
   HEROES99_CHOICES,
 } from "./Heroes99DressingRoom"
 import { unionHeroes99Bounds } from "./Heroes99RuntimeAssets"
+import { MEXICAN_SPANISH_CUSTOMIZATION_COPY } from "./MexicanSpanishCustomizationCopy"
 
 describe("Heroes99 appearance contract", () => {
   it("maps the approved default and optional layers in source z-order", () => {
@@ -28,14 +32,14 @@ describe("Heroes99 appearance contract", () => {
       getHeroes99LayerPaths(
         applyHeroes99Choice(DEFAULT_HEROES99_APPEARANCE, {
           hairStyle: null,
-          weaponStyle: null,
+          weaponId: null,
         }),
       ),
     ).toHaveLength(4)
     expect(
       getHeroes99LayerPaths(
         applyHeroes99Choice(DEFAULT_HEROES99_APPEARANCE, {
-          weaponStyle: "dagger",
+          weaponId: "weapon5",
           weaponPalette: 4,
         }),
       )[0],
@@ -64,12 +68,49 @@ describe("Heroes99 appearance contract", () => {
   })
 
   it.each([
+    [HEROES99_CHOICE_COPY, "Dagger", "Wand"],
+    [MEXICAN_SPANISH_CUSTOMIZATION_COPY.heroChoices, "Daga", "Varita"],
+  ] as const)(
+    "matches localized labels, stable weapon IDs, art and palettes",
+    (copy, dagger, wand) => {
+      const choices = getHeroes99Choices(copy).Weapon
+      for (const [sourceId, palette, label, suffix, swatches] of [
+        ["weapon3", 1, dagger, "", 0],
+        ["weapon5", 4, wand, "_c4", 4],
+      ] as const) {
+        const restored = readHeroes99Appearance({
+          ...DEFAULT_HEROES99_APPEARANCE,
+          weaponId: sourceId,
+          weaponPalette: palette,
+        })
+        const choice = choices.find((option) => option.label === label)
+        expect(choice?.change.weaponId).toBe(sourceId)
+        expect(
+          getHeroes99LayerPaths(restored).filter((path) =>
+            path.startsWith("weapon/"),
+          ),
+        ).toEqual(
+          ["bot", "top"].map(
+            (part) =>
+              `weapon/${sourceId}/${sourceId}_${part}/${sourceId}${suffix}_${part}.png`,
+          ),
+        )
+        expect(getHeroes99PaletteChoices("Weapon", restored)).toHaveLength(
+          swatches,
+        )
+        expect(getHeroes99PaletteId("Weapon", restored)).toBe(sourceId)
+      }
+    },
+  )
+
+  it.each([
     null,
     [],
     { ...DEFAULT_HEROES99_APPEARANCE, packVersion: "unknown" },
     { ...DEFAULT_HEROES99_APPEARANCE, skinPalette: 7 },
     { ...DEFAULT_HEROES99_APPEARANCE, hairStyle: "m15" },
-    { ...DEFAULT_HEROES99_APPEARANCE, weaponStyle: "gun" },
+    { ...DEFAULT_HEROES99_APPEARANCE, weaponId: "unlisted" },
+    { ...DEFAULT_HEROES99_APPEARANCE, weaponId: "weapon3", weaponPalette: 4 },
     { ...DEFAULT_HEROES99_APPEARANCE, weaponPalette: 2 },
     { ...DEFAULT_HEROES99_APPEARANCE, facePalette: 0.5 },
   ])("rejects unsupported or malformed external appearances %#", (value) => {
@@ -81,7 +122,7 @@ describe("Heroes99 appearance contract", () => {
       skinPalette: 1,
       hairStyle: "m1",
       clothingStyle: 1,
-      weaponStyle: "sword",
+      weaponId: "weapon1",
     })
     expect(randomizeHeroes99Appearance(() => 0.999)).toMatchObject({
       skinPalette: 6,
@@ -89,7 +130,7 @@ describe("Heroes99 appearance contract", () => {
       hairPalette: 10,
       clothingStyle: 17,
       clothingPalette: 8,
-      weaponStyle: null,
+      weaponId: null,
     })
   })
 

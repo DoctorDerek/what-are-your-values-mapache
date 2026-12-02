@@ -2,6 +2,8 @@ import { expect, type Locator, type Page } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { test } from "./fixtures"
 
+test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" })
+
 async function controllerButton(page: Page, button: number, pressed: boolean) {
   await page.evaluate(
     async (input) => {
@@ -98,9 +100,7 @@ test.beforeEach(async ({ page }) => {
       }
     })
   })
-  await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto("/")
+  await page.goto("/", { waitUntil: "commit" })
   await page.bringToFront()
 })
 
@@ -116,7 +116,7 @@ for (const locale of ["en", "es-MX"] as const) {
       name: copy.menu.title,
       exact: true,
     })
-    await page.goto(catalog.metadata.webPath)
+    await page.goto(catalog.metadata.webPath, { waitUntil: "commit" })
     await action(catalog.introduction.startAction).click()
     await expect(action(catalog.hub.battle)).toBeEnabled()
     await tapControllerButton(page, 9)
@@ -233,53 +233,58 @@ test("controller starts play, makes one held choice, guards overlays, and return
   ).toBeVisible()
 })
 
-test("controller hints stay supplementary and readable at 320px", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 740 })
-  await startWithController(page)
-  await activateWithController(
+test.describe(() => {
+  test.use({ viewport: { width: 320, height: 740 } })
+
+  test("controller hints stay supplementary and readable at 320px", async ({
     page,
-    page.getByRole("button", { name: "Battle", exact: true }),
-  )
-  await expect(
-    page.getByRole("button", { name: /^Choose / }).first(),
-  ).toBeEnabled()
-  await tapControllerButton(page, 15)
-  const prompt = page
-    .getByTitle("L1 / L2", { exact: true })
-    .filter({ visible: true })
-  await expect(prompt).toHaveCount(1)
-  await expect(prompt).toBeVisible()
-  const atlas = await prompt.evaluate(async (element) => {
-    const url = getComputedStyle(element).backgroundImage.slice(5, -2)
-    const image = new Image()
-    image.src = url
-    await image.decode()
-    return { width: image.naturalWidth, height: image.naturalHeight }
-  })
-  expect(atlas).toEqual({ width: 384, height: 512 })
-  for (const name of ["Menu", "Undo", "Redo", "Stop"]) {
+  }) => {
+    await startWithController(page)
+    await activateWithController(
+      page,
+      page.getByRole("button", { name: "Battle", exact: true }),
+    )
     await expect(
-      page.getByRole("button", { name, exact: true }),
-    ).toBeInViewport()
-  }
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(320)
-  await page.screenshot({ path: test.info().outputPath("controller-320.png") })
-  await tapControllerButton(page, 9)
-  await activateWithController(
-    page,
-    page.getByRole("button", { name: "Controls", exact: true }),
-  )
-  await expect(
-    page.getByRole("heading", { name: "Controller", exact: true }),
-  ).toHaveCount(1)
-  await tapControllerButton(page, 1)
-  await expect(
-    page.getByRole("dialog", { name: "Controls", exact: true }),
-  ).toHaveCount(0)
+      page.getByRole("button", { name: /^Choose / }).first(),
+    ).toBeEnabled()
+    await tapControllerButton(page, 15)
+    const prompt = page
+      .getByTitle("L1 / L2", { exact: true })
+      .filter({ visible: true })
+    await expect(prompt).toHaveCount(1)
+    await expect(prompt).toBeVisible()
+    const atlas = await prompt.evaluate(async (element) => {
+      const url = getComputedStyle(element).backgroundImage.slice(5, -2)
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      return { width: image.naturalWidth, height: image.naturalHeight }
+    })
+    expect(atlas).toEqual({ width: 384, height: 512 })
+    for (const name of ["Menu", "Undo", "Redo", "Stop"]) {
+      await expect(
+        page.getByRole("button", { name, exact: true }),
+      ).toBeInViewport()
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320)
+    await page.screenshot({
+      path: test.info().outputPath("controller-320.png"),
+    })
+    await tapControllerButton(page, 9)
+    await activateWithController(
+      page,
+      page.getByRole("button", { name: "Controls", exact: true }),
+    )
+    await expect(
+      page.getByRole("heading", { name: "Controller", exact: true }),
+    ).toHaveCount(1)
+    await tapControllerButton(page, 1)
+    await expect(
+      page.getByRole("dialog", { name: "Controls", exact: true }),
+    ).toHaveCount(0)
+  })
 })
 
 test("controller authors a value, scrolls the catalog and cancels edit and delete reviews", async ({

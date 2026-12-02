@@ -104,6 +104,8 @@ describe("Dressing Room", () => {
       ).toHaveLength(choices.length)
     }
     fireEvent.click(screen.getByRole("button", { name: "Dagger" }))
+    expect(screen.queryByRole("group", { name: "Weapon palette" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Wand" }))
     expect(
       within(
         screen.getByRole("group", { name: "Weapon palette" }),
@@ -142,7 +144,7 @@ describe("Dressing Room", () => {
       hairStyle: null,
       clothingStyle: 17,
       clothingPalette: 8,
-      weaponStyle: "dagger",
+      weaponId: "weapon5",
       weaponPalette: 4,
     })
     actor.stop()

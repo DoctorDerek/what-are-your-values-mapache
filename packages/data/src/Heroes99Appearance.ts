@@ -26,23 +26,27 @@ export const HEROES99_HAIR_STYLES = [
   "f9",
 ] as const
 
-export const HEROES99_WEAPON_STYLES = [
-  "sword",
-  "spear",
-  "wand",
-  "axe",
-  "dagger",
+export const HEROES99_WEAPONS = [
+  { legacyStyle: "sword", sourceId: "weapon1", name: "sword", paletteCount: 1 },
+  { legacyStyle: "spear", sourceId: "weapon2", name: "spear", paletteCount: 1 },
+  { legacyStyle: "wand", sourceId: "weapon3", name: "dagger", paletteCount: 1 },
+  { legacyStyle: "axe", sourceId: "weapon4", name: "axe", paletteCount: 1 },
+  { legacyStyle: "dagger", sourceId: "weapon5", name: "wand", paletteCount: 4 },
 ] as const
 
 export type Heroes99HairStyle = (typeof HEROES99_HAIR_STYLES)[number]
-export type Heroes99WeaponStyle = (typeof HEROES99_WEAPON_STYLES)[number]
+export type Heroes99WeaponId = (typeof HEROES99_WEAPONS)[number]["sourceId"]
+export type Heroes99WeaponName = (typeof HEROES99_WEAPONS)[number]["name"]
+
+export function getHeroes99Weapon(weaponId: unknown) {
+  return HEROES99_WEAPONS.find((weapon) => weapon.sourceId === weaponId)
+}
 
 export const HEROES99_PALETTE_COUNTS = Object.freeze({
   skin: 6,
   face: 7,
   hair: 10,
   clothing: 8,
-  dagger: 4,
 })
 export const HEROES99_CLOTHING_STYLE_COUNT = 17
 export const HEROES99_IDLE_FRAME_DURATION_MS = 160
@@ -55,7 +59,7 @@ export type Heroes99Appearance = Readonly<{
   hairPalette: number
   clothingStyle: number
   clothingPalette: number
-  weaponStyle: Heroes99WeaponStyle | null
+  weaponId: Heroes99WeaponId | null
   weaponPalette: number
 }>
 
@@ -67,7 +71,7 @@ export const DEFAULT_HEROES99_APPEARANCE: Heroes99Appearance = Object.freeze({
   hairPalette: 4,
   clothingStyle: 14,
   clothingPalette: 4,
-  weaponStyle: "sword",
+  weaponId: "weapon1",
   weaponPalette: 1,
 })
 
@@ -91,13 +95,11 @@ export function readHeroes99Appearance(value: unknown): Heroes99Appearance {
   const hairStyle = HEROES99_HAIR_STYLES.find(
     (style) => style === source.hairStyle,
   )
-  const weaponStyle = HEROES99_WEAPON_STYLES.find(
-    (style) => style === source.weaponStyle,
-  )
+  const weapon = getHeroes99Weapon(source.weaponId)
   if (source.hairStyle !== null && !hairStyle)
     throw new Error("Invalid Heroes99 hair style")
-  if (source.weaponStyle !== null && !weaponStyle)
-    throw new Error("Invalid Heroes99 weapon style")
+  if (source.weaponId !== null && !weapon)
+    throw new Error("Invalid Heroes99 weapon ID")
   return Object.freeze({
     packVersion: HEROES99_PACK_VERSION,
     skinPalette: readPalette("skinPalette", HEROES99_PALETTE_COUNTS.skin),
@@ -109,11 +111,8 @@ export function readHeroes99Appearance(value: unknown): Heroes99Appearance {
       "clothingPalette",
       HEROES99_PALETTE_COUNTS.clothing,
     ),
-    weaponStyle: weaponStyle ?? null,
-    weaponPalette: readPalette(
-      "weaponPalette",
-      weaponStyle === "dagger" ? HEROES99_PALETTE_COUNTS.dagger : 1,
-    ),
+    weaponId: weapon?.sourceId ?? null,
+    weaponPalette: readPalette("weaponPalette", weapon?.paletteCount ?? 1),
   })
 }
 
@@ -127,26 +126,29 @@ export function getHeroes99LayerPaths(
     hairPalette,
     clothingStyle,
     clothingPalette,
-    weaponStyle,
+    weaponId,
     weaponPalette,
   } = appearance
-  const weaponNumber =
-    weaponStyle === null ? 0 : HEROES99_WEAPON_STYLES.indexOf(weaponStyle) + 1
-  const weaponPath = (part: "top" | "bot") =>
-    `weapon/weapon${weaponNumber}/weapon${weaponNumber}_${part}/weapon${weaponNumber}${weaponStyle === "dagger" ? `_c${weaponPalette}` : ""}_${part}.png`
+  const weapon = getHeroes99Weapon(weaponId)
+  const weaponLayers = (part: "top" | "bot") => {
+    if (!weapon) return []
+    const id = weapon.sourceId
+    const color = weapon.paletteCount > 1 ? `_c${weaponPalette}` : ""
+    return [`weapon/${id}/${id}_${part}/${id}${color}_${part}.png`]
+  }
   const hairPath = (part: "top" | "bot") =>
     `hair/${hairStyle}/${hairStyle}_${part}/${hairStyle}_c${hairPalette}_${part}.png`
   const clothingPath = (part: "top" | "bot") =>
     `cloth/cloth${clothingStyle}/cloth${clothingStyle}_${part}/cloth${clothingStyle}_c${clothingPalette}_${part}.png`
   return [
-    ...(weaponStyle ? [weaponPath("bot")] : []),
+    ...weaponLayers("bot"),
     `skin/skin_c${skinPalette}.png`,
     ...(hairStyle ? [hairPath("bot")] : []),
     `face/face_c${facePalette}.png`,
     clothingPath("bot"),
     clothingPath("top"),
     ...(hairStyle ? [hairPath("top")] : []),
-    ...(weaponStyle ? [weaponPath("top")] : []),
+    ...weaponLayers("top"),
   ]
 }
 
@@ -157,9 +159,7 @@ export function randomizeHeroes99Appearance(
   const hairStyle =
     HEROES99_HAIR_STYLES[pickNumber(HEROES99_HAIR_STYLES.length + 1) - 1] ??
     null
-  const weaponStyle =
-    HEROES99_WEAPON_STYLES[pickNumber(HEROES99_WEAPON_STYLES.length + 1) - 1] ??
-    null
+  const weapon = HEROES99_WEAPONS[pickNumber(HEROES99_WEAPONS.length + 1) - 1]
   return readHeroes99Appearance({
     packVersion: HEROES99_PACK_VERSION,
     skinPalette: pickNumber(HEROES99_PALETTE_COUNTS.skin),
@@ -168,9 +168,7 @@ export function randomizeHeroes99Appearance(
     hairPalette: pickNumber(HEROES99_PALETTE_COUNTS.hair),
     clothingStyle: pickNumber(HEROES99_CLOTHING_STYLE_COUNT),
     clothingPalette: pickNumber(HEROES99_PALETTE_COUNTS.clothing),
-    weaponStyle,
-    weaponPalette: pickNumber(
-      weaponStyle === "dagger" ? HEROES99_PALETTE_COUNTS.dagger : 1,
-    ),
+    weaponId: weapon?.sourceId ?? null,
+    weaponPalette: pickNumber(weapon?.paletteCount ?? 1),
   })
 }

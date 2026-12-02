@@ -18,12 +18,42 @@ describe("Player Data Codec", () => {
       appearance: {
         ...migrated.appearance,
         hairStyle: null,
-        weaponStyle: "dagger",
+        weaponId: "weapon5",
         weaponPalette: 4,
       },
     })
     expect(decodePlayerData(encodePlayerData(customized))).toEqual(customized)
   })
+  it.each([
+    ["wand", "weapon3", 1],
+    ["dagger", "weapon5", 4],
+  ] as const)(
+    "reads the artwork saved as %s and writes its stable ID",
+    (style, weaponId, weaponPalette) => {
+      const original = createInitialPlayerData({
+        schedulerSeed: "equipped-art",
+        createdAt: "2026-07-29T00:00:00.000Z",
+      })
+      const fields = encodePlayerData(original, 1).slice(1)
+      const body = ["1.2", 1, 2, "m4", 4, 14, 4]
+      const restored = decodePlayerData([
+        2,
+        ...fields,
+        [...body, style, weaponPalette],
+      ])
+      expect(restored.appearance).toEqual({
+        ...original.appearance,
+        weaponId,
+        weaponPalette,
+      })
+      expect(encodePlayerData(restored)).toEqual([
+        3,
+        ...fields,
+        [...body, weaponId, weaponPalette],
+      ])
+    },
+  )
+
   it("round-trips one complete canonical player-owned payload", () => {
     const playerData = createInitialPlayerData({
       schedulerSeed: "player-data-codec-seed",
@@ -41,7 +71,7 @@ describe("Player Data Codec", () => {
       }),
     )
 
-    expect(() => decodePlayerData([3, ...encoded.slice(1)])).toThrow(
+    expect(() => decodePlayerData([4, ...encoded.slice(1)])).toThrow(
       "Unsupported Player Data codec version",
     )
     expect(() =>

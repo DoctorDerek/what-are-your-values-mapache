@@ -1,8 +1,9 @@
 import {
+  getHeroes99Weapon,
   HEROES99_CLOTHING_STYLE_COUNT,
   HEROES99_HAIR_STYLES,
   HEROES99_PALETTE_COUNTS,
-  HEROES99_WEAPON_STYLES,
+  HEROES99_WEAPONS,
   readHeroes99Appearance,
   type Heroes99Appearance,
 } from "./Heroes99Appearance"
@@ -59,15 +60,13 @@ export function getHeroes99Choices(
       {
         id: "weapon-none",
         label: copy.none,
-        change: { weaponStyle: null, weaponPalette: 1 },
+        change: { weaponId: null, weaponPalette: 1 },
       },
-      ...HEROES99_WEAPON_STYLES.map((weaponStyle) => ({
-        id: `weapon-${weaponStyle}`,
-        label: copy.weapons[weaponStyle],
+      ...HEROES99_WEAPONS.map(({ sourceId: weaponId, name, paletteCount }) => ({
+        id: weaponId,
+        label: copy.weapons[name],
         change:
-          weaponStyle === "dagger"
-            ? { weaponStyle }
-            : { weaponStyle, weaponPalette: 1 },
+          paletteCount > 1 ? { weaponId } : { weaponId, weaponPalette: 1 },
       })),
     ],
   })
@@ -97,12 +96,14 @@ export function getHeroes99PaletteChoices(
   copy: Heroes99ChoiceCopy = HEROES99_CHOICE_COPY,
   formatInteger: (value: number) => string = String,
 ): readonly Heroes99Choice[] {
+  const weaponPalettes =
+    getHeroes99Weapon(appearance.weaponId)?.paletteCount ?? 1
   const field =
     category === "Hair" && appearance.hairStyle
       ? "hairPalette"
       : category === "Clothing"
         ? "clothingPalette"
-        : category === "Weapon" && appearance.weaponStyle === "dagger"
+        : category === "Weapon" && weaponPalettes > 1
           ? "weaponPalette"
           : null
   if (!field) return []
@@ -111,7 +112,7 @@ export function getHeroes99PaletteChoices(
       ? HEROES99_PALETTE_COUNTS.hair
       : field === "clothingPalette"
         ? HEROES99_PALETTE_COUNTS.clothing
-        : HEROES99_PALETTE_COUNTS.dagger
+        : weaponPalettes
   return numbered(count).map((palette) => ({
     id: `${field}-${palette}`,
     label: copy.palette(formatInteger(palette)),
@@ -127,7 +128,7 @@ export function getHeroes99PaletteId(
     ? `Hair-${appearance.hairStyle}`
     : category === "Clothing"
       ? `Clothing-${appearance.clothingStyle}`
-      : "Weapon-dagger"
+      : (appearance.weaponId ?? "none")
 }
 
 export const DRESSING_ROOM_COPY = Object.freeze({

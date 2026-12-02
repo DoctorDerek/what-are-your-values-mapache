@@ -52,7 +52,7 @@ describe("WAYVM Export", () => {
         hairPalette: 10,
         clothingStyle: 17,
         clothingPalette: 8,
-        weaponStyle: "dagger",
+        weaponId: "weapon5",
         weaponPalette: 4,
       },
     })

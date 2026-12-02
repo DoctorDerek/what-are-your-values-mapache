@@ -115,14 +115,18 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   await expect(strip).toHaveAttribute("data-hero-clip", "attack_2")
   await page.getByRole("button", { name: "Skin 6", exact: true }).click()
   await page.getByRole("button", { name: "Weapon", exact: true }).click()
-  const dagger = page.getByRole("button", { name: "Dagger", exact: true })
-  await dagger.click()
+  await page.getByRole("button", { name: "Dagger", exact: true }).click()
+  await expect(page.getByRole("group", { name: "Weapon palette" })).toHaveCount(
+    0,
+  )
+  const wand = page.getByRole("button", { name: "Wand", exact: true })
+  await wand.click()
   await expect(
     page.getByRole("button", { name: "Palette 1", exact: true }),
   ).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "Palette 4", exact: true }).click()
-  await expect(dagger).toHaveAttribute("aria-pressed", "true")
-  await dagger.click()
+  await expect(wand).toHaveAttribute("aria-pressed", "true")
+  await wand.click()
   await expect(
     page.getByRole("button", { name: "Palette 4", exact: true }),
   ).toHaveAttribute("aria-pressed", "true")
@@ -155,12 +159,12 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   await expect(hero).toBeVisible()
   const pixels = () =>
     hero.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
-  const savedDagger = await pixels()
+  const savedWand = await pixels()
   await context.setOffline(true)
   await next.getByRole("button", { name: "Palette 1", exact: true }).click()
-  await expect.poll(pixels).not.toBe(savedDagger)
+  await expect.poll(pixels).not.toBe(savedWand)
   await next.getByRole("button", { name: "Palette 4", exact: true }).click()
-  await expect.poll(pixels).toBe(savedDagger)
+  await expect.poll(pixels).toBe(savedWand)
   await context.setOffline(false)
   await next.getByRole("button", { name: "Back", exact: true }).click()
   await battleAndExport(next)

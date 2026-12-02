@@ -232,7 +232,7 @@ for (const locale of ["en", "es-MX"] as const) {
         },
       })
       await page.setViewportSize({ width, height })
-      await page.goto(copy.metadata.webPath)
+      await page.goto(copy.metadata.webPath, { waitUntil: "commit" })
       await page
         .getByRole("button", {
           name: copy.introduction.startAction,
