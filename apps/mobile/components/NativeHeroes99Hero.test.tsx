@@ -23,16 +23,16 @@ jest.mock("@/generated/heroes99/Heroes99Assets", () => ({
 }))
 jest.mock("uniwind", () => ({
   withUniwind: <T,>(component: T) => component,
-  useResolveClassNames: () => ({ height: 160, width: 100 }),
+  useResolveClassNames: () => ({ height: 160, width: 90 }),
 }))
 
 const compose = jest.mocked(composeNativeHeroes99)
 const strip = {
   source: { uri: "data:image/png;base64,fixture" },
-  bounds: { left: 0, top: 0, width: 40, height: 80 },
-  idleBounds: { left: 0, top: 0, width: 40, height: 80 },
-  width: 40,
-  height: 80,
+  bounds: { left: 5, top: 4, width: 85, height: 31 },
+  idleBounds: { left: 19, top: 3, width: 45, height: 32 },
+  width: 85,
+  height: 31,
 }
 const hidden = { includeHiddenElements: true }
 const image = () => screen.getByTestId("heroes99-idle-image", hidden)
@@ -161,12 +161,12 @@ describe("native hero preview", () => {
       jest.advanceTimersByTime(40)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -480 }],
+      transform: [{ translateX: -1020 }],
     })
     await fireEvent(hero, "hoverOut")
     await fireEvent.press(hero)
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -480 }],
+      transform: [{ translateX: -1020 }],
     })
     await act(async () => {
       jest.advanceTimersByTime(800)
@@ -176,7 +176,7 @@ describe("native hero preview", () => {
       jest.advanceTimersByTime(40)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -960 }],
+      transform: [{ translateX: -2040 }],
     })
     await act(async () => {
       jest.advanceTimersByTime(800)
@@ -186,7 +186,7 @@ describe("native hero preview", () => {
       jest.advanceTimersByTime(40)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -1440 }],
+      transform: [{ translateX: -3060 }],
     })
     await rerender(
       <NativeHeroes99Hero
@@ -203,7 +203,7 @@ describe("native hero preview", () => {
     })
   })
 
-  it("waits for the composed image, contains its aspect ratio, and pauses in the background", async () => {
+  it("waits for the image, projects the complete poleaxe swing from the idle footing, and pauses in the background", async () => {
     const { unmount, rerender } = await render(
       <NativeHeroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
@@ -212,11 +212,13 @@ describe("native hero preview", () => {
     )
     expect(
       screen.getByRole("button", { name: "Your Heroes99 character" }),
-    ).toHaveStyle({ width: 100, height: 160 })
-    expect(image()).toHaveStyle({ width: 1760, height: 160 })
+    ).toHaveStyle({ width: 90, height: 160 })
+    expect(image()).toHaveStyle({ width: 3740, height: 62 })
     expect(screen.getByTestId("heroes99-frame-viewport", hidden)).toHaveStyle({
-      width: 80,
-      height: 160,
+      left: -28,
+      top: 98,
+      width: 170,
+      height: 62,
     })
     expect(image()).toHaveProp("fadeDuration", 0)
     await act(async () => {
@@ -230,7 +232,7 @@ describe("native hero preview", () => {
       jest.advanceTimersByTime(400)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -160 }],
+      transform: [{ translateX: -340 }],
     })
     await act(async () => {
       changeState?.("background")

@@ -144,7 +144,7 @@ export default function NativeHub({
               contentContainerClassName="grow items-center gap-4 pt-2 xl:gap-5"
             >
               {header}
-              <View className="border-player-card-frame bg-player-card-background relative min-h-48 w-full max-w-7xl flex-1 overflow-hidden border-4 xl:flex-row xl:flex-wrap">
+              <View className="border-player-card-frame bg-player-card-background relative min-h-48 w-full max-w-7xl flex-1 border-4 xl:flex-row xl:flex-wrap">
                 <View className="flex-row flex-wrap items-center xl:contents">
                   <View
                     accessible

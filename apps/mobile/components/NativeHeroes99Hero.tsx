@@ -4,7 +4,10 @@ import {
   HEROES99_FLOURISHES,
   HEROES99_IDLE_CLIP,
 } from "@game/data/src/Heroes99Presentation"
-import { heroes99ThumbnailClip } from "@game/data/src/Heroes99RuntimeAssets"
+import {
+  HEROES99_CARD_IDLE_BOUNDS,
+  heroes99ThumbnailClip,
+} from "@game/data/src/Heroes99RuntimeAssets"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { heroes99AttentionMachine } from "@game/machines/src/Heroes99AttentionMachine"
 import { useMachine } from "@xstate/react"
@@ -85,13 +88,10 @@ export default function NativeHeroes99Hero({
       ? HEROES99_FLOURISHES[attention.context.flourish]
       : HEROES99_IDLE_CLIP
   const progress = useSharedValue(0)
+  const resting = HEROES99_CARD_IDLE_BOUNDS
   const scale =
     preview?.scale ??
-    (strip
-      ? previewOverlay
-        ? stageWidth / strip.idleBounds.width
-        : Math.min(stageWidth / strip.width, height / strip.height)
-      : 1)
+    Math.min(stageWidth / resting.width, height / resting.height)
   const width = strip ? strip.width * scale : stageWidth
   const imageHeight = strip ? strip.height * scale : height
   const motion = useAnimatedStyle(() => ({
@@ -221,6 +221,7 @@ export default function NativeHeroes99Hero({
       {thumbnail && !isFlourishing && thumbnail.poster}
       {strip && !failed ? (
         <View
+          pointerEvents="none"
           testID="heroes99-frame-viewport"
           className="relative overflow-hidden"
           style={{
@@ -234,11 +235,16 @@ export default function NativeHeroes99Hero({
                 imageHeight - (headCrop?.top ?? 0) - (headCrop?.bottom ?? 0),
               opacity: isFlourishing ? 1 : 0,
             }),
-            ...(previewOverlay && {
+            ...(!preview && {
               position: "absolute",
-              left: (strip.bounds.left - strip.idleBounds.left) * scale,
-              top: (strip.bounds.top - strip.idleBounds.top) * scale,
-              opacity: isFlourishing ? 1 : 0,
+              left:
+                (stageWidth - resting.width * scale) / 2 +
+                (strip.bounds.left - resting.left) * scale,
+              top:
+                height -
+                resting.height * scale +
+                (strip.bounds.top - resting.top) * scale,
+              opacity: !previewOverlay || isFlourishing ? 1 : 0,
             }),
           }}
         >
