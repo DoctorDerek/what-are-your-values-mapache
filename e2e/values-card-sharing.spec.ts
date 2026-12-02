@@ -3,7 +3,7 @@ import { expect } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import sharp from "sharp"
 import { test } from "./fixtures"
-import { expectRankMedalImage } from "./rank-medal-image"
+import { expectRankMedalImage, expectSavedRankMedal } from "./rank-medal-image"
 import { getRenderedTextLines } from "./visible-text-bounds"
 
 for (const locale of ["en", "es-MX"] as const) {
@@ -109,10 +109,12 @@ for (const locale of ["en", "es-MX"] as const) {
       width: 1600,
       height: 900,
     })
-    const medalPixels = await sharp(path)
-      .extract({ left: 540, top: 199, width: 72, height: 72 })
-      .stats()
-    expect(medalPixels.entropy).toBeGreaterThan(3)
+    await expectSavedRankMedal(path, "gold", {
+      left: 540,
+      top: 199,
+      width: 72,
+      height: 72,
+    })
     await preview.screenshot({
       path: testInfo.outputPath("medals-preview-320.png"),
     })
