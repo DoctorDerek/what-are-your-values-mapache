@@ -8,7 +8,9 @@ import {
   type Heroes99PresentationMode,
 } from "@game/data/src/Heroes99Presentation"
 import {
+  HEROES99_CARD_IDLE_BOUNDS,
   unionHeroes99Bounds,
+  type Heroes99Bounds,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
 import { HEROES99_SPATIAL_ARCHITECTURE } from "@game/data/src/Heroes99SpatialArchitecture"
@@ -60,7 +62,7 @@ export async function composeNativeHeroes99(
       }
     }
     sheet.flush()
-    let bounds = idleBounds
+    let bounds: Heroes99Bounds = HEROES99_CARD_IDLE_BOUNDS
     if (mode === "home") {
       const pixels = canvas.readPixels(0, 0, {
         width,

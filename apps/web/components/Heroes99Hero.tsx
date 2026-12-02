@@ -8,10 +8,9 @@ import {
   getHeroes99PresentationFrames,
   HEROES99_FLOURISHES,
   HEROES99_IDLE_CLIP,
-  type Heroes99PresentationMode,
 } from "@game/data/src/Heroes99Presentation"
 import {
-  equippedHeroes99Bounds,
+  HEROES99_CARD_IDLE_BOUNDS,
   HEROES99_THUMBNAIL,
   heroes99ThumbnailClip,
   type Heroes99RuntimeAssets,
@@ -34,6 +33,7 @@ import {
   useCharacterArt,
   useCharacterArtStatus,
 } from "@/components/CharacterArtProvider"
+import Heroes99CardFrame from "@/components/Heroes99CardFrame"
 import firstPoses from "@/generated/heroes99/first-poses.json"
 import { HEROES99_ASSETS } from "@/generated/heroes99/Heroes99Assets"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
@@ -41,10 +41,7 @@ import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
 
-function firstPose(
-  appearance: Heroes99Appearance,
-  mode: Heroes99PresentationMode,
-) {
+function firstPose(appearance: Heroes99Appearance) {
   const assets: Heroes99RuntimeAssets<StaticImageData> = HEROES99_ASSETS
   const sources: Readonly<Record<string, string>> = firstPoses
   const paths = getHeroes99LayerPaths(appearance)
@@ -53,9 +50,7 @@ function firstPose(
     .filter((layer) => layer !== undefined)
   if (layers.length !== paths.length || paths.some((path) => !sources[path]))
     return null
-  const bounds = equippedHeroes99Bounds(layers, mode)
-  if (!bounds) return null
-  const { left, top, width, height } = bounds
+  const { left, top, width, height } = HEROES99_CARD_IDLE_BOUNDS
   const grid = HEROES99_SPATIAL_ARCHITECTURE.grid_metrics
   return (
     <svg
@@ -193,73 +188,70 @@ export default function Heroes99Hero({
     >
       {thumbnail && !isFlourishing && thumbnail.poster}
       {strip && !failed ? (
-        <div
-          className={cx(
-            "aspect-(--hero-aspect) overflow-hidden",
-            thumbnail?.portrait && "[clip-path:var(--hero-crop)]",
-            preview
-              ? "absolute top-(--hero-top) left-(--hero-left) w-(--hero-width)"
-              : previewOverlay
-                ? "absolute top-(--hero-top) left-(--hero-left) w-(--hero-width)"
-                : "relative w-[min(100cqw,calc(100cqh*var(--hero-aspect)))]",
-            (previewOverlay || thumbnail) && !isFlourishing && "invisible",
-          )}
-          style={
-            {
-              "--hero-aspect": strip.width / strip.height,
-              ...(preview && {
-                "--hero-left": `${preview.left}px`,
-                "--hero-top": `${preview.top}px`,
-                "--hero-width": `${strip.width * preview.scale}px`,
-                ...(thumbnail?.portrait && {
-                  "--hero-crop": `inset(${Math.max(0, preview.cropTop - preview.top)}px 0 ${Math.max(0, strip.height * preview.scale + preview.top - (HEROES99_THUMBNAIL.height - preview.cropBottom))}px 0)`,
-                }),
-              }),
-              ...(previewOverlay && {
-                "--hero-left": `${(100 * (strip.bounds.left - strip.idleBounds.left)) / strip.idleBounds.width}%`,
-                "--hero-top": `${(100 * (strip.bounds.top - strip.idleBounds.top)) / strip.idleBounds.height}%`,
-                "--hero-width": `${(100 * strip.width) / strip.idleBounds.width}%`,
-              }),
-            } as CSSProperties
-          }
-        >
-          <canvas
-            key={`${clip.name}-${attention.context.generation}`}
-            ref={canvas}
-            aria-hidden="true"
-            width={strip.width * frameCount}
-            height={strip.height}
+        <Heroes99CardFrame flourishing={isFlourishing} thumbnail={!!thumbnail}>
+          <div
             className={cx(
-              "absolute top-0 left-0 h-full w-(--hero-strip-width) max-w-none [image-rendering:pixelated]",
-              !shouldReduceMotion &&
-                isActive &&
-                (isFlourishing || !stillAtRest) &&
-                (isFlourishing
-                  ? "animate-heroes99-flourish"
-                  : "animate-heroes99-idle"),
+              "absolute top-(--hero-top) left-(--hero-left) aspect-(--hero-aspect) w-(--hero-width) overflow-hidden",
+              thumbnail?.portrait && "[clip-path:var(--hero-crop)]",
+              (previewOverlay || thumbnail) && !isFlourishing && "invisible",
             )}
             style={
               {
-                "--hero-strip-width": `${frameCount * 100}%`,
-                "--hero-frame-count": clip.frameCount,
-                "--hero-duration": `${clip.frameDuration * clip.frameCount}ms`,
-                "--hero-start": `${(-100 * clip.offset) / frameCount}%`,
-                "--hero-end": `${(-100 * (clip.offset + clip.frameCount)) / frameCount}%`,
+                "--hero-aspect": strip.width / strip.height,
+                ...(preview && {
+                  "--hero-left": `${preview.left}px`,
+                  "--hero-top": `${preview.top}px`,
+                  "--hero-width": `${strip.width * preview.scale}px`,
+                  ...(thumbnail?.portrait && {
+                    "--hero-crop": `inset(${Math.max(0, preview.cropTop - preview.top)}px 0 ${Math.max(0, strip.height * preview.scale + preview.top - (HEROES99_THUMBNAIL.height - preview.cropBottom))}px 0)`,
+                  }),
+                }),
+                ...(!preview && {
+                  "--hero-left": `${(100 * (strip.bounds.left - HEROES99_CARD_IDLE_BOUNDS.left)) / HEROES99_CARD_IDLE_BOUNDS.width}%`,
+                  "--hero-top": `${(100 * (strip.bounds.top - HEROES99_CARD_IDLE_BOUNDS.top)) / HEROES99_CARD_IDLE_BOUNDS.height}%`,
+                  "--hero-width": `${(100 * strip.width) / HEROES99_CARD_IDLE_BOUNDS.width}%`,
+                }),
               } as CSSProperties
             }
-            data-hero-clip={clip.name}
-            onAnimationEnd={() =>
-              send({
-                type: "HERO_ATTENTION.COMPLETE",
-                generation: attention.context.generation,
-              })
-            }
-          />
-        </div>
+          >
+            <canvas
+              key={`${clip.name}-${attention.context.generation}`}
+              ref={canvas}
+              aria-hidden="true"
+              width={strip.width * frameCount}
+              height={strip.height}
+              className={cx(
+                "absolute top-0 left-0 h-full w-(--hero-strip-width) max-w-none [image-rendering:pixelated]",
+                !shouldReduceMotion &&
+                  isActive &&
+                  (isFlourishing || !stillAtRest) &&
+                  (isFlourishing
+                    ? "animate-heroes99-flourish"
+                    : "animate-heroes99-idle"),
+              )}
+              style={
+                {
+                  "--hero-strip-width": `${frameCount * 100}%`,
+                  "--hero-frame-count": clip.frameCount,
+                  "--hero-duration": `${clip.frameDuration * clip.frameCount}ms`,
+                  "--hero-start": `${(-100 * clip.offset) / frameCount}%`,
+                  "--hero-end": `${(-100 * (clip.offset + clip.frameCount)) / frameCount}%`,
+                } as CSSProperties
+              }
+              data-hero-clip={clip.name}
+              onAnimationEnd={() =>
+                send({
+                  type: "HERO_ATTENTION.COMPLETE",
+                  generation: attention.context.generation,
+                })
+              }
+            />
+          </div>
+        </Heroes99CardFrame>
       ) : (
         !previewOverlay &&
         !thumbnail &&
-        (firstPose(appearance, mode) ?? (
+        (firstPose(appearance) ?? (
           <span className="text-mapache-vivid-dark max-w-32 text-center text-sm">
             {failed
               ? DRESSING_ROOM_COPY.placeholder

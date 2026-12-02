@@ -9,6 +9,7 @@ import {
 } from "@game/data/src/Heroes99Presentation"
 import {
   equippedHeroes99Bounds,
+  HEROES99_CARD_IDLE_BOUNDS,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
 import type { StaticImageData } from "next/image"
@@ -37,7 +38,9 @@ export async function composeHeroes99(
       : "sheet"
   const idleBounds = equippedHeroes99Bounds(layers, "idle")
   const bounds =
-    mode === "idle" ? idleBounds : equippedHeroes99Bounds(layers, mode)
+    mode === "idle"
+      ? HEROES99_CARD_IDLE_BOUNDS
+      : equippedHeroes99Bounds(layers, mode)
   if (!idleBounds || !bounds) throw new Error("Hero artwork is empty")
   const sheet = document.createElement("canvas")
   sheet.width = width

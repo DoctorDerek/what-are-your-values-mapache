@@ -115,6 +115,18 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
   await expect(strip).toHaveAttribute("data-hero-clip", "attack_2")
   await page.getByRole("button", { name: "Skin 6", exact: true }).click()
   await page.getByRole("button", { name: "Weapon", exact: true }).click()
+  const equippedPixelScale = async (name: "Axe" | "None") => {
+    const previous = await strip.getAttribute("width")
+    await page.getByRole("button", { name, exact: true }).click()
+    await expect.poll(() => strip.getAttribute("width")).not.toBe(previous)
+    return strip.evaluate(
+      (canvas) =>
+        canvas.getBoundingClientRect().width /
+        Number(canvas.getAttribute("width")),
+    )
+  }
+  const poleaxeScale = await equippedPixelScale("Axe")
+  expect(await equippedPixelScale("None")).toBeCloseTo(poleaxeScale, 2)
   await page.getByRole("button", { name: "Dagger", exact: true }).click()
   await expect(page.getByRole("group", { name: "Weapon palette" })).toHaveCount(
     0,

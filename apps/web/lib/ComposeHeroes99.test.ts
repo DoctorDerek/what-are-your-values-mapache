@@ -111,22 +111,22 @@ describe("Heroes99 browser composition", () => {
     expect(contexts[1]!.drawImage.mock.calls).toEqual(
       [1, 2, 3, 4, 5, 0].map((frame, index) => [
         contexts[0]!.canvas,
-        frame * 100 + 40,
-        6,
-        15,
-        22,
-        index * 15,
+        frame * 100 + 19,
+        3,
+        45,
+        32,
+        index * 45,
         0,
-        15,
-        22,
+        45,
+        32,
       ]),
     )
     expect(result).toMatchObject({
       canvas: contexts[1]!.canvas,
-      width: 15,
-      height: 22,
+      width: 45,
+      height: 32,
     })
-    expect([result.canvas.width, result.canvas.height]).toEqual([90, 22])
+    expect([result.canvas.width, result.canvas.height]).toEqual([270, 32])
     for (const bitmap of bitmaps) expect(bitmap.close).toHaveBeenCalledOnce()
   })
 

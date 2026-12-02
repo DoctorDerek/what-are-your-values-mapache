@@ -6,6 +6,13 @@ export type Heroes99Bounds = Readonly<{
   width: number
   height: number
 }>
+export const HEROES99_CARD_IDLE_BOUNDS = {
+  left: 19,
+  top: 3,
+  width: 45,
+  height: 32,
+} as const satisfies Heroes99Bounds
+
 type HeroLayerGeometry = Readonly<{
   bounds: Heroes99Bounds
   motionBounds: Heroes99Bounds | null

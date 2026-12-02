@@ -163,7 +163,7 @@ describe("Heroes99 native composition lifecycle", () => {
     )
     expect(renderer.makeOffscreen.mock.calls).toEqual([
       [800, 680],
-      [90, 22],
+      [270, 32],
     ])
     const [sheet, strip] = renderer.state.surfaces
     expect(sheet!.canvas.drawImage.mock.calls).toEqual(
@@ -172,15 +172,15 @@ describe("Heroes99 native composition lifecycle", () => {
     expect(strip!.canvas.drawImageRect.mock.calls).toEqual(
       [1, 2, 3, 4, 5, 0].map((frame, index) => [
         sheet!.image,
-        { x: frame * 100 + 40, y: 6, width: 15, height: 22 },
-        { x: index * 15, y: 0, width: 15, height: 22 },
+        { x: frame * 100 + 19, y: 3, width: 45, height: 32 },
+        { x: index * 45, y: 0, width: 45, height: 32 },
         renderer.paint,
       ]),
     )
     expect(result).toMatchObject({
       source: { uri: "data:image/png;base64,synthetic-preview" },
-      width: 15,
-      height: 22,
+      width: 45,
+      height: 32,
     })
     expect(strip!.image.encodeToBase64).toHaveBeenCalledWith("PNG")
     for (const resource of [
