@@ -5,6 +5,7 @@ import type {
   ValuesCardModel,
 } from "@game/data/src/ValuesCard"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { createRef } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createTestClip } from "@/components/SeethingSwarmBattleStage.test-fixture"
 import ValuesCardShare from "@/components/ValuesCardShare"
@@ -98,29 +99,46 @@ function previewWithCharacters() {
 }
 
 describe("values-card preview", () => {
-  it("keeps the originating action available and cancels an abandoned first preview", async () => {
-    const pending = Promise.withResolvers<PreparedValuesCard>()
-    prepare.mockReturnValueOnce(pending.promise)
-    const trigger = document.createElement("button")
-    const close = vi.fn()
-    const view = render(
-      <ValuesCardShare
-        model={model}
-        shouldReduceMotion
-        trigger={{ current: trigger }}
-        onClose={close}
-      />,
-    )
-    await waitFor(() => expect(prepare).toHaveBeenCalledOnce())
-    expect(screen.queryByRole("dialog")).toBeNull()
-    expect(trigger).toHaveAttribute("aria-busy", "true")
-    fireEvent.keyDown(document, { key: "Escape" })
-    expect(close).toHaveBeenCalledOnce()
-    view.unmount()
-    expect(trigger).not.toHaveAttribute("aria-busy")
-    pending.resolve(file)
-    await waitFor(() => expect(file.dispose).toHaveBeenCalledOnce())
-  })
+  it.each(["Escape", "a different action"] as const)(
+    "keeps the originating action available and cancels the first preview on %s",
+    async (dismissal) => {
+      const pending = Promise.withResolvers<PreparedValuesCard>()
+      prepare.mockReturnValueOnce(pending.promise)
+      const shareTrigger = createRef<HTMLButtonElement>()
+      const close = vi.fn()
+      const view = render(
+        <>
+          <button ref={shareTrigger}>
+            <span>Share my card</span>
+          </button>
+          <button>Customize my card</button>
+          <ValuesCardShare
+            model={model}
+            shouldReduceMotion
+            trigger={shareTrigger}
+            onClose={close}
+          />
+        </>,
+      )
+      await waitFor(() => expect(prepare).toHaveBeenCalledOnce())
+      const trigger = screen.getByRole("button", { name: "Share my card" })
+      expect(screen.queryByRole("dialog")).toBeNull()
+      expect(trigger).toHaveAttribute("aria-busy", "true")
+      fireEvent.click(screen.getByText("Share my card"))
+      fireEvent.keyDown(trigger, { key: "Tab" })
+      expect(close).not.toHaveBeenCalled()
+      if (dismissal === "Escape") fireEvent.keyDown(trigger, { key: "Escape" })
+      else
+        fireEvent.click(
+          screen.getByRole("button", { name: "Customize my card" }),
+        )
+      expect(close).toHaveBeenCalledOnce()
+      view.unmount()
+      expect(trigger).not.toHaveAttribute("aria-busy")
+      pending.resolve(file)
+      await waitFor(() => expect(file.dispose).toHaveBeenCalledOnce())
+    },
+  )
 
   it("saves the prepared card while a separately targeted animal finishes its live expression", async () => {
     previewWithCharacters()

@@ -66,7 +66,10 @@ describe("locale resolution", () => {
       resolveLocale({ shippedLocales, preferredLanguages: ["fr-CA", "es-MX"] }),
     ).toBe("es-MX")
     expect(
-      resolveLocale({ shippedLocales, preferredLanguages: ["fr-CA"] }),
+      resolveLocale({
+        shippedLocales,
+        preferredLanguages: ["invalid_language", "fr-CA"],
+      }),
     ).toBe("fr")
     expect(
       resolveLocale({ shippedLocales, preferredLanguages: ["es-ES"] }),

@@ -28,6 +28,7 @@ import {
   serializeWayvmExport,
 } from "@game/machines/src/WayvmExport"
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -259,6 +260,40 @@ describe("GameClient Integration", () => {
     ).not.toBeInTheDocument()
     expect(durableStoreFailure.readCount).toBe(0)
     expect(durableStoreFailure.writeCount).toBe(0)
+  })
+
+  it("shares the Dressing Room draft and discards a late preview after returning to the Hub", async () => {
+    const { entries } = await createStoredGameClientProfile("editor-share")
+    durableStoreFailure.initialEntries = entries
+    const pending =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof ValuesCardExport.prepareWebValuesCard>>
+      >()
+    const prepare = vi
+      .spyOn(ValuesCardExport, "prepareWebValuesCard")
+      .mockReturnValue(pending.promise)
+    render(<GameClient />)
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Customize my values card" }),
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "Skin 6" }))
+    const share = screen.getByRole("button", { name: "Share my values card" })
+    fireEvent.click(share)
+    await waitFor(() => expect(prepare).toHaveBeenCalledOnce())
+    const [model, options] = prepare.mock.calls[0]!
+    expect(model.appearance.skinPalette).toBe(6)
+    expect(share).toHaveAttribute("aria-busy", "true")
+    fireEvent.click(screen.getByRole("button", { name: "Back" }))
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Discard changes" }),
+    )
+    expect(
+      await screen.findByRole("button", { name: "Customize my values card" }),
+    ).toBeVisible()
+    expect(options.signal.aborted).toBe(true)
+    await act(async () => pending.reject(new Error("Abandoned draft")))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.queryByText("Abandoned draft")).toBeNull()
   })
 
   it("keeps Hub Share open when a background achievement acknowledgement finishes", async () => {
