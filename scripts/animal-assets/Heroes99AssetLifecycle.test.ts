@@ -4,6 +4,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
   stat,
   writeFile,
@@ -172,13 +173,15 @@ describe("Heroes99 asset custody and preparation", () => {
     const sourceRoot = resolve(repositoryRoot, "vendor/heroes99/animated")
     const wandAccents = ["cd1222", "16a735", "2836cc", "9831a2"]
     const wandTops = await Promise.all(
-      wandAccents.map(async (color) => {
+      wandAccents.map(async (color, palette) => {
         const wand = Buffer.from(pixels)
-        for (let frame = 0; frame < 6; frame++)
-          wand.set(
-            Buffer.from(color + "ff", "hex"),
-            (8 * 800 + frame * 100 + 47) * 4,
-          )
+        for (let frame = 0; frame < 6; frame++) {
+          const tip = (8 * 800 + frame * 100 + 47) * 4
+          wand.set([80 + palette, 60, 60, 255], tip + 4)
+          wand.set([30, 30, 30, 255], tip + 8)
+          wand.set([128, 128, 128, 255], tip + 12)
+          wand.set(Buffer.from(color + "ff", "hex"), tip)
+        }
         return sharp(wand, { raw: { width: 800, height: 680, channels: 4 } })
           .png()
           .toBuffer()
@@ -193,12 +196,15 @@ describe("Heroes99 asset custody and preparation", () => {
           destination,
           wand?.[2] === "top"
             ? wandTops[Number(wand[1]) - 1]!
-            : path === "face/face_c7.png" || wand
+            : path === "face/face_c7.png" ||
+                path === "hair/m4/m4_top/m4_c2_top.png" ||
+                wand
               ? transparent
               : sheet,
         )
       }),
     )
+    await writeFile(resolve(sourceRoot, "attribution.txt"), "Synthetic fixture")
     await prepareHeroes99Assets(repositoryRoot)
     const outputRoots = ["web", "mobile"].map((platform) =>
       resolve(repositoryRoot, `apps/${platform}/generated/heroes99`),
@@ -220,7 +226,7 @@ describe("Heroes99 asset custody and preparation", () => {
       )
       expect(modules[index]).toContain("motionBounds: motionShapes[0]")
       expect(modules[index]).toContain("motionBounds: null")
-      expect(modules[index]).toContain('"Hair-m4":["#009dae"')
+      expect(modules[index]).toContain('"Hair-m4":["#009dae","#D9D9D9"')
       expect(modules[index]).toContain('"Clothing-14":["#009dae"')
       expect(modules[index]).toContain(
         `"weapon5":${JSON.stringify(wandAccents.map((color) => "#" + color))}`,
@@ -273,6 +279,21 @@ describe("Heroes99 asset custody and preparation", () => {
     expect(afterCache.map((file) => file.mtimeNs)).toEqual(
       beforeCache.map((file) => file.mtimeNs),
     )
+    const redWandPath = resolve(
+      sourceRoot,
+      "weapon/weapon5/weapon5_top/weapon5_c1_top.png",
+    )
+    await writeFile(redWandPath, wandTops[1]!)
+    await expect(prepareHeroes99Assets(repositoryRoot)).rejects.toThrow(
+      "No distinct visible color for weapon5 palette 1",
+    )
+    await writeFile(redWandPath, wandTops[0]!)
+    const misplacedWand = resolve(sourceRoot, "unexpected-wand.png")
+    await rename(redWandPath, misplacedWand)
+    await expect(prepareHeroes99Assets(repositoryRoot)).rejects.toThrow(
+      "Heroes99 appearance references a missing layer",
+    )
+    await rename(misplacedWand, redWandPath)
     const invalidSheet = await sharp({
       create: { width: 1, height: 1, channels: 4, background: "white" },
     })
