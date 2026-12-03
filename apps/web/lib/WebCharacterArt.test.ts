@@ -1,18 +1,57 @@
 import { characterArtMember } from "@game/data/src/CharacterArtDelivery"
 import { afterEach, expect, it, vi } from "vitest"
+import { readRetainedArt, retainCharacterArt } from "@/lib/RetainedCharacterArt"
 import createWebCharacterArt, {
   decodeCharacterImage,
 } from "@/lib/WebCharacterArt"
 
 vi.mock("@/lib/WaitForCharacterArtPaint", () => ({ default: async () => {} }))
 vi.mock("@/lib/RetainedCharacterArt", () => ({
-  readRetainedArt: async () => new ArrayBuffer(0),
+  readRetainedArt: vi.fn<typeof readRetainedArt>(
+    async () => new ArrayBuffer(0),
+  ),
+  retainCharacterArt: vi.fn<typeof retainCharacterArt>(),
 }))
 vi.mock("@/lib/OpenCharacterArt", () => ({
   default: async () => (source: string) => `data:image/webp,${source}`,
 }))
 
 afterEach(() => vi.unstubAllGlobals())
+
+it("serves one cold pack while retention is pending and after a failed write", async () => {
+  const retention = Promise.withResolvers<void>()
+  vi.mocked(readRetainedArt).mockResolvedValueOnce(undefined)
+  vi.mocked(retainCharacterArt).mockReturnValueOnce(retention.promise)
+  const bytes = new Uint8Array([1, 2, 3]).buffer
+  const fetchPack = vi.fn(async () => new Response(bytes))
+  vi.stubGlobal("fetch", fetchPack)
+  vi.stubGlobal(
+    "Image",
+    class {
+      decode = () => Promise.resolve()
+    },
+  )
+  const art = createWebCharacterArt({ digest: "fixture", count: 2 })
+  const notified = vi.fn()
+  art.subscribe(notified)
+  const hero = characterArtMember("heroes", "wand")
+  const animal = characterArtMember("animals", "fox")
+  const preparing = art.prepare()
+  const dressing = art.loadImage(hero)
+  await vi.waitFor(() => expect(art.status()).toBe("ready"))
+  await preparing
+  await expect(dressing).resolves.toHaveProperty("src", art.url(hero))
+  expect(retainCharacterArt).toHaveBeenCalledExactlyOnceWith("fixture", bytes)
+
+  retention.reject(new Error("Storage quota exceeded"))
+  await expect(art.loadImage(animal)).resolves.toHaveProperty(
+    "src",
+    art.url(animal),
+  )
+  expect(art.status()).toBe("ready")
+  expect(notified).toHaveBeenCalledOnce()
+  expect(fetchPack).toHaveBeenCalledOnce()
+})
 
 it("shares one packed image decode across callers and gives each live caller its own bitmap", async () => {
   const gate = Promise.withResolvers<void>()
