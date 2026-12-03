@@ -41,7 +41,7 @@ type PreparedLayer = {
   firstPose: string
   bounds: Heroes99Bounds
   motionBounds: Heroes99Bounds | null
-  color: string
+  colors: readonly { hex: string; chroma: number }[]
 }
 const {
   frame_width_px: frameWidth,
@@ -93,7 +93,10 @@ async function inspectLayer(bytes: Buffer) {
     top = frameHeight,
     right = -1,
     bottom = -1
-  const colors = new Map<string, number>()
+  const colors = new Map<
+    string,
+    { hex: string; count: number; chroma: number }
+  >()
   for (let pixel = 0; pixel < pixels.length / 4; pixel++) {
     const red = pixels[pixel * 4]!,
       green = pixels[pixel * 4 + 1]!,
@@ -106,13 +109,13 @@ async function inspectLayer(bytes: Buffer) {
     right = Math.max(right, x)
     top = Math.min(top, y)
     bottom = Math.max(bottom, y)
-    if (
-      Math.max(red, green, blue) < 60 ||
-      Math.max(red, green, blue) - Math.min(red, green, blue) < 15
-    )
-      continue
-    const color = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`
-    colors.set(color, (colors.get(color) ?? 0) + 1)
+    const intensity = Math.max(red, green, blue)
+    const chroma = intensity - Math.min(red, green, blue)
+    if (intensity < 60 || chroma < 15) continue
+    const hex = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`
+    const existing = colors.get(hex)
+    if (existing) existing.count++
+    else colors.set(hex, { hex, count: 1, chroma })
   }
   return {
     motionBounds: findHeroes99MotionBounds(
@@ -135,10 +138,9 @@ async function inspectLayer(bytes: Buffer) {
       right < 0
         ? { left: 0, top: 0, width: 0, height: 0 }
         : { left, top, width: right - left + 1, height: bottom - top + 1 },
-    color:
-      [...colors.entries()].sort(
-        (first, second) => second[1] - first[1],
-      )[0]?.[0] ?? "#D9D9D9",
+    colors: [...colors.values()].sort(
+      (first, second) => second.count - first.count,
+    ),
   }
 }
 
@@ -230,10 +232,10 @@ async function createThumbnailAtlas(layers: readonly PreparedLayer[]) {
 }
 
 function createPalettes(layers: readonly PreparedLayer[]) {
-  const palettes: Record<string, string[]> = {}
-  for (const { path, color } of layers) {
+  const groups: Record<string, PreparedLayer["colors"][]> = {}
+  for (const { path, colors } of layers) {
     const match = path.match(
-      /(?:hair\/([^/]+)\/.*_c(\d+)_top|cloth\/(cloth\d+)\/.*_c(\d+)_bot|weapon\/(weapon\d+)\/.*_c(\d+)_bot)\.png$/u,
+      /(?:hair\/([^/]+)\/.*_c(\d+)_top|cloth\/(cloth\d+)\/.*_c(\d+)_bot|weapon\/(weapon\d+)\/.*_c(\d+)_top)\.png$/u,
     )
     if (!match) continue
     const id = match[1]
@@ -242,9 +244,30 @@ function createPalettes(layers: readonly PreparedLayer[]) {
         ? `Clothing-${match[3].slice(5)}`
         : match[5]!
     const palette = Number(match[2] ?? match[4] ?? match[6])
-    ;(palettes[id] ??= [])[palette - 1] = color
+    ;(groups[id] ??= [])[palette - 1] = colors
   }
-  return palettes
+  return Object.fromEntries(
+    Object.entries(groups).map(([id, variants]) => [
+      id,
+      variants.map((colors, index) => {
+        if (!id.startsWith("weapon")) return colors[0]?.hex ?? "#D9D9D9"
+        const otherColors = new Set(
+          variants
+            .filter((_, position) => position !== index)
+            .flat()
+            .map((color) => color.hex),
+        )
+        const accent = colors
+          .filter((color) => !otherColors.has(color.hex))
+          .sort((a, b) => b.chroma - a.chroma)[0]
+        if (!accent)
+          throw new Error(
+            `No distinct visible color for ${id} palette ${index + 1}.`,
+          )
+        return accent.hex
+      }),
+    ]),
+  )
 }
 
 export async function prepareHeroes99Assets(repositoryRoot: string) {

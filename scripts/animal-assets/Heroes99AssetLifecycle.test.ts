@@ -170,13 +170,32 @@ describe("Heroes99 asset custody and preparation", () => {
       .png()
       .toBuffer()
     const sourceRoot = resolve(repositoryRoot, "vendor/heroes99/animated")
+    const wandAccents = ["cd1222", "16a735", "2836cc", "9831a2"]
+    const wandTops = await Promise.all(
+      wandAccents.map(async (color) => {
+        const wand = Buffer.from(pixels)
+        for (let frame = 0; frame < 6; frame++)
+          wand.set(
+            Buffer.from(color + "ff", "hex"),
+            (8 * 800 + frame * 100 + 47) * 4,
+          )
+        return sharp(wand, { raw: { width: 800, height: 680, channels: 4 } })
+          .png()
+          .toBuffer()
+      }),
+    )
     await Promise.all(
       [...layerPaths].map(async (path) => {
         const destination = resolve(sourceRoot, path)
         await mkdir(dirname(destination), { recursive: true })
+        const wand = path.match(/weapon5_c([1-4])_(top|bot)\.png$/u)
         await writeFile(
           destination,
-          path === "face/face_c7.png" ? transparent : sheet,
+          wand?.[2] === "top"
+            ? wandTops[Number(wand[1]) - 1]!
+            : path === "face/face_c7.png" || wand
+              ? transparent
+              : sheet,
         )
       }),
     )
@@ -203,7 +222,9 @@ describe("Heroes99 asset custody and preparation", () => {
       expect(modules[index]).toContain("motionBounds: null")
       expect(modules[index]).toContain('"Hair-m4":["#009dae"')
       expect(modules[index]).toContain('"Clothing-14":["#009dae"')
-      expect(modules[index]).toContain('"weapon5":["#009dae"')
+      expect(modules[index]).toContain(
+        `"weapon5":${JSON.stringify(wandAccents.map((color) => "#" + color))}`,
+      )
       expect(modules[index]).toContain(
         index === 0
           ? "satisfies Heroes99RuntimeAssets<StaticImageData>"
