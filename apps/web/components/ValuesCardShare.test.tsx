@@ -98,6 +98,30 @@ function previewWithCharacters() {
 }
 
 describe("values-card preview", () => {
+  it("keeps the originating action available and cancels an abandoned first preview", async () => {
+    const pending = Promise.withResolvers<PreparedValuesCard>()
+    prepare.mockReturnValueOnce(pending.promise)
+    const trigger = document.createElement("button")
+    const close = vi.fn()
+    const view = render(
+      <ValuesCardShare
+        model={model}
+        shouldReduceMotion
+        trigger={{ current: trigger }}
+        onClose={close}
+      />,
+    )
+    await waitFor(() => expect(prepare).toHaveBeenCalledOnce())
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(trigger).toHaveAttribute("aria-busy", "true")
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(close).toHaveBeenCalledOnce()
+    view.unmount()
+    expect(trigger).not.toHaveAttribute("aria-busy")
+    pending.resolve(file)
+    await waitFor(() => expect(file.dispose).toHaveBeenCalledOnce())
+  })
+
   it("saves the prepared card while a separately targeted animal finishes its live expression", async () => {
     previewWithCharacters()
     const animal = await screen.findByRole("button", { name: "Curiosity" })

@@ -28,10 +28,11 @@ describe("values-card share lifecycle", () => {
   it("defaults to GIF, delivers only on request, and releases a replaced artifact", async () => {
     const first = artifact()
     const next = artifact()
+    const replacement = Promise.withResolvers<PreparedValuesCard>()
     const prepare = vi
       .fn<PrepareValuesCard>()
       .mockResolvedValueOnce(first)
-      .mockResolvedValueOnce(next)
+      .mockReturnValueOnce(replacement.promise)
     const actor = createActor(valuesCardShareMachine, {
       input: { prepare },
     }).start()
@@ -47,6 +48,11 @@ describe("values-card share lifecycle", () => {
     actor.send({ type: "CARD_SHARE.DELIVER", delivery: "save" })
     await waitFor(actor, (state) => state.context.outcome === "saved")
     actor.send({ type: "CARD_SHARE.LEVELS", includeLevels: false })
+    expect(actor.getSnapshot().context.artifact).toBe(first)
+    expect(first.dispose).not.toHaveBeenCalled()
+    actor.send({ type: "CARD_SHARE.DELIVER", delivery: "share" })
+    expect(first.share).not.toHaveBeenCalled()
+    replacement.resolve(next)
     await waitFor(actor, (state) => state.matches("Ready"))
     expect(first.dispose).toHaveBeenCalledOnce()
     expect(prepare).toHaveBeenLastCalledWith(

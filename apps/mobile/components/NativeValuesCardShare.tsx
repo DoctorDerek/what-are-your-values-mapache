@@ -185,13 +185,15 @@ export default function NativeValuesCardShare({
                 </Text>
               </Pressable>
             </View>
-            {error && (
+            {error && !state.matches("Preparing") && (
               <View className="gap-2 border-4 border-black bg-white p-3">
                 <Text
                   accessibilityRole="alert"
                   className="font-bold text-black"
                 >
-                  {artifact ? copy.deliveryFailure : copy.failure}
+                  {state.matches("Failed")
+                    ? copy.failure
+                    : copy.deliveryFailure}
                 </Text>
                 <Button
                   variant="outline"
@@ -245,7 +247,7 @@ export default function NativeValuesCardShare({
                 <Button
                   size="compact"
                   className="basis-readable-action min-w-0 shrink grow"
-                  disabled={!artifact || isDelivering}
+                  disabled={!state.matches("Ready")}
                   onPress={() =>
                     send({ type: "CARD_SHARE.DELIVER", delivery: "save" })
                   }
@@ -258,7 +260,7 @@ export default function NativeValuesCardShare({
               <Button
                 size="compact"
                 variant="secondary"
-                disabled={!artifact?.canShare || isDelivering}
+                disabled={!artifact?.canShare || !state.matches("Ready")}
                 onPress={() =>
                   send({ type: "CARD_SHARE.DELIVER", delivery: "share" })
                 }

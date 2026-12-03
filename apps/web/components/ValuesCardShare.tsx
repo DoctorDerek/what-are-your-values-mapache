@@ -9,20 +9,21 @@ import {
 import { valuesCardShareMachine } from "@game/machines/src/ValuesCardShareMachine"
 import { useMachine } from "@xstate/react"
 import Image, { type StaticImageData } from "next/image"
-import { useEffect, type ComponentProps } from "react"
+import { useEffect, type ComponentProps, type RefObject } from "react"
 import { useCharacterArt } from "@/components/CharacterArtProvider"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import ValuesCardCharacters from "@/components/ValuesCardCharacters"
-import { prepareWebValuesCard } from "@/lib/ValuesCardExport"
 
 export default function ValuesCardShare({
   model,
+  trigger,
   shouldReduceMotion,
   onClose,
   onCloseAutoFocus,
 }: {
   readonly model: ValuesCardModel<StaticImageData>
+  readonly trigger?: RefObject<HTMLElement | null>
   readonly shouldReduceMotion: boolean
   readonly onClose: () => void
   readonly onCloseAutoFocus?: ComponentProps<
@@ -33,7 +34,17 @@ export default function ValuesCardShare({
   const art = useCharacterArt()
   const { copy } = model
   const [state, send, actor] = useMachine(valuesCardShareMachine, {
-    input: { prepare: (options) => prepareWebValuesCard(model, options, art) },
+    input: {
+      prepare: async (options) => {
+        const { prepareWebValuesCard } = await import("@/lib/ValuesCardExport")
+        options.signal.throwIfAborted()
+        return prepareWebValuesCard(
+          model,
+          { ...options, reducedMotion: shouldReduceMotion },
+          art,
+        )
+      },
+    },
   })
   useEffect(
     () => () => {
@@ -44,6 +55,27 @@ export default function ValuesCardShare({
   const { artifact, format, includeHero, includeLevels, error, outcome } =
     state.context
   const isDelivering = state.matches("Delivering")
+  const isFirstPreviewPending =
+    state.matches("Preparing") && !artifact && !error
+  useEffect(() => {
+    const button = trigger?.current
+    if (!isFirstPreviewPending || !button) return
+    button.setAttribute("aria-busy", "true")
+    const cancelOtherAction = (event: MouseEvent) => {
+      if (!event.composedPath().includes(button)) onClose()
+    }
+    const cancelEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
+    }
+    document.addEventListener("click", cancelOtherAction, true)
+    document.addEventListener("keydown", cancelEscape)
+    return () => {
+      button.removeAttribute("aria-busy")
+      document.removeEventListener("click", cancelOtherAction, true)
+      document.removeEventListener("keydown", cancelEscape)
+    }
+  }, [isFirstPreviewPending, onClose, trigger])
+  if (isFirstPreviewPending) return null
   return (
     <Dialog
       open
@@ -99,7 +131,10 @@ export default function ValuesCardShare({
               </Button>
             ))}
           </div>
-          <div className="bg-player-card-background relative aspect-video w-full shrink-0">
+          <div
+            aria-busy={state.matches("Preparing")}
+            className="bg-player-card-background relative aspect-video w-full shrink-0"
+          >
             {artifact ? (
               <>
                 <Image
@@ -166,13 +201,13 @@ export default function ValuesCardShare({
               {copy.includeLevels}
             </label>
           </div>
-          {error && (
+          {error && !state.matches("Preparing") && (
             <div
               role="alert"
               className="border-4 border-black bg-white p-3 text-left text-black"
             >
               <p className="font-bold">
-                {artifact ? copy.deliveryFailure : copy.failure}
+                {state.matches("Failed") ? copy.failure : copy.deliveryFailure}
               </p>
               <details className="mt-2">
                 <summary className="cursor-pointer">{copy.details}</summary>
@@ -219,7 +254,7 @@ export default function ValuesCardShare({
               wrap
               className="min-w-0 flex-1 basis-[8em]"
               typographyClassName="text-base leading-tight"
-              disabled={!artifact || isDelivering}
+              disabled={!state.matches("Ready")}
               onClick={() =>
                 send({ type: "CARD_SHARE.DELIVER", delivery: "save" })
               }
@@ -234,7 +269,7 @@ export default function ValuesCardShare({
               className="min-w-0 basis-full"
               typographyClassName="text-base leading-tight"
               variant="secondary"
-              disabled={!artifact?.canShare || isDelivering}
+              disabled={!artifact?.canShare || !state.matches("Ready")}
               onClick={() =>
                 send({ type: "CARD_SHARE.DELIVER", delivery: "share" })
               }

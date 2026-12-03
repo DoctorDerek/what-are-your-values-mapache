@@ -107,26 +107,23 @@ export const valuesCardShareMachine = setup({
     "CARD_SHARE.FORMAT": {
       target: ".Preparing",
       reenter: true,
-      actions: [
-        "releaseArtifact",
-        assign({ format: ({ event }) => event.format }),
-      ],
+      actions: assign({ format: ({ event }) => event.format, outcome: null }),
     },
     "CARD_SHARE.HERO": {
       target: ".Preparing",
       reenter: true,
-      actions: [
-        "releaseArtifact",
-        assign({ includeHero: ({ event }) => event.includeHero }),
-      ],
+      actions: assign({
+        includeHero: ({ event }) => event.includeHero,
+        outcome: null,
+      }),
     },
     "CARD_SHARE.LEVELS": {
       target: ".Preparing",
       reenter: true,
-      actions: [
-        "releaseArtifact",
-        assign({ includeLevels: ({ event }) => event.includeLevels }),
-      ],
+      actions: assign({
+        includeLevels: ({ event }) => event.includeLevels,
+        outcome: null,
+      }),
     },
   },
   states: {
@@ -136,7 +133,10 @@ export const valuesCardShareMachine = setup({
         input: ({ context }) => context,
         onDone: {
           target: "Ready",
-          actions: assign({ artifact: ({ event }) => event.output }),
+          actions: assign(({ context, event }) => {
+            if (context.artifact !== event.output) context.artifact?.dispose()
+            return { artifact: event.output, error: null }
+          }),
         },
         onError: {
           target: "Failed",
@@ -148,7 +148,7 @@ export const valuesCardShareMachine = setup({
     },
     Failed: {
       on: {
-        "CARD_SHARE.RETRY": { target: "Preparing", actions: "releaseArtifact" },
+        "CARD_SHARE.RETRY": { target: "Preparing" },
       },
     },
     Ready: {

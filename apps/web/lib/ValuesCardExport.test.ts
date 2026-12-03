@@ -49,6 +49,13 @@ const bitmap = () => ({ width: 32, height: 32, close: vi.fn() })
 
 beforeEach(() => {
   drawImage.mockClear()
+  vi.stubGlobal(
+    "Image",
+    class {
+      src = ""
+      decode = () => Promise.resolve()
+    },
+  )
   Object.defineProperty(document, "fonts", {
     configurable: true,
     value: { ready: Promise.resolve() },
@@ -76,6 +83,7 @@ afterEach(() => {
   for (const token of VALUES_CARD_COLOR_VARIABLES)
     document.documentElement.style.removeProperty(token)
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 it.each(["gif", "png"] as const)(
