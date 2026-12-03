@@ -20,6 +20,8 @@ async function battleAndExport(page: Page) {
     .click()
   const dialog = page.getByRole("dialog", { name: "Share my values card" })
   await dialog.getByRole("button", { name: "PNG · Still", exact: true }).click()
+  const savePng = dialog.getByRole("button", { name: "Save PNG", exact: true })
+  await expect(savePng).toBeEnabled({ timeout: 30_000 })
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.setViewportSize({ width: 320, height: 720 })
   const animals = dialog
@@ -48,7 +50,7 @@ async function battleAndExport(page: Page) {
   await animal.click()
   await expect(frame).not.toHaveAttribute("data-playback-mode", "static")
   const downloading = page.waitForEvent("download")
-  await dialog.getByRole("button", { name: "Save PNG", exact: true }).click()
+  await savePng.click()
   expect((await downloading).suggestedFilename()).toMatch(/\.png$/)
 }
 

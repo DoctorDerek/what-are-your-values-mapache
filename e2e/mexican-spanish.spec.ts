@@ -149,6 +149,18 @@ test("a returning Spanish player reaches Customize and Share without a frame of 
   await expect(
     page.getByRole("button", { name: "Guardar GIF", exact: true }),
   ).toBeEnabled({ timeout: 30_000 })
+  const format = page.getByRole("button", {
+    name: "PNG · Estático",
+    exact: true,
+  })
+  await page.mouse.move(0, 0)
+  await format.focus()
+  const formatBounds = await format.boundingBox()
+  await format.press("Enter")
+  await expect(
+    page.getByRole("button", { name: "Guardar PNG", exact: true }),
+  ).toBeEnabled({ timeout: 30_000 })
+  expect(await format.boundingBox()).toEqual(formatBounds)
   await expect(
     page.getByRole("dialog", { name: "Compartir mi tarjeta de valores" }),
   ).toHaveAttribute("lang", "es-MX")

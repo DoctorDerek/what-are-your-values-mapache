@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test"
+import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { test } from "./fixtures"
 
 test.describe("static English editorial document", () => {
@@ -20,10 +21,9 @@ test.describe("static English editorial document", () => {
     ).toBeVisible()
     const gameFallback = page.locator("#game")
     await expect(
-      gameFallback.getByText(
-        "A free game designed to help you find your values in life.",
-        { exact: false },
-      ),
+      gameFallback.getByText(getLocaleCatalog().introduction.tagline, {
+        exact: true,
+      }),
     ).toBeVisible()
     const noScriptCopy = gameFallback.locator("noscript p")
     await expect(noScriptCopy).toHaveText(
