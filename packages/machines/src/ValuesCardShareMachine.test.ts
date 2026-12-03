@@ -25,6 +25,49 @@ function artifact(): PreparedValuesCard {
 afterEach(() => vi.useRealTimers())
 
 describe("values-card share lifecycle", () => {
+  it("keeps the first frame visible, rejects superseded frames, and delivers only the finished file", async () => {
+    const jobs: Parameters<PrepareValuesCard>[0][] = []
+    const result = Promise.withResolvers<PreparedValuesCard>()
+    const started = Promise.withResolvers<void>()
+    const second = Promise.withResolvers<void>()
+    const actor = createActor(valuesCardShareMachine, {
+      input: {
+        prepare: (options) => {
+          jobs.push(options)
+          if (jobs.length === 1) {
+            started.resolve()
+            return new Promise<PreparedValuesCard>(() => {})
+          }
+          second.resolve()
+          return result.promise
+        },
+      },
+    }).start()
+    await started.promise
+    const initial = artifact(),
+      stale = artifact(),
+      next = artifact(),
+      file = artifact()
+    jobs[0]!.onPreview!(initial)
+    actor.send({ type: "CARD_SHARE.DELIVER", delivery: "save" })
+    expect(actor.getSnapshot().matches("Preparing")).toBe(true)
+    expect(actor.getSnapshot().context.preview).toBe(initial)
+    expect(initial.save).not.toHaveBeenCalled()
+    actor.send({ type: "CARD_SHARE.LEVELS", includeLevels: false })
+    await second.promise
+    jobs[0]!.onPreview!(stale)
+    expect(stale.dispose).toHaveBeenCalledOnce()
+    expect(actor.getSnapshot().context.preview).toBe(initial)
+    jobs[1]!.onPreview!(next)
+    expect(initial.dispose).toHaveBeenCalledOnce()
+    result.resolve(file)
+    await waitFor(actor, (state) => state.matches("Ready"))
+    expect(next.dispose).toHaveBeenCalledOnce()
+    expect(actor.getSnapshot().context.artifact).toBe(file)
+    actor.send({ type: "CARD_SHARE.CLOSE" })
+    expect(file.dispose).toHaveBeenCalledOnce()
+  })
+
   it("defaults to GIF, delivers only on request, and releases a replaced artifact", async () => {
     const first = artifact()
     const next = artifact()

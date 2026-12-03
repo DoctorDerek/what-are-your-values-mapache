@@ -182,11 +182,16 @@ export type PreparedValuesCard = Readonly<{
   share: () => Promise<ValuesCardDelivery>
   dispose: () => void
 }>
+export type ValuesCardPreview = Pick<
+  PreparedValuesCard,
+  "stillPreviewUri" | "characterTargets" | "dispose"
+>
 export type ValuesCardPreparation = Readonly<{
   format: ValuesCardFormat
   includeHero: boolean
   includeLevels: boolean
   signal: AbortSignal
+  onPreview?: (preview: ValuesCardPreview) => void
 }>
 export type PrepareValuesCard = (
   options: ValuesCardPreparation,

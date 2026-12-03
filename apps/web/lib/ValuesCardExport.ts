@@ -26,6 +26,21 @@ import {
   type WebCharacterArt,
 } from "@/lib/WebCharacterArt"
 
+async function decodeCardPreview(source: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const image = new Image()
+  image.src = source
+  const aborted = Promise.withResolvers<never>()
+  const abort = () => aborted.reject(signal.reason)
+  signal.addEventListener("abort", abort, { once: true })
+  try {
+    await Promise.race([image.decode(), aborted.promise])
+    signal.throwIfAborted()
+  } finally {
+    signal.removeEventListener("abort", abort)
+  }
+}
+
 export async function prepareWebValuesCard(
   model: ValuesCardModel<StaticImageData>,
   {
@@ -34,6 +49,7 @@ export async function prepareWebValuesCard(
     includeLevels,
     signal,
     reducedMotion,
+    onPreview,
   }: ValuesCardPreparation & { readonly reducedMotion?: boolean },
   art?: WebCharacterArt,
 ): Promise<PreparedValuesCard> {
@@ -123,6 +139,23 @@ export async function prepareWebValuesCard(
         "image/png",
       ),
     )
+    signal.throwIfAborted()
+    const characterTargets = [...targets.values()]
+    if (onPreview && format === "gif") {
+      const stillPreviewUri = URL.createObjectURL(still)
+      const dispose = () => URL.revokeObjectURL(stillPreviewUri)
+      try {
+        await decodeCardPreview(stillPreviewUri, signal)
+        onPreview({
+          stillPreviewUri,
+          characterTargets,
+          dispose,
+        })
+      } catch (error) {
+        dispose()
+        throw error
+      }
+    }
     const blob =
       format === "png"
         ? still
@@ -157,17 +190,17 @@ export async function prepareWebValuesCard(
       if (stillPreviewUri !== previewUri) URL.revokeObjectURL(stillPreviewUri)
     }
     try {
-      const preview = new Image()
-      preview.src = reducedMotion ? stillPreviewUri : previewUri
-      await preview.decode()
-      signal.throwIfAborted()
+      await decodeCardPreview(
+        reducedMotion ? stillPreviewUri : previewUri,
+        signal,
+      )
     } catch (error) {
       dispose()
       throw error
     }
     return {
       format,
-      characterTargets: [...targets.values()],
+      characterTargets,
       previewUri,
       stillPreviewUri,
       byteLength: blob.size,

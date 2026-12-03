@@ -3,6 +3,7 @@ import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import {
   VALUES_CARD_COLOR_VARIABLES,
   type ValuesCardModel,
+  type ValuesCardPreview,
 } from "@game/data/src/ValuesCard"
 import { getValuesCardCharacterControlBounds } from "@game/data/src/ValuesCardValueLayout"
 import { encodeGif } from "@game/utils/src/EncodeGif"
@@ -86,6 +87,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it("publishes a decoded first frame before the GIF encoder finishes", async () => {
+  const encoded = Promise.withResolvers<Uint8Array<ArrayBuffer>>()
+  const encodingStarted = Promise.withResolvers<void>()
+  const onPreview = vi.fn<(preview: ValuesCardPreview) => void>()
+  vi.mocked(encodeGif).mockImplementation(() => {
+    expect(onPreview).toHaveBeenCalledOnce()
+    encodingStarted.resolve()
+    return encoded.promise
+  })
+  vi.spyOn(URL, "createObjectURL")
+    .mockReturnValueOnce("blob:first-frame")
+    .mockReturnValueOnce("blob:animation")
+    .mockReturnValueOnce("blob:still")
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+  const prepared = prepareWebValuesCard(
+    { ...model, hasComparisons: false, values: [] },
+    {
+      format: "gif",
+      includeHero: false,
+      includeLevels: false,
+      signal: new AbortController().signal,
+      onPreview,
+    },
+  )
+  await encodingStarted.promise
+  expect(onPreview).toHaveBeenCalledWith(
+    expect.objectContaining({
+      stillPreviewUri: "blob:first-frame",
+      characterTargets: [],
+    }),
+  )
+  encoded.resolve(new Uint8Array([1, 2, 3]))
+  const file = await prepared
+  expect(file.previewUri).toBe("blob:animation")
+  onPreview.mock.calls[0]![0].dispose()
+  file.dispose()
+  expect(revoke.mock.calls.flat()).toEqual([
+    "blob:first-frame",
+    "blob:animation",
+    "blob:still",
+  ])
+})
+
 it.each(["decode fails", "the player leaves"] as const)(
   "decodes the still image for Reduced Motion and releases both GIF URLs when %s",
   async (reason) => {
@@ -121,11 +165,9 @@ it.each(["decode fails", "the player leaves"] as const)(
     const failure = new Error(reason)
     const rejected = expect(card).rejects.toBe(failure)
     if (reason === "decode fails") decoding.reject(failure)
-    else {
-      controller.abort(failure)
-      decoding.resolve()
-    }
+    else controller.abort(failure)
     await rejected
+    decoding.resolve()
     expect(revoke.mock.calls.flat()).toEqual(["blob:animated", "blob:still"])
   },
 )

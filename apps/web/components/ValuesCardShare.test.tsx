@@ -99,6 +99,52 @@ function previewWithCharacters() {
 }
 
 describe("values-card preview", () => {
+  it("opens on the still frame and lets the player switch to PNG while the GIF is encoding", async () => {
+    const gif = Promise.withResolvers<PreparedValuesCard>()
+    const firstFrame = {
+      stillPreviewUri: file.stillPreviewUri,
+      characterTargets: [],
+      dispose: vi.fn(),
+    }
+    const png: PreparedValuesCard = {
+      ...file,
+      format: "png",
+      previewUri: file.stillPreviewUri,
+      dispose: vi.fn(),
+    }
+    prepare
+      .mockImplementationOnce((_model, options) => {
+        options.onPreview?.(firstFrame)
+        return gif.promise
+      })
+      .mockResolvedValueOnce(png)
+    const view = render(
+      <ValuesCardShare
+        model={model}
+        shouldReduceMotion={false}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(
+      await screen.findByRole("img", { name: /Curiosity/ }),
+    ).toHaveAttribute("src", file.stillPreviewUri)
+    expect(screen.getByRole("button", { name: "Save GIF" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Back" })).toBeEnabled()
+    fireEvent.click(screen.getByRole("button", { name: /PNG · Still/ }))
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save PNG" })).toBeEnabled(),
+    )
+    expect(firstFrame.dispose).toHaveBeenCalledOnce()
+    gif.resolve(file)
+    await waitFor(() => expect(file.dispose).toHaveBeenCalledOnce())
+    expect(screen.getByRole("img", { name: /Curiosity/ })).toHaveAttribute(
+      "src",
+      png.previewUri,
+    )
+    view.unmount()
+    expect(png.dispose).toHaveBeenCalledOnce()
+  })
+
   it.each(["Escape", "a different action"] as const)(
     "keeps the originating action available and cancels the first preview on %s",
     async (dismissal) => {
