@@ -175,10 +175,32 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
     hero.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
   const savedWand = await pixels()
   await context.setOffline(true)
-  await next.getByRole("button", { name: "Palette 1", exact: true }).click()
+  const red = next.getByRole("button", { name: "Palette 1", exact: true })
+  const purple = next.getByRole("button", { name: "Palette 4", exact: true })
+  await red.click()
+  await expect(red).toHaveAttribute("aria-pressed", "true")
   await expect.poll(pixels).not.toBe(savedWand)
-  await next.getByRole("button", { name: "Palette 4", exact: true }).click()
-  await expect.poll(pixels).toBe(savedWand)
+  const releaseDecode = await next.evaluateHandle(() => {
+    const decode = HTMLImageElement.prototype.decode
+    const gate = Promise.withResolvers<void>()
+    HTMLImageElement.prototype.decode = function () {
+      return this.src.startsWith("data:image/webp")
+        ? gate.promise.then(() => decode.call(this))
+        : decode.call(this)
+    }
+    return () => {
+      HTMLImageElement.prototype.decode = decode
+      gate.resolve()
+    }
+  })
+  try {
+    await purple.click()
+    await expect(purple).toHaveAttribute("aria-pressed", "true")
+    await expect.poll(pixels).toBe(savedWand)
+  } finally {
+    await releaseDecode.evaluate((release) => release())
+    await releaseDecode.dispose()
+  }
   await context.setOffline(false)
   await next.getByRole("button", { name: "Back", exact: true }).click()
   await battleAndExport(next)
