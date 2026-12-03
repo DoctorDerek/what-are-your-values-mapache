@@ -11,14 +11,34 @@ import Heroes99Hero from "@/components/Heroes99Hero"
 import { composeHeroes99 } from "@/lib/ComposeHeroes99"
 
 vi.mock("@/lib/ComposeHeroes99", () => ({ composeHeroes99: vi.fn() }))
-vi.mock("@/generated/heroes99/Heroes99Assets", () => ({
-  HEROES99_ASSETS: {
-    layers: {},
-    thumbnailAtlas: null,
-    thumbnailIndexByChoiceId: {},
-    palettes: {},
-  },
-}))
+vi.mock("@/generated/heroes99/Heroes99Assets", async () => {
+  const { DEFAULT_HEROES99_APPEARANCE, getHeroes99LayerPaths } =
+    await import("@game/data/src/Heroes99Appearance")
+  const paths = [1, 4].flatMap((weaponPalette) =>
+    getHeroes99LayerPaths({
+      ...DEFAULT_HEROES99_APPEARANCE,
+      weaponId: "weapon5",
+      weaponPalette,
+    }),
+  )
+  return {
+    HEROES99_ASSETS: {
+      layers: Object.fromEntries(paths.map((path) => [path, {}])),
+    },
+  }
+})
+vi.mock("@/generated/heroes99/first-poses.json", async () => {
+  const { HEROES99_ASSETS } =
+    await import("@/generated/heroes99/Heroes99Assets")
+  return {
+    default: Object.fromEntries(
+      Object.keys(HEROES99_ASSETS.layers).map((path) => [
+        path,
+        `data:image/svg+xml,%3Csvg/%3E#${path}`,
+      ]),
+    ),
+  }
+})
 
 type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
 const compose = vi.mocked(composeHeroes99)
@@ -235,7 +255,7 @@ describe("Heroes99 preview lifecycle", () => {
     ),
   )
 
-  it("draws a crisp preview, keeps it during changes, and ignores superseded work", async () => {
+  it("shows the selected wand's first pose while its strip is pending and ignores superseded work", async () => {
     const firstStrip = createStrip()
     compose.mockResolvedValueOnce(firstStrip)
     const { rerender, unmount } = render(
@@ -261,22 +281,36 @@ describe("Heroes99 preview lifecycle", () => {
       .mockReturnValueOnce(current.promise)
     rerender(
       <Heroes99Hero
-        appearance={{ ...DEFAULT_HEROES99_APPEARANCE, facePalette: 3 }}
+        appearance={{
+          ...DEFAULT_HEROES99_APPEARANCE,
+          weaponId: "weapon5",
+          weaponPalette: 1,
+        }}
         shouldReduceMotion={false}
       />,
     )
     expect(compose.mock.calls[0]![2].aborted).toBe(true)
-    expect(image.querySelector("canvas")).toHaveAttribute("width", "264")
+    expect(image.querySelector("canvas")).toBeNull()
+    expect(
+      image.querySelector("svg image:last-child")?.getAttribute("href"),
+    ).toContain("weapon5_c1_top.png")
     expect(
       screen.queryByText(DRESSING_ROOM_COPY.loading),
     ).not.toBeInTheDocument()
     rerender(
       <Heroes99Hero
-        appearance={{ ...DEFAULT_HEROES99_APPEARANCE, facePalette: 4 }}
+        appearance={{
+          ...DEFAULT_HEROES99_APPEARANCE,
+          weaponId: "weapon5",
+          weaponPalette: 4,
+        }}
         shouldReduceMotion
       />,
     )
     expect(compose.mock.calls[1]![2].aborted).toBe(true)
+    expect(
+      image.querySelector("svg image:last-child")?.getAttribute("href"),
+    ).toContain("weapon5_c4_top.png")
     const latestStrip = createStrip(15)
     await act(async () => current.resolve(latestStrip))
     await act(async () => stale.resolve(createStrip(20)))

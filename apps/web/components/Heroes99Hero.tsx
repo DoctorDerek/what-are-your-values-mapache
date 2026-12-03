@@ -25,6 +25,7 @@ import type { ReactNode } from "react"
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -41,10 +42,9 @@ import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 type HeroStrip = Awaited<ReturnType<typeof composeHeroes99>>
 
-function firstPose(appearance: Heroes99Appearance) {
+function firstPose(paths: readonly string[]) {
   const assets: Heroes99RuntimeAssets<StaticImageData> = HEROES99_ASSETS
   const sources: Readonly<Record<string, string>> = firstPoses
-  const paths = getHeroes99LayerPaths(appearance)
   const layers = paths
     .map((path) => assets.layers[path])
     .filter((layer) => layer !== undefined)
@@ -91,9 +91,15 @@ export default function Heroes99Hero({
   const artStatus = useCharacterArtStatus()
   const DRESSING_ROOM_COPY = localizedCopy.interfaceCopy.dressingRoom
 
-  const [strip, setStrip] = useState<HeroStrip | null>(null)
-  const [compositionFailed, setCompositionFailed] = useState(false)
-  const failed = compositionFailed || artStatus === "failed"
+  const paths = useMemo(() => getHeroes99LayerPaths(appearance), [appearance])
+  const recipe = paths.join("|")
+  const [composition, setComposition] = useState<{
+    recipe: string
+    strip: HeroStrip | null
+  }>()
+  const current = composition?.recipe === recipe ? composition : undefined
+  const strip = current?.strip ?? null
+  const failed = current?.strip === null || artStatus === "failed"
   const [isActive, setIsActive] = useState(true)
   const [attention, send] = useMachine(heroes99AttentionMachine)
   const canAnimate =
@@ -155,14 +161,13 @@ export default function Heroes99Hero({
     )
       .then((result) => {
         if (controller.signal.aborted) return
-        setStrip(result)
-        setCompositionFailed(false)
+        setComposition({ recipe, strip: result })
       })
       .catch(() => {
-        if (!controller.signal.aborted) setCompositionFailed(true)
+        if (!controller.signal.aborted) setComposition({ recipe, strip: null })
       })
     return () => controller.abort()
-  }, [appearance, mode, art, artStatus, awaitingFirstRequest])
+  }, [appearance, recipe, mode, art, artStatus, awaitingFirstRequest])
   const Surface = thumbnail ? "span" : "button"
   return (
     <Surface
@@ -251,7 +256,7 @@ export default function Heroes99Hero({
       ) : (
         !previewOverlay &&
         !thumbnail &&
-        (firstPose(appearance) ?? (
+        (firstPose(paths) ?? (
           <span className="text-mapache-vivid-dark max-w-32 text-center text-sm">
             {failed
               ? DRESSING_ROOM_COPY.placeholder

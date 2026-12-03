@@ -6,6 +6,8 @@ import openCharacterArt from "@/lib/OpenCharacterArt"
 import { readRetainedArt, retainCharacterArt } from "@/lib/RetainedCharacterArt"
 import waitForCharacterArtPaint from "@/lib/WaitForCharacterArtPaint"
 
+const MAX_DECODED_CHARACTER_IMAGES = 96
+
 export default function createWebCharacterArt(
   release: Readonly<{ digest: string; count: number }>,
 ) {
@@ -13,6 +15,7 @@ export default function createWebCharacterArt(
   let pending: Promise<void> | undefined
   let status: "idle" | "ready" | "failed" = release.count ? "idle" : "ready"
   const listeners = new Set<() => void>()
+  const decodedImages = new Map<string, Promise<HTMLImageElement>>()
   const publish = (next: typeof status) => {
     status = next
     for (const listener of listeners) listener()
@@ -51,7 +54,30 @@ export default function createWebCharacterArt(
       })
     return pending
   }
+  function loadImage(source: string) {
+    const cached = decodedImages.get(source)
+    if (cached) return cached
+    const ready = prepare()
+      .then(async () => {
+        const url = memberFor?.(source)
+        if (!url) throw new Error("Character art member is unavailable")
+        const image = new Image()
+        image.src = url
+        await image.decode()
+        return image
+      })
+      .catch((error: unknown) => {
+        if (decodedImages.get(source) === ready) decodedImages.delete(source)
+        throw error
+      })
+    const oldest = decodedImages.keys().next()
+    if (decodedImages.size >= MAX_DECODED_CHARACTER_IMAGES && !oldest.done)
+      decodedImages.delete(oldest.value)
+    decodedImages.set(source, ready)
+    return ready
+  }
   return {
+    loadImage,
     prepare,
     status: () => status,
     subscribe(listener: () => void) {
@@ -74,13 +100,8 @@ export async function decodeCharacterImage(
 ) {
   if (source.startsWith(CHARACTER_ART_MEMBER_PREFIX)) {
     if (!art) throw new Error("Missing character art owner")
-    await art.prepare()
     signal.throwIfAborted()
-    const url = art.url(source)
-    if (!url) throw new Error("Character art member is unavailable")
-    const image = new Image()
-    image.src = url
-    await image.decode()
+    const image = await art.loadImage(source)
     signal.throwIfAborted()
     return createImageBitmap(image)
   }
