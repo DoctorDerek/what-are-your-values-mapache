@@ -38,7 +38,13 @@ export const SHIPPED_LOCALES = defineShippedLocales([
 ] as const)
 export type SupportedLocale = (typeof SHIPPED_LOCALES)[number]
 
-function canonicalizeLanguageTag(languageTag: string) {
+export const LOCALE_LANGUAGE_TAGS = {
+  en: "en-US",
+  "es-MX": "es-MX",
+} as const satisfies Record<SupportedLocale, string>
+
+function canonicalizeLanguageTag(languageTag: string | null | undefined) {
+  if (!languageTag) return null
   try {
     return Intl.getCanonicalLocales(languageTag)[0] ?? null
   } catch {
@@ -67,23 +73,23 @@ export function resolveLocale({
   preferredLanguages = [],
   shippedLocales = SHIPPED_LOCALES,
 }: LocaleResolutionOptions<CandidateLocale> = {}): CandidateLocale {
-  const match = (languageTag: string | null | undefined) => {
-    const canonicalTag = languageTag
-      ? canonicalizeLanguageTag(languageTag)
-      : null
-    return shippedLocales.find((locale) => locale === canonicalTag)
-  }
-  const selected = match(explicitLocale) ?? match(routeLocale)
+  const match = (tag: string | null) =>
+    shippedLocales.find(
+      (locale) =>
+        locale === tag ||
+        (locale === DEFAULT_LOCALE && tag === LOCALE_LANGUAGE_TAGS.en),
+    )
+  const selected =
+    match(canonicalizeLanguageTag(explicitLocale)) ??
+    match(canonicalizeLanguageTag(routeLocale))
   if (selected) return selected
-  const exact = preferredLanguages
-    .map(match)
-    .find((locale) => locale !== undefined)
-  if (exact) return exact
-  for (const languageTag of preferredLanguages) {
-    const canonicalTag = canonicalizeLanguageTag(languageTag)
-    if (!canonicalTag) continue
-    const baseLanguage = canonicalTag.split("-")[0]
-    const baseMatch = match(baseLanguage)
+  const preferences = preferredLanguages.map(canonicalizeLanguageTag)
+  for (const tag of preferences) {
+    const direct = match(tag === "es-419" ? LOCALE_LANGUAGE_TAGS["es-MX"] : tag)
+    if (direct) return direct
+  }
+  for (const tag of preferences) {
+    const baseMatch = match(tag?.split("-")[0] ?? null)
     if (baseMatch) return baseMatch
   }
   return DEFAULT_LOCALE

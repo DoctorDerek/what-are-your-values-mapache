@@ -1,3 +1,4 @@
+import { LOCALE_LANGUAGE_TAGS } from "./LocaleRegistry"
 import type { AuthoredLocalizationCatalog } from "./LocalizationCatalog"
 
 const rankedTitleLines = Object.freeze([
@@ -16,7 +17,7 @@ export const MEXICAN_SPANISH_PRESENTATION_COPY: Pick<
   | "seo"
 > = {
   metadata: {
-    languageTag: "es-MX",
+    languageTag: LOCALE_LANGUAGE_TAGS["es-MX"],
     languageName: "Español (México)",
     webPath: "/que-valoras-en-la-vida",
     openGraphLocale: "es_MX",
