@@ -151,7 +151,7 @@ function InformationPanelFrame({
           )}
           typographyClassName={
             isIntroduction
-              ? "text-3xl leading-none [overflow-wrap:anywhere] hyphens-auto"
+              ? "text-2xl leading-none [overflow-wrap:anywhere] hyphens-auto"
               : "text-xl leading-tight [overflow-wrap:anywhere]"
           }
         >

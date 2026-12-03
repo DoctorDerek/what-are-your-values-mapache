@@ -39,7 +39,6 @@ import { getHubPreparationClips } from "@game/machines/src/SeethingSwarmAssetPre
 import { getErrorMessage } from "@game/utils/src/Errors"
 import RenderRecoveryBoundary from "@game/utils/src/RenderRecoveryBoundary"
 import useRecoverableActorSnapshot from "@game/utils/src/useRecoverableActorSnapshot"
-import dynamic from "next/dynamic"
 import type { StaticImageData } from "next/image"
 import {
   useCallback,
@@ -58,6 +57,8 @@ import Crucible from "@/components/Crucible"
 import DataManagement, {
   type DataManagementActivity,
 } from "@/components/DataManagement"
+import DressingRoom from "@/components/DressingRoom"
+import GameFrame from "@/components/GameFrame"
 import GameSession from "@/components/GameSession"
 import Hub, { HUB_MENU_BUTTON_ID } from "@/components/Hub"
 import { ReopenedInformationPanel } from "@/components/InformationPanel"
@@ -74,7 +75,8 @@ import SeethingSwarmAssetPreparation, {
   usePreparedSeethingSwarmClips,
 } from "@/components/SeethingSwarmAssetPreparation"
 import Settings from "@/components/Settings"
-import Splash, { RestoringIntroduction } from "@/components/Splash"
+import Splash from "@/components/Splash"
+import ValuesCardShare from "@/components/ValuesCardShare"
 import WebControlsProvider, {
   useWebControllerActions,
 } from "@/components/WebControlsProvider"
@@ -94,8 +96,6 @@ const SOURCE_APP_VERSION = packageMetadata.version
 const SOURCE_BUILD =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "development"
 const WEB_REDUCED_MOTION_ATTRIBUTE = "data-wayvm-reduced-motion"
-const DressingRoom = dynamic(() => import("@/components/DressingRoom"))
-const ValuesCardShare = dynamic(() => import("@/components/ValuesCardShare"))
 
 function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
   const localizedCopy = useLocaleCatalog()
@@ -204,12 +204,17 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
     [isHubImminent, rankedValues],
   )
   usePreparedSeethingSwarmClips(hubClips)
-  const [sharedCard, setSharedCard] =
-    useState<ValuesCardModel<StaticImageData> | null>(null)
+  const [shareRequest, setShareRequest] = useState<{
+    surface: "Hub" | "DressingRoom"
+    model: ValuesCardModel<StaticImageData>
+  } | null>(null)
+  const sharedCard =
+    shareRequest && state.matches(shareRequest.surface) && !isProductOverlayOpen
+      ? shareRequest.model
+      : null
+  if (shareRequest && !sharedCard) setShareRequest(null)
   const shareTriggerRef = useRef<HTMLElement | null>(null)
-  const closeSharedCard = () => {
-    setSharedCard(null)
-  }
+  const closeSharedCard = useCallback(() => setShareRequest(null), [])
   const restoreShareTriggerFocus = useCallback((event: Event) => {
     event.preventDefault()
     shareTriggerRef.current?.focus()
@@ -611,10 +616,6 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
             ? localizedCopy.interfaceCopy.portability.activity.deletingData
             : null
 
-  if (state.matches("Hydrating") || state.matches("LoadingProfile")) {
-    return <RestoringIntroduction />
-  }
-
   if (state.matches("PersistenceFailure")) {
     const issue =
       state.context.portabilityIssue ?? state.context.persistenceIssue
@@ -789,19 +790,21 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
             shareTriggerRef.current = document.getElementById(
               "dressing-room-share-button",
             )
-            setSharedCard(
-              createValuesCardModel(
+            setShareRequest({
+              surface: "DressingRoom",
+              model: createValuesCardModel(
                 rankedValues,
                 appearance,
                 SEETHING_SWARM_WEB_RUNTIME_CLIP_CATALOG,
                 getLocaleCatalog(playerData.settings.locale),
               ),
-            )
+            })
           }}
         />
         {sharedCard && (
           <ValuesCardShare
             model={sharedCard}
+            trigger={shareTriggerRef}
             shouldReduceMotion={shouldReduceMotion}
             onClose={closeSharedCard}
             onCloseAutoFocus={restoreShareTriggerFocus}
@@ -820,14 +823,15 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
           onShare={() => {
             shareTriggerRef.current =
               document.getElementById("hub-share-button")
-            setSharedCard(
-              createValuesCardModel(
+            setShareRequest({
+              surface: "Hub",
+              model: createValuesCardModel(
                 rankedValues,
                 playerData.appearance,
                 SEETHING_SWARM_WEB_RUNTIME_CLIP_CATALOG,
                 getLocaleCatalog(playerData.settings.locale),
               ),
-            )
+            })
           }}
           onCustomize={() => {
             shouldRestoreHubFocusRef.current = true
@@ -884,6 +888,7 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
         {sharedCard && (
           <ValuesCardShare
             model={sharedCard}
+            trigger={shareTriggerRef}
             shouldReduceMotion={shouldReduceMotion}
             onClose={closeSharedCard}
             onCloseAutoFocus={restoreShareTriggerFocus}
@@ -1132,7 +1137,7 @@ function GameClientShell({
   const writerLease = useWebExclusiveWriterLease()
   const [sessionRevision, setSessionRevision] = useState(0)
 
-  if (writerLease.status === "checking") return <RestoringIntroduction />
+  if (writerLease.status === "checking") return <GameFrame />
   if (writerLease.status === "read-only")
     return (
       <div data-game-surface="active">

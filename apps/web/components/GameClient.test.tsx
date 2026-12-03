@@ -248,9 +248,8 @@ describe("GameClient Integration", () => {
 
     render(<GameClient />)
 
-    expect(
-      screen.getByRole("heading", { name: "What Are Your Values, Mapache?" }),
-    ).toBeVisible()
+    expect(screen.getByText("DoctorDerek.com")).toBeVisible()
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Start" }),
     ).not.toBeInTheDocument()

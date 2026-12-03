@@ -3,11 +3,9 @@
 import { FIRST_ARRIVAL_PRESENTATION } from "@game/data/src/FirstArrivalPresentation"
 import {
   DEFAULT_LOCALE,
-  resolveLocale,
   type SupportedLocale,
 } from "@game/data/src/LocaleRegistry"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
-import { useLocalePreference } from "@game/utils/src/LocaleContext"
 import RenderRecoveryBoundary from "@game/utils/src/RenderRecoveryBoundary"
 import Image from "next/image"
 import { lazy, Suspense, useCallback, useState } from "react"
@@ -19,11 +17,6 @@ const MapachitoIceCream = lazy(() => import("@/components/MapachitoIceCream"))
 const FirstArrivalRaccoon = lazy(
   () => import("@/components/FirstArrivalRaccoon"),
 )
-
-export function RestoringIntroduction() {
-  const locale = resolveLocale({ routeLocale: useLocalePreference() })
-  return <Splash locale={locale} isPending />
-}
 
 export default function Splash({
   notice = null,
@@ -40,11 +33,8 @@ export default function Splash({
   onLocaleChange?: (locale: SupportedLocale) => void
   onComplete?: () => void
 }) {
-  const {
-    introduction: introductionCopy,
-    firstArrival,
-    interfaceCopy,
-  } = getLocaleCatalog(locale)
+  const { introduction: introductionCopy, firstArrival } =
+    getLocaleCatalog(locale)
   const [hasStarted, setHasStarted] = useState(false)
   const [hasFinished, setHasFinished] = useState(false)
   const [hasIceCreamFinished, setHasIceCreamFinished] = useState(false)
@@ -139,7 +129,7 @@ export default function Splash({
             {notice}
           </p>
         ) : null}
-        <p className="text-[22px] leading-snug font-bold xl:text-2xl">
+        <p className="text-2xl leading-snug font-bold">
           {introductionCopy.tagline}
         </p>
         {introductionCopy.body.map((paragraph) => (
@@ -150,14 +140,6 @@ export default function Splash({
             {paragraph}
           </p>
         ))}
-        {!onComplete && (
-          <noscript>
-            <p>{interfaceCopy.screen.javascriptRequired}</p>
-            <a href="#introduction" className="underline">
-              {interfaceCopy.screen.readIntroduction}
-            </a>
-          </noscript>
-        )}
       </div>
     </InformationPanel>
   )

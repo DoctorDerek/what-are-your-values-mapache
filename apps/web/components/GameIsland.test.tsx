@@ -23,20 +23,17 @@ vi.mock("next/dynamic", () => ({
 }))
 
 describe("GameIsland", () => {
-  it("renders the actual introduction before gameplay can accept input", () => {
-    render(<GameIsland />)
+  it("reserves the game viewport without showing a guessed introduction or language", () => {
+    const { container } = render(<GameIsland />)
 
+    expect(container.querySelector("#game")).toHaveClass("min-h-[100dvh]")
+    expect(screen.getByText("DoctorDerek.com")).toBeVisible()
     expect(
-      screen.getByRole("region", {
-        name: `Play ${introductionCopy.title}`,
-      }),
-    ).toHaveClass("min-h-[100dvh]")
-    expect(
-      screen.getByRole("heading", { name: introductionCopy.title }),
-    ).toBeVisible()
-    expect(screen.getByText(introductionCopy.tagline)).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Start" })).toBeNull()
-    expect(screen.getByRole("link", { name: "DoctorDerek.com" })).toBeVisible()
+      screen.queryByRole("heading", { name: introductionCopy.title }),
+    ).toBeNull()
+    expect(screen.queryByText(introductionCopy.tagline)).toBeNull()
+    expect(screen.queryByRole("combobox")).toBeNull()
+    expect(screen.queryByRole("button")).toBeNull()
   })
 
   it("loads the canonical game client through the isolated boundary", async () => {
