@@ -204,12 +204,29 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
     [isHubImminent, rankedValues],
   )
   usePreparedSeethingSwarmClips(hubClips)
+  const isRecordingAchievementPresentation = state.matches(
+    "RecordingAchievementPresentation",
+  )
+  const achievementPresentationReturnTarget =
+    state.context.achievementPresentationReturnTarget
+  const isHubSurface =
+    state.matches("Hub") ||
+    state.matches("AddingCustomValues") ||
+    (isRecordingAchievementPresentation &&
+      achievementPresentationReturnTarget === "hub")
+  const cardSurface = isHubSurface
+    ? "Hub"
+    : state.matches("DressingRoom")
+      ? "DressingRoom"
+      : null
   const [shareRequest, setShareRequest] = useState<{
     surface: "Hub" | "DressingRoom"
     model: ValuesCardModel<StaticImageData>
   } | null>(null)
   const sharedCard =
-    shareRequest && state.matches(shareRequest.surface) && !isProductOverlayOpen
+    shareRequest &&
+    shareRequest.surface === cardSurface &&
+    !isProductOverlayOpen
       ? shareRequest.model
       : null
   if (shareRequest && !sharedCard) setShareRequest(null)
@@ -713,11 +730,6 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
     throw new Error("Battle profile is unavailable after hydration")
   }
 
-  const isRecordingAchievementPresentation = state.matches(
-    "RecordingAchievementPresentation",
-  )
-  const achievementPresentationReturnTarget =
-    state.context.achievementPresentationReturnTarget
   const activeInformationPanel = activeInformationPanelId
     ? INFORMATION_PANELS[activeInformationPanelId]
     : null
@@ -743,11 +755,6 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
       onOpenChange={setIsControlsOpen}
     />
   ) : null
-  const isHubSurface =
-    state.matches("Hub") ||
-    state.matches("AddingCustomValues") ||
-    (isRecordingAchievementPresentation &&
-      achievementPresentationReturnTarget === "hub")
   const isAchievementsSurface =
     state.matches("Achievements") ||
     (isRecordingAchievementPresentation &&
@@ -778,7 +785,7 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
         )
       : null
 
-  if (state.matches("DressingRoom")) {
+  if (cardSurface === "DressingRoom") {
     const avatar = state.children.avatar
     if (!avatar) throw new Error("Expected the appearance editor actor")
     return (
@@ -814,7 +821,7 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
     )
   }
 
-  if (isHubSurface) {
+  if (cardSurface === "Hub") {
     return (
       <>
         <Hub
