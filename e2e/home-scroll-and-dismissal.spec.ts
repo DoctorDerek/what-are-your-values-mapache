@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
+import { VALUES_CARD_SIZE } from "#game/data/src/ValuesCard"
 import { test } from "./fixtures"
 
 test.use({
@@ -262,6 +263,27 @@ for (const locale of ["en", "es-MX"] as const) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await page.addInitScript(() => {
+      const animations = new Set<string>()
+      const createUrl = URL.createObjectURL.bind(URL)
+      URL.createObjectURL = (blob) => {
+        const url = createUrl(blob)
+        if (blob instanceof Blob && blob.type === "image/gif")
+          animations.add(url)
+        return url
+      }
+      const release = new Promise<void>((resolve) =>
+        window.addEventListener("release-test-gif", () => resolve(), {
+          once: true,
+        }),
+      )
+      const decode = HTMLImageElement.prototype.decode
+      HTMLImageElement.prototype.decode = async function () {
+        if (animations.has(this.src)) await release
+        return decode.call(this)
+      }
+    })
     await page.goto(catalog.metadata.webPath)
     await page
       .getByRole("button", {
@@ -279,6 +301,14 @@ for (const locale of ["en", "es-MX"] as const) {
       exact: true,
     })
     await expect(dialog).toBeVisible()
+    const art = dialog.getByRole("img").first()
+    const save = dialog.getByRole("button", {
+      name: catalog.card.save("gif"),
+      exact: true,
+    })
+    await expect(art).toBeVisible()
+    await expect(art).toHaveJSProperty("naturalWidth", VALUES_CARD_SIZE.width)
+    await expect(save).toBeDisabled()
     await dialog
       .getByRole("heading", { name: catalog.card.title, exact: true })
       .click()
@@ -293,6 +323,16 @@ for (const locale of ["en", "es-MX"] as const) {
     await expect(page.locator("#your-values-heading")).toBeVisible()
     await share.click()
     await expect(dialog).toBeVisible()
+    await expect(art).toBeVisible()
+    await expect(save).toBeDisabled()
+    const previewBounds = await art.boundingBox()
+    const saveBounds = await save.boundingBox()
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("release-test-gif")),
+    )
+    await expect(save).toBeEnabled({ timeout: 30_000 })
+    expect(await art.boundingBox()).toEqual(previewBounds)
+    expect(await save.boundingBox()).toEqual(saveBounds)
     await page.keyboard.press("Escape")
     await expect(dialog).toHaveCount(0)
     await expect(share).toBeFocused()
