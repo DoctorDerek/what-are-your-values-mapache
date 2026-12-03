@@ -16,12 +16,26 @@ export default function GameIsland({
 }: {
   readonly routeLocale?: SupportedLocale
 }) {
-  const copy = getLocaleCatalog(routeLocale).interfaceCopy.screen
+  const { introduction, interfaceCopy } = getLocaleCatalog(routeLocale)
+  const copy = interfaceCopy.screen
   return (
-    <section id="game" className="peer min-h-[100dvh]">
+    <section
+      id="game"
+      className="peer min-h-[100dvh] [@media(scripting:none)]:min-h-0"
+    >
       <noscript>
-        <p>{copy.javascriptRequired}</p>
-        <a href="#introduction">{copy.readIntroduction}</a>
+        <header className="bg-mapache-vivid-dark grid gap-4 p-4 text-white xl:p-8">
+          <h1 className="text-mapache-vivid-primary-cyan text-3xl font-black">
+            {introduction.title}
+          </h1>
+          <span className="text-2xl leading-snug font-bold">
+            {introduction.tagline}
+          </span>
+          <p>{copy.javascriptRequired}</p>
+          <a href="#introduction" className="w-fit underline">
+            {copy.readIntroduction}
+          </a>
+        </header>
       </noscript>
       <LocaleProvider locale={routeLocale}>
         <GameClient routeLocale={routeLocale} />

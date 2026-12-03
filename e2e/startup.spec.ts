@@ -202,16 +202,15 @@ test("startup preserves its viewport while client code waits and opens the saved
 
   try {
     await page.goto("/", { waitUntil: "commit" })
-    const game = page.getByRole("region", {
-      name: "Play What Are Your Values, Mapache?",
-    })
+    const game = page.locator("#game")
     const intro = game.getByRole("heading", {
       name: "What Are Your Values, Mapache?",
     })
-    await expect(intro).toBeVisible()
     await expect(
-      game.getByText(/A free game designed to help you find your values/),
-    ).toBeInViewport()
+      game.getByText("DoctorDerek.com", { exact: true }),
+    ).toBeVisible()
+    await expect(intro).toHaveCount(0)
+    await expect(game.getByRole("combobox")).toHaveCount(0)
     await expect(
       game.getByRole("button", { name: "Start", exact: true }),
     ).toHaveCount(0)
