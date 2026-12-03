@@ -8,6 +8,7 @@ import {
 } from "@game/data/src/ValuesCard"
 import { valuesCardShareMachine } from "@game/machines/src/ValuesCardShareMachine"
 import { useMachine } from "@xstate/react"
+import { cx } from "classix"
 import Image, { type StaticImageData } from "next/image"
 import { useEffect, type ComponentProps, type RefObject } from "react"
 import { useCharacterArt } from "@/components/CharacterArtProvider"
@@ -48,15 +49,31 @@ export default function ValuesCardShare({
   })
   useEffect(
     () => () => {
-      actor.getSnapshot().context.artifact?.dispose()
+      const { artifact, preview } = actor.getSnapshot().context
+      artifact?.dispose()
+      preview?.dispose()
     },
     [actor],
   )
-  const { artifact, format, includeHero, includeLevels, error, outcome } =
-    state.context
+  const {
+    artifact,
+    preview,
+    format,
+    includeHero,
+    includeLevels,
+    error,
+    outcome,
+  } = state.context
+  const visibleCard = preview ?? artifact
   const isDelivering = state.matches("Delivering")
+  const deliveryMessage = isDelivering
+    ? copy.delivering
+    : getValuesCardDeliveryMessage(outcome, copy)
+  const showSaveHelp = artifact
+    ? !artifact.canShare
+    : typeof navigator.canShare !== "function"
   const isFirstPreviewPending =
-    state.matches("Preparing") && !artifact && !error
+    state.matches("Preparing") && !visibleCard && !error
   useEffect(() => {
     const button = trigger?.current
     if (!isFirstPreviewPending || !button) return
@@ -135,14 +152,14 @@ export default function ValuesCardShare({
             aria-busy={state.matches("Preparing")}
             className="bg-player-card-background relative aspect-video w-full shrink-0"
           >
-            {artifact ? (
+            {visibleCard ? (
               <>
                 <Image
                   unoptimized
                   src={
-                    shouldReduceMotion
-                      ? artifact.stillPreviewUri
-                      : artifact.previewUri
+                    !preview && artifact && !shouldReduceMotion
+                      ? artifact.previewUri
+                      : visibleCard.stillPreviewUri
                   }
                   width={VALUES_CARD_SIZE.width}
                   height={VALUES_CARD_SIZE.height}
@@ -152,9 +169,9 @@ export default function ValuesCardShare({
                   )}
                   className="h-auto w-full"
                 />
-                {artifact.characterTargets.length > 0 && (
+                {visibleCard.characterTargets.length > 0 && (
                   <ValuesCardCharacters
-                    targets={artifact.characterTargets}
+                    targets={visibleCard.characterTargets}
                     model={model}
                     reduced={shouldReduceMotion}
                   />
@@ -215,17 +232,17 @@ export default function ValuesCardShare({
               </details>
             </div>
           )}
-          {artifact && !artifact.canShare && (
-            <p className="text-sm text-white">{copy.unsupportedShare}</p>
+          {visibleCard && (
+            <p
+              role="status"
+              className={cx(
+                "text-sm font-medium text-white",
+                !deliveryMessage && !showSaveHelp && "invisible",
+              )}
+            >
+              {deliveryMessage || copy.unsupportedShare}
+            </p>
           )}
-          <p
-            role="status"
-            className="text-sm font-medium text-white empty:sr-only"
-          >
-            {isDelivering
-              ? copy.delivering
-              : getValuesCardDeliveryMessage(outcome, copy)}
-          </p>
         </div>
         <footer className="flex shrink-0 flex-wrap gap-2 [overflow-wrap:anywhere] hyphens-auto">
           <Button

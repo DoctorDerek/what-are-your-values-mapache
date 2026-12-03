@@ -3,6 +3,7 @@ import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import {
   VALUES_CARD_COLOR_VARIABLES,
   type ValuesCardModel,
+  type ValuesCardPreview,
 } from "@game/data/src/ValuesCard"
 import { getValuesCardCharacterControlBounds } from "@game/data/src/ValuesCardValueLayout"
 import { encodeGif } from "@game/utils/src/EncodeGif"
@@ -86,6 +87,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it("publishes a decoded first frame before the GIF encoder finishes", async () => {
+  const encoded = Promise.withResolvers<Uint8Array<ArrayBuffer>>()
+  const encodingStarted = Promise.withResolvers<void>()
+  const onPreview = vi.fn<(preview: ValuesCardPreview) => void>()
+  vi.mocked(encodeGif).mockImplementation(() => {
+    expect(onPreview).toHaveBeenCalledOnce()
+    encodingStarted.resolve()
+    return encoded.promise
+  })
+  vi.spyOn(URL, "createObjectURL")
+    .mockReturnValueOnce("blob:first-frame")
+    .mockReturnValueOnce("blob:animation")
+    .mockReturnValueOnce("blob:still")
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+  const prepared = prepareWebValuesCard(
+    { ...model, hasComparisons: false, values: [] },
+    {
+      format: "gif",
+      includeHero: false,
+      includeLevels: false,
+      signal: new AbortController().signal,
+      onPreview,
+    },
+  )
+  await encodingStarted.promise
+  expect(onPreview).toHaveBeenCalledWith(
+    expect.objectContaining({
+      stillPreviewUri: "blob:first-frame",
+      characterTargets: [],
+    }),
+  )
+  encoded.resolve(new Uint8Array([1, 2, 3]))
+  const file = await prepared
+  expect(file.previewUri).toBe("blob:animation")
+  onPreview.mock.calls[0]![0].dispose()
+  file.dispose()
+  expect(revoke.mock.calls.flat()).toEqual([
+    "blob:first-frame",
+    "blob:animation",
+    "blob:still",
+  ])
+})
+
 it.each(["decode fails", "the player leaves"] as const)(
   "decodes the still image for Reduced Motion and releases both GIF URLs when %s",
   async (reason) => {
@@ -121,19 +165,80 @@ it.each(["decode fails", "the player leaves"] as const)(
     const failure = new Error(reason)
     const rejected = expect(card).rejects.toBe(failure)
     if (reason === "decode fails") decoding.reject(failure)
-    else {
-      controller.abort(failure)
-      decoding.resolve()
-    }
+    else controller.abort(failure)
     await rejected
+    decoding.resolve()
     expect(revoke.mock.calls.flat()).toEqual(["blob:animated", "blob:still"])
   },
 )
 
-it("keeps the animated GIF available after cancelling system Share in Reduced Motion", async () => {
+it("releases a rejected first frame before starting the animation", async () => {
+  const error = new Error("The browser rejected the first frame")
+  vi.stubGlobal(
+    "Image",
+    class {
+      decode = () => Promise.reject(error)
+    },
+  )
+  vi.mocked(encodeGif).mockClear()
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:first-frame")
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+  const onPreview = vi.fn()
+  await expect(
+    prepareWebValuesCard(
+      { ...model, hasComparisons: false, values: [] },
+      {
+        format: "gif",
+        includeHero: false,
+        includeLevels: false,
+        signal: new AbortController().signal,
+        onPreview,
+      },
+    ),
+  ).rejects.toBe(error)
+  expect(onPreview).not.toHaveBeenCalled()
+  expect(encodeGif).not.toHaveBeenCalled()
+  expect(revoke.mock.calls.flat()).toEqual(["blob:first-frame"])
+})
+
+it.each(["canvas", "PNG"] as const)(
+  "reports unavailable %s preparation without publishing an empty card",
+  async (failure) => {
+    if (failure === "canvas")
+      Object.defineProperty(canvasPrototype, "getContext", {
+        configurable: true,
+        value: () => null,
+      })
+    else
+      vi.spyOn(canvasPrototype, "toBlob").mockImplementationOnce((accept) =>
+        accept(null),
+      )
+    const urls = vi.spyOn(URL, "createObjectURL")
+    await expect(
+      prepareWebValuesCard(
+        { ...model, hasComparisons: false, values: [] },
+        {
+          format: "png",
+          includeHero: false,
+          includeLevels: false,
+          signal: new AbortController().signal,
+        },
+      ),
+    ).rejects.toThrow(
+      failure === "canvas"
+        ? "Card rendering is unavailable"
+        : "The PNG could not be encoded",
+    )
+    expect(urls).not.toHaveBeenCalled()
+  },
+)
+
+it("keeps the finished GIF downloadable after the sharing provider cancels or rejects it", async () => {
+  const denied = new DOMException("File sharing denied", "NotAllowedError")
   const share = vi
     .fn<(data: ShareData) => Promise<void>>()
     .mockRejectedValueOnce(new DOMException("Cancelled", "AbortError"))
+    .mockRejectedValueOnce(denied)
     .mockResolvedValue(undefined)
   const canShare = vi.fn(() => true)
   vi.stubGlobal("navigator", { share, canShare })
@@ -155,6 +260,7 @@ it("keeps the animated GIF available after cancelling system Share in Reduced Mo
   expect(card.stillPreviewUri).toBe("blob:still")
   expect(card.canShare).toBe(true)
   expect(await card.share()).toBe("cancelled")
+  await expect(card.share()).rejects.toBe(denied)
   expect(await card.share()).toBe("handed-off")
   const payload = share.mock.calls[0]![0]
   expect(payload.files?.[0]).toMatchObject({
@@ -163,6 +269,16 @@ it("keeps the animated GIF available after cancelling system Share in Reduced Mo
   })
   expect(canShare).toHaveBeenCalledWith(payload)
   expect(share.mock.calls[1]![0]).toBe(payload)
+  const download = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.isConnected).toBe(true)
+      expect(this.href).toBe(card.previewUri)
+      expect(this.download).toBe("my-values-card.gif")
+    })
+  expect(await card.save()).toBe("download-started")
+  expect(download).toHaveBeenCalledOnce()
+  expect(document.querySelector("a[download]")).toBeNull()
   expect(revoke).not.toHaveBeenCalled()
   card.dispose()
   expect(revoke.mock.calls.flat()).toEqual(["blob:animated", "blob:still"])

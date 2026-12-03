@@ -3,6 +3,7 @@ import {
   type PrepareValuesCard,
   type ValuesCardDelivery,
   type ValuesCardFormat,
+  type ValuesCardPreview,
 } from "@game/data/src/ValuesCard"
 import { getErrorMessage } from "@game/utils/src/Errors"
 import { assign, fromPromise, setup } from "xstate"
@@ -14,11 +15,13 @@ type ShareContext = {
   includeHero: boolean
   includeLevels: boolean
   artifact: PreparedValuesCard | null
+  preview: ValuesCardPreview | null
   error: string | null
   outcome: ValuesCardDelivery | null
   delivery: "save" | "share"
 }
 type ShareEvent =
+  | { type: "CARD_SHARE.PREVIEW_READY"; preview: ValuesCardPreview }
   | { type: "CARD_SHARE.FORMAT"; format: ValuesCardFormat }
   | { type: "CARD_SHARE.HERO"; includeHero: boolean }
   | { type: "CARD_SHARE.LEVELS"; includeLevels: boolean }
@@ -26,7 +29,11 @@ type ShareEvent =
   | { type: "CARD_SHARE.DELIVER"; delivery: "save" | "share" }
   | { type: "CARD_SHARE.CLOSE" }
 
-const prepare = fromPromise<PreparedValuesCard, ShareContext>(
+type PreparationInput = ShareContext & {
+  onPreview: (preview: ValuesCardPreview) => void
+}
+
+const prepare = fromPromise<PreparedValuesCard, PreparationInput>(
   async ({ input, signal }) => {
     const controller = new AbortController()
     const abort = () => controller.abort(signal.reason)
@@ -53,6 +60,10 @@ const prepare = fromPromise<PreparedValuesCard, ShareContext>(
             includeHero: input.includeHero,
             includeLevels: input.includeLevels,
             signal: controller.signal,
+            onPreview: (preview) => {
+              if (controller.signal.aborted) preview.dispose()
+              else input.onPreview(preview)
+            },
           })
           .then((artifact) => {
             if (controller.signal.aborted) {
@@ -86,7 +97,8 @@ export const valuesCardShareMachine = setup({
   actions: {
     releaseArtifact: assign(({ context }) => {
       context.artifact?.dispose()
-      return { artifact: null, error: null, outcome: null }
+      context.preview?.dispose()
+      return { artifact: null, preview: null, error: null, outcome: null }
     }),
   },
 }).createMachine({
@@ -97,6 +109,7 @@ export const valuesCardShareMachine = setup({
     includeHero: true,
     includeLevels: true,
     artifact: null,
+    preview: null,
     error: null,
     outcome: null,
     delivery: "save",
@@ -128,14 +141,27 @@ export const valuesCardShareMachine = setup({
   },
   states: {
     Preparing: {
+      on: {
+        "CARD_SHARE.PREVIEW_READY": {
+          actions: assign(({ context, event }) => {
+            context.preview?.dispose()
+            return { preview: event.preview }
+          }),
+        },
+      },
       invoke: {
         src: "prepare",
-        input: ({ context }) => context,
+        input: ({ context, self }) => ({
+          ...context,
+          onPreview: (preview) =>
+            self.send({ type: "CARD_SHARE.PREVIEW_READY", preview }),
+        }),
         onDone: {
           target: "Ready",
           actions: assign(({ context, event }) => {
             if (context.artifact !== event.output) context.artifact?.dispose()
-            return { artifact: event.output, error: null }
+            context.preview?.dispose()
+            return { artifact: event.output, preview: null, error: null }
           }),
         },
         onError: {
