@@ -37,7 +37,7 @@ export default function createWebCharacterArt(
     if (!response.ok) throw new Error("Character art could not be loaded")
     const bytes = await response.arrayBuffer()
     memberFor = await openCharacterArt(bytes, digest, count)
-    await retainCharacterArt(digest, bytes).catch(() => undefined)
+    void retainCharacterArt(digest, bytes).catch(() => undefined)
   }
   function prepare() {
     if (status === "ready") return Promise.resolve()
