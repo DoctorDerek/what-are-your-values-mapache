@@ -98,6 +98,89 @@ test("Spanish survives gameplay, reload, and language changes without translatin
   ).toBeVisible()
 })
 
+test("a returning Spanish player reaches Customize and Share without a frame of onboarding or English controls", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("combobox", { name: "Language" }).selectOption("es-MX")
+  await page.getByRole("button", { name: "Empezar", exact: true }).click()
+  const customize = page.getByRole("button", {
+    name: "Personalizar mi tarjeta de valores",
+    exact: true,
+  })
+  await expect(customize).toBeEnabled()
+
+  await page.addInitScript(() => {
+    function sample() {
+      const controls = document.querySelectorAll<HTMLButtonElement>(
+        "#game button, [role=dialog] button",
+      )
+      for (const control of controls) {
+        if (!control.getClientRects().length) continue
+        const label = (
+          control.getAttribute("aria-label") ?? control.innerText
+        ).trim()
+        if (
+          [
+            "Start",
+            "Empezar",
+            "Customize my values card",
+            "Share my values card",
+            "Save GIF",
+          ].some((name) => name.toLowerCase() === label.toLowerCase())
+        ) {
+          performance.mark("unexpected-control", { detail: label })
+          return
+        }
+      }
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await page.reload()
+  await customize.click()
+  await page.getByRole("button", { name: "Volver", exact: true }).click()
+  await page
+    .getByRole("button", {
+      name: "Compartir mi tarjeta de valores",
+      exact: true,
+    })
+    .click()
+  await expect(
+    page.getByRole("button", { name: "Guardar GIF", exact: true }),
+  ).toBeEnabled({ timeout: 30_000 })
+  const format = page.getByRole("button", {
+    name: "PNG · Estático",
+    exact: true,
+  })
+  await page.mouse.move(0, 0)
+  await format.focus()
+  const formatBounds = await format.boundingBox()
+  await format.press("Enter")
+  await expect(
+    page.getByRole("button", { name: "Guardar PNG", exact: true }),
+  ).toBeEnabled({ timeout: 30_000 })
+  expect(await format.boundingBox()).toEqual(formatBounds)
+  await expect(
+    page.getByRole("dialog", { name: "Compartir mi tarjeta de valores" }),
+  ).toHaveAttribute("lang", "es-MX")
+  await page.getByRole("button", { name: "Volver", exact: true }).click()
+  await page.getByRole("button", { name: "Menú", exact: true }).click()
+  await page.getByRole("button", { name: "Configuración", exact: true }).click()
+  await expect(page.getByRole("combobox", { name: "Idioma" })).toHaveValue(
+    "es-MX",
+  )
+  await page.getByRole("button", { name: "Volver", exact: true }).click()
+  await expect(customize).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByName("unexpected-control")
+        .map((entry) => (entry as PerformanceMark).detail),
+    ),
+  ).toEqual([])
+})
+
 test("Spanish exports genuine GIF and PNG cards", async ({
   page,
 }, testInfo) => {

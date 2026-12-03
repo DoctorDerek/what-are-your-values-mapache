@@ -12,6 +12,7 @@ import LocaleProvider from "@game/utils/src/LocaleContext"
 import RenderRecoveryBoundary from "@game/utils/src/RenderRecoveryBoundary"
 import { useActorRef } from "@xstate/react"
 import { useEffect, useMemo, useReducer, type ReactNode } from "react"
+import GameFrame from "@/components/GameFrame"
 import RuntimeRecovery from "@/components/RuntimeRecovery"
 import packageMetadata from "@/package.json"
 
@@ -60,20 +61,22 @@ export default function GameSession({
     gameActor.send({ type: "APP.HYDRATED", schedulerSeed: crypto.randomUUID() })
   }, [gameActor])
 
+  if (
+    snapshot.status !== "error" &&
+    (snapshot.matches("Hydrating") || snapshot.matches("LoadingProfile"))
+  )
+    return <GameFrame />
+  const locale =
+    snapshot.context.playerData?.settings.locale ??
+    snapshot.context.initialLocale
+  const catalog = getLocaleCatalog(locale)
   return (
-    <LocaleProvider
-      locale={
-        snapshot.context.playerData?.settings.locale ??
-        snapshot.context.initialLocale
-      }
-    >
-      <div
-        lang={
-          getLocaleCatalog(
-            snapshot.context.playerData?.settings.locale ??
-              snapshot.context.initialLocale,
-          ).metadata.languageTag
-        }
+    <LocaleProvider locale={locale}>
+      <section
+        lang={catalog.metadata.languageTag}
+        aria-label={catalog.interfaceCopy.screen.playGame(
+          catalog.introduction.title,
+        )}
         data-game-surface={isPublicArrival ? "arrival" : "active"}
       >
         {snapshot.status === "error" ? (
@@ -87,7 +90,7 @@ export default function GameSession({
             {children(gameActor)}
           </RenderRecoveryBoundary>
         )}
-      </div>
+      </section>
     </LocaleProvider>
   )
 }

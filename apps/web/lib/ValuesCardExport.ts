@@ -28,7 +28,13 @@ import {
 
 export async function prepareWebValuesCard(
   model: ValuesCardModel<StaticImageData>,
-  { format, includeHero, includeLevels, signal }: ValuesCardPreparation,
+  {
+    format,
+    includeHero,
+    includeLevels,
+    signal,
+    reducedMotion,
+  }: ValuesCardPreparation & { readonly reducedMotion?: boolean },
   art?: WebCharacterArt,
 ): Promise<PreparedValuesCard> {
   await document.fonts.ready
@@ -146,6 +152,19 @@ export async function prepareWebValuesCard(
     const previewUri = URL.createObjectURL(blob)
     const stillPreviewUri =
       format === "png" ? previewUri : URL.createObjectURL(still)
+    const dispose = () => {
+      URL.revokeObjectURL(previewUri)
+      if (stillPreviewUri !== previewUri) URL.revokeObjectURL(stillPreviewUri)
+    }
+    try {
+      const preview = new Image()
+      preview.src = reducedMotion ? stillPreviewUri : previewUri
+      await preview.decode()
+      signal.throwIfAborted()
+    } catch (error) {
+      dispose()
+      throw error
+    }
     return {
       format,
       characterTargets: [...targets.values()],
@@ -172,10 +191,7 @@ export async function prepareWebValuesCard(
           throw error
         }
       },
-      dispose: () => {
-        URL.revokeObjectURL(previewUri)
-        if (stillPreviewUri !== previewUri) URL.revokeObjectURL(stillPreviewUri)
-      },
+      dispose,
     }
   } finally {
     images.forEach((image) => image.close())

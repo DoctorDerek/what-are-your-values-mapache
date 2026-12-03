@@ -11,6 +11,21 @@ import type { LocalizationIssue } from "./LocalizationRecovery"
 afterEach(() => vi.unstubAllGlobals())
 
 describe("locale resolution", () => {
+  it.each([
+    { preferences: ["en-US", "es-MX"], locale: "en" },
+    { preferences: ["es-MX", "en-US"], locale: "es-MX" },
+    { preferences: ["en-GB", "es-MX"], locale: "es-MX" },
+    { preferences: ["es-419"], locale: "es-MX" },
+    { preferences: ["en-GB"], locale: "en" },
+    { preferences: ["es-ES"], locale: "en" },
+    { preferences: ["es"], locale: "en" },
+  ])(
+    "resolves browser preferences $preferences to $locale",
+    ({ preferences, locale }) => {
+      expect(resolveLocale({ preferredLanguages: preferences })).toBe(locale)
+    },
+  )
+
   const shippedLocales = defineShippedLocales(["en", "es-MX", "fr"] as const)
 
   it("keeps candidates unavailable until explicitly shipped", () => {
@@ -51,7 +66,10 @@ describe("locale resolution", () => {
       resolveLocale({ shippedLocales, preferredLanguages: ["fr-CA", "es-MX"] }),
     ).toBe("es-MX")
     expect(
-      resolveLocale({ shippedLocales, preferredLanguages: ["fr-CA"] }),
+      resolveLocale({
+        shippedLocales,
+        preferredLanguages: ["invalid_language", "fr-CA"],
+      }),
     ).toBe("fr")
     expect(
       resolveLocale({ shippedLocales, preferredLanguages: ["es-ES"] }),

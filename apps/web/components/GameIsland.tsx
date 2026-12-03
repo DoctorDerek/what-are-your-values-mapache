@@ -4,11 +4,11 @@ import type { SupportedLocale } from "@game/data/src/LocaleRegistry"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import LocaleProvider from "@game/utils/src/LocaleContext"
 import dynamic from "next/dynamic"
-import { RestoringIntroduction } from "@/components/Splash"
+import GameFrame from "@/components/GameFrame"
 
 const GameClient = dynamic(() => import("@/components/GameClient"), {
   ssr: false,
-  loading: RestoringIntroduction,
+  loading: GameFrame,
 })
 
 export default function GameIsland({
@@ -16,15 +16,27 @@ export default function GameIsland({
 }: {
   readonly routeLocale?: SupportedLocale
 }) {
-  const localization = getLocaleCatalog(routeLocale)
+  const { introduction, interfaceCopy } = getLocaleCatalog(routeLocale)
+  const copy = interfaceCopy.screen
   return (
     <section
       id="game"
-      aria-label={localization.interfaceCopy.screen.playGame(
-        localization.introduction.title,
-      )}
-      className="peer min-h-[100dvh]"
+      className="peer min-h-[100dvh] [@media(scripting:none)]:min-h-0"
     >
+      <noscript>
+        <header className="bg-mapache-vivid-dark grid gap-4 p-4 text-white xl:p-8">
+          <h1 className="text-mapache-vivid-primary-cyan text-3xl font-black">
+            {introduction.title}
+          </h1>
+          <span className="text-2xl leading-snug font-bold">
+            {introduction.tagline}
+          </span>
+          <p>{copy.javascriptRequired}</p>
+          <a href="#introduction" className="w-fit underline">
+            {copy.readIntroduction}
+          </a>
+        </header>
+      </noscript>
       <LocaleProvider locale={routeLocale}>
         <GameClient routeLocale={routeLocale} />
       </LocaleProvider>

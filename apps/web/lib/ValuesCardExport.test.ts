@@ -49,6 +49,13 @@ const bitmap = () => ({ width: 32, height: 32, close: vi.fn() })
 
 beforeEach(() => {
   drawImage.mockClear()
+  vi.stubGlobal(
+    "Image",
+    class {
+      src = ""
+      decode = () => Promise.resolve()
+    },
+  )
   Object.defineProperty(document, "fonts", {
     configurable: true,
     value: { ready: Promise.resolve() },
@@ -76,6 +83,89 @@ afterEach(() => {
   for (const token of VALUES_CARD_COLOR_VARIABLES)
     document.documentElement.style.removeProperty(token)
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+it.each(["decode fails", "the player leaves"] as const)(
+  "decodes the still image for Reduced Motion and releases both GIF URLs when %s",
+  async (reason) => {
+    const decoding = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<string>()
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = ""
+        decode() {
+          started.resolve(this.src)
+          return decoding.promise
+        }
+      },
+    )
+    vi.mocked(encodeGif).mockResolvedValue(new Uint8Array([1, 2, 3]))
+    vi.spyOn(URL, "createObjectURL")
+      .mockReturnValueOnce("blob:animated")
+      .mockReturnValueOnce("blob:still")
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    const controller = new AbortController()
+    const card = prepareWebValuesCard(
+      { ...model, hasComparisons: false, values: [] },
+      {
+        format: "gif",
+        includeHero: false,
+        includeLevels: false,
+        reducedMotion: true,
+        signal: controller.signal,
+      },
+    )
+    expect(await started.promise).toBe("blob:still")
+    const failure = new Error(reason)
+    const rejected = expect(card).rejects.toBe(failure)
+    if (reason === "decode fails") decoding.reject(failure)
+    else {
+      controller.abort(failure)
+      decoding.resolve()
+    }
+    await rejected
+    expect(revoke.mock.calls.flat()).toEqual(["blob:animated", "blob:still"])
+  },
+)
+
+it("keeps the animated GIF available after cancelling system Share in Reduced Motion", async () => {
+  const share = vi
+    .fn<(data: ShareData) => Promise<void>>()
+    .mockRejectedValueOnce(new DOMException("Cancelled", "AbortError"))
+    .mockResolvedValue(undefined)
+  const canShare = vi.fn(() => true)
+  vi.stubGlobal("navigator", { share, canShare })
+  vi.mocked(encodeGif).mockResolvedValue(new Uint8Array([1, 2, 3]))
+  vi.spyOn(URL, "createObjectURL")
+    .mockReturnValueOnce("blob:animated")
+    .mockReturnValueOnce("blob:still")
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+  const card = await prepareWebValuesCard(
+    { ...model, hasComparisons: false, values: [] },
+    {
+      format: "gif",
+      includeHero: false,
+      includeLevels: false,
+      reducedMotion: true,
+      signal: new AbortController().signal,
+    },
+  )
+  expect(card.stillPreviewUri).toBe("blob:still")
+  expect(card.canShare).toBe(true)
+  expect(await card.share()).toBe("cancelled")
+  expect(await card.share()).toBe("handed-off")
+  const payload = share.mock.calls[0]![0]
+  expect(payload.files?.[0]).toMatchObject({
+    name: "my-values-card.gif",
+    type: "image/gif",
+  })
+  expect(canShare).toHaveBeenCalledWith(payload)
+  expect(share.mock.calls[1]![0]).toBe(payload)
+  expect(revoke).not.toHaveBeenCalled()
+  card.dispose()
+  expect(revoke.mock.calls.flat()).toEqual(["blob:animated", "blob:still"])
 })
 
 it.each(["gif", "png"] as const)(

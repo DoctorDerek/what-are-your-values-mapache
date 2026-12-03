@@ -2,6 +2,7 @@ import { CANONICAL_VALUES } from "./CanonicalValues"
 import { ENGLISH_INTERFACE_COPY } from "./EnglishInterfaceCopy"
 import { FIRST_ARRIVAL_PRESENTATION } from "./FirstArrivalPresentation"
 import { introductionCopy } from "./IntroductionCopy"
+import { LOCALE_LANGUAGE_TAGS } from "./LocaleRegistry"
 import type { AuthoredLocalizationCatalog } from "./LocalizationCatalog"
 import { PERSONAL_HUB_COPY } from "./PersonalHubCopy"
 import { VALUES_CARD_COPY } from "./ValuesCardCopy"
@@ -10,7 +11,7 @@ export const ENGLISH_LOCALIZATION_CATALOG: AuthoredLocalizationCatalog =
   Object.freeze({
     interfaceCopy: ENGLISH_INTERFACE_COPY,
     metadata: Object.freeze({
-      languageTag: "en-US",
+      languageTag: LOCALE_LANGUAGE_TAGS.en,
       languageName: "English (US)",
       webPath: "/",
       openGraphLocale: "en_US",

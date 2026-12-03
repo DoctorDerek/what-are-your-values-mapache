@@ -5,12 +5,15 @@ import { playerDataResetCopy } from "@game/data/src/PlayerDataResetCopy"
 import type { ProductMenuDestination } from "@game/data/src/ProductMenu"
 import * as AchievementPresentation from "@game/machines/src/AchievementPresentation"
 import { createInitialAchievementState } from "@game/machines/src/AchievementState"
+import { createBattleChoiceCommit } from "@game/machines/src/BattleProfileCommit"
 import {
   BATTLE_PROFILE_MANIFEST_KEY,
   BATTLE_PROFILE_PRE_IMPORT_BACKUP_KEY,
   BATTLE_PROFILE_SNAPSHOT_A_KEY,
+  commitBattleProfileStoreEvent,
   initializeBattleProfileStore,
 } from "@game/machines/src/BattleProfileStore"
+import { projectBattlePair } from "@game/machines/src/BattleScheduler"
 import { createCustomValueAddCommit } from "@game/machines/src/CustomValueCommands"
 import type { DurableStoreTransaction } from "@game/machines/src/DurableStoreAdapter"
 import { createInMemoryDurableStore } from "@game/machines/src/InMemoryDurableStore"
@@ -25,6 +28,7 @@ import {
   serializeWayvmExport,
 } from "@game/machines/src/WayvmExport"
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -33,6 +37,7 @@ import {
 } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import * as ValuesCardExport from "@/lib/ValuesCardExport"
 import { webStorage } from "@/lib/WebStorage"
 import GameClient from "./GameClient"
 
@@ -248,14 +253,109 @@ describe("GameClient Integration", () => {
 
     render(<GameClient />)
 
-    expect(
-      screen.getByRole("heading", { name: "What Are Your Values, Mapache?" }),
-    ).toBeVisible()
+    expect(screen.getByText("DoctorDerek.com")).toBeVisible()
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Start" }),
     ).not.toBeInTheDocument()
     expect(durableStoreFailure.readCount).toBe(0)
     expect(durableStoreFailure.writeCount).toBe(0)
+  })
+
+  it("shares the Dressing Room draft and discards a late preview after returning to the Hub", async () => {
+    const { entries } = await createStoredGameClientProfile("editor-share")
+    durableStoreFailure.initialEntries = entries
+    const pending =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof ValuesCardExport.prepareWebValuesCard>>
+      >()
+    const prepare = vi
+      .spyOn(ValuesCardExport, "prepareWebValuesCard")
+      .mockReturnValue(pending.promise)
+    render(<GameClient />)
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Customize my values card" }),
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "Skin 6" }))
+    const share = screen.getByRole("button", { name: "Share my values card" })
+    fireEvent.click(share)
+    await waitFor(() => expect(prepare).toHaveBeenCalledOnce())
+    const [model, options] = prepare.mock.calls[0]!
+    expect(model.appearance.skinPalette).toBe(6)
+    expect(share).toHaveAttribute("aria-busy", "true")
+    fireEvent.click(screen.getByRole("button", { name: "Back" }))
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Discard changes" }),
+    )
+    expect(
+      await screen.findByRole("button", { name: "Customize my values card" }),
+    ).toBeVisible()
+    expect(options.signal.aborted).toBe(true)
+    await act(async () => pending.reject(new Error("Abandoned draft")))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.queryByText("Abandoned draft")).toBeNull()
+  })
+
+  it("keeps Hub Share open when a background achievement acknowledgement finishes", async () => {
+    const createdAt = "2026-08-20T12:00:00.000Z"
+    const player = createInitialPlayerData({
+      schedulerSeed: "home-share",
+      createdAt,
+    })
+    const store = createInMemoryDurableStore()
+    const state = await initializeBattleProfileStore({
+      store,
+      createdAt,
+      appVersion: "0.1.0",
+      playerData: player,
+    })
+    const { profile } = player
+    const { event } = createBattleChoiceCommit({
+      profile,
+      winnerId: projectBattlePair(profile.activeDeck, profile.scheduler)[0],
+      expectedScheduler: profile.scheduler,
+    })
+    await commitBattleProfileStoreEvent({
+      store,
+      state,
+      event,
+      committedAt: createdAt,
+    })
+    durableStoreFailure.initialEntries = Array.from(await store.readAll())
+    const write = Promise.withResolvers<void>()
+    const preview =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof ValuesCardExport.prepareWebValuesCard>>
+      >()
+    vi.spyOn(ValuesCardExport, "prepareWebValuesCard").mockReturnValue(
+      preview.promise,
+    )
+    render(<GameClient />)
+    const dismiss = await screen.findByRole("button", {
+      name: /^Dismiss achievement/,
+    })
+    durableStoreFailure.writeGate = write.promise
+    fireEvent.click(dismiss)
+    await waitFor(() =>
+      expect(durableStoreFailure.writeCount).toBeGreaterThan(0),
+    )
+    const share = screen.getByRole("button", { name: "Share my values card" })
+    fireEvent.click(share)
+    try {
+      await waitFor(() => expect(share).toHaveAttribute("aria-busy", "true"))
+    } finally {
+      write.resolve()
+    }
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /^Dismiss achievement/ }),
+      ).toBeNull(),
+    )
+    expect(share).toHaveAttribute("aria-busy", "true")
+    preview.reject(new Error("Preview unavailable"))
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Preview unavailable",
+    )
   })
 
   it("keeps a secondary tab read-only and reloads only through Load Latest", async () => {

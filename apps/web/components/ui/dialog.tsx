@@ -1,5 +1,6 @@
 "use client"
 
+import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { cx } from "classix"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { createContext, useContext, useId, type ComponentProps } from "react"
@@ -42,6 +43,7 @@ function DialogContent({
   placement?: "center" | "reachable"
 }) {
   const { controller } = useWebControls()
+  const { metadata } = useLocaleCatalog()
   const controllerDialogId = useContext(ControllerDialogContext)
   return (
     <DialogPrimitive.Portal>
@@ -50,6 +52,7 @@ function DialogContent({
         className="fixed inset-0 z-50 bg-black/75"
       />
       <DialogPrimitive.Content
+        lang={metadata.languageTag}
         data-slot="dialog-content"
         data-controller-dialog={controllerDialogId}
         className={cx(
