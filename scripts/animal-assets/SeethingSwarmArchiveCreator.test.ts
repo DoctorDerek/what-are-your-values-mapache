@@ -12,7 +12,7 @@ import { tmpdir } from "node:os"
 import { dirname, resolve } from "node:path"
 import { Uint8ArrayReader, ZipReader } from "@zip.js/zip.js/index-native.js"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { runSeethingSwarmArchiveCreatorCli } from "./createSeethingSwarmArchive.cli"
+import runGhostAssetArchiveCreatorCli from "./createGhostAssetArchive.cli"
 import {
   createGhostAssetArchive,
   validateCustodySourceFiles,
@@ -324,7 +324,7 @@ describe("SeethingSwarm archive creation", () => {
     await createSyntheticCustody(paths.custodyDirectory)
 
     await expect(
-      runSeethingSwarmArchiveCreatorCli({
+      runGhostAssetArchiveCreatorCli({
         environment: {},
         repositoryRoot,
       }),
@@ -333,7 +333,7 @@ describe("SeethingSwarm archive creation", () => {
     )
 
     const statusMessages: string[] = []
-    await runSeethingSwarmArchiveCreatorCli({
+    await runGhostAssetArchiveCreatorCli({
       environment: {
         GHOST_ASSET_KEY_WHAT_ARE_YOUR_VALUES_MAPACHE: TEST_ASSET_KEY,
       },

@@ -9,37 +9,45 @@ The canonical build-time secret is `GHOST_ASSET_KEY_WHAT_ARE_YOUR_VALUES_MAPACHE
 Before creating or deploying an archive:
 
 1. Confirm that the operator owns or otherwise has authorization to use every included pack for the intended commercial build and deployment.
-2. Confirm the applicable current SeethingSwarm terms and the repository notice in `LICENSE.txt`.
+2. Confirm the license for the selected family and its repository notice in `LICENSE.txt`.
 3. Keep receipts and purchase evidence in private records outside the repository.
-4. Verify that `vendor/seethingswarm` contains the validated registry, staging receipt, generated static asset modules, and licensed PNG files produced by the staging pipeline.
+4. Review the relative paths and expected file count in the selected custody tree against the licensed inventory and intended changes. SeethingSwarm includes its validated registry, staging receipt, generated static asset modules and staged PNGs. Heroes99 includes the licensed PNG layers in both `animated/` and `portrait/`. The writer archives every file under the selected root. Keep purchase records and source downloads elsewhere.
 5. Retain the existing nonempty key exactly as configured in a password manager. There is no application-imposed minimum or maximum length, and whitespace is not trimmed. Never paste it into chat, a commit, an issue, a pull request, a command argument, or a log.
 
 Heroes99 uses the same protected key and build entry point, with a separate `ghost_assets/heroes99-assets.zip` archive and ignored `vendor/heroes99` custody. Its inspected source inventory contains 761 animated and 1,146 portrait PNG layers. Runtime preparation validates the animated layer count, geometry and appearance references, then generates surface-scoped runtime bindings and appearance thumbnails; portraits remain reserved source custody. Raw sources, generated PNG files and private purchase records remain ignored. Both archives use the same authenticated extractor and exact-byte round-trip verification.
 
-## Create or rotate the encrypted archive
+## Create an encrypted archive
 
-Run the archive creator from the repository root in an interactive PowerShell session. The prompt keeps the key out of shell history, and the cleanup removes it from the process environment after the command finishes.
+Choose the family whose source changed. The original `pnpm animal-assets:create-encrypted-archive` command still selects SeethingSwarm.
+
+| Bundle argument          | Source directory       | Verified destination                    |
+| ------------------------ | ---------------------- | --------------------------------------- |
+| `--bundle=seethingswarm` | `vendor/seethingswarm` | `ghost_assets/seethingswarm-assets.zip` |
+| `--bundle=heroes99`      | `vendor/heroes99`      | `ghost_assets/heroes99-assets.zip`      |
+
+Run the command from the repository root in an interactive PowerShell session. This example updates Heroes99. Substitute the animal bundle argument for an animal update. The prompt keeps the key out of shell history, and the cleanup removes it from the process environment.
 
 ```powershell
 $protectedAssetKey = Read-Host "Protected asset key" -AsSecureString
 $protectedAssetKeyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($protectedAssetKey)
 try {
   $env:GHOST_ASSET_KEY_WHAT_ARE_YOUR_VALUES_MAPACHE = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($protectedAssetKeyPointer)
-  pnpm animal-assets:create-encrypted-archive
+  pnpm animal-assets:create-encrypted-archive --bundle=heroes99
+  if ($LASTEXITCODE -ne 0) { throw "Archive creation failed." }
 } finally {
   Remove-Item Env:GHOST_ASSET_KEY_WHAT_ARE_YOUR_VALUES_MAPACHE -ErrorAction SilentlyContinue
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($protectedAssetKeyPointer)
 }
 ```
 
-The command writes `ghost_assets/seethingswarm-assets.zip` only after it has:
+The command replaces the selected destination after it has completed all four checks.
 
-- rejected unsafe, ambiguous, oversized, missing, or symbolic-link source entries;
-- encrypted every file payload with AES-256 AE-2;
-- extracted the temporary archive through the production extractor; and
-- compared every extracted byte with the ignored source custody.
+- Validate entry names, required files, size limits and source links.
+- Encrypt every file payload with AES-256 AE-2.
+- Reopen the temporary archive through the production extractor.
+- Compare every recovered path and file byte against the selected custody tree.
 
-Only the verified encrypted archive may be committed. `vendor/seethingswarm` remains ignored and must not be force-added.
+Check the reported ZIP filename and file count against the inventory you reviewed. An ordinary single-family change should show exactly that one ZIP in `git diff --name-only -- ghost_assets/`. Commit the verified encrypted archive. Both decrypted trees belong under ignored `vendor/`.
 
 ZIP entry names remain visible in the archive directory even though their contents are encrypted. The archive therefore uses repository-relative, normalized asset names and contains no receipts, credentials, private download URLs, or absolute source paths.
 
@@ -60,7 +68,7 @@ The key participates in the web build’s cache fingerprint, so unkeyed, keyed, 
 
 For a fresh protected deployment, verify the safe extraction and preparation status lines, then open its exact deployment URL and start a battle. Both combatants must load licensed animal images, the selected animal must attack, the other must react, and the next pair must appear. A successful deployment or a test accepting placeholder mode does not prove that licensed assets shipped. Public-source CI intentionally retains the placeholder-compatible path.
 
-Also verify the Hub hero and Dressing Room choices on the protected deployment. The hero requests only its selected layers; individual Heroes99 layers must not enter the service worker's eager precache. Saving an appearance must survive reload while Cancel leaves the stored appearance unchanged. The unkeyed source build retains an accessible hero-unavailable presentation without blocking the values game.
+Also verify the Hub hero and Dressing Room choices on the protected deployment. The web game acquires the combined Heroes99 and Battle Animals pack, then reads the selected layers locally. Expect zero character-art requests before first paint, one across the cold character journey and zero on a retained return. Saving an appearance must survive reload while Cancel leaves the stored appearance unchanged. The unkeyed source build retains an accessible hero-unavailable presentation without blocking the values game.
 
 ## EAS protected native builds
 
@@ -91,14 +99,12 @@ The build command above targets web only. Native exports, EAS builds, and physic
 
 ## Rotation and incident response
 
-Rotate the archive and key as one unit:
+Rotate both archives and their shared key together.
 
-1. Generate and store a new unique key.
-2. Recreate and verify the archive with the new key.
-3. Update the Vercel Preview and Production variables.
-4. Update the EAS Development, Preview, and Production variables.
-5. Commit the new encrypted archive without rewriting published history.
-6. Redeploy the protected web targets and start fresh protected native builds.
-7. Verify both protected and unkeyed modes before deleting the old key from private records.
+1. Keep the working archive pair and key available for rollback. Store the new key privately.
+2. In an isolated authoring checkout, run the creator once with `--bundle=seethingswarm` and once with `--bundle=heroes99`, using the same new key. Confirm each reported filename and inventory count.
+3. In a clean checkout with the candidate pair and no decrypted source trees, run `pnpm animal-assets:extract-and-prepare-presentation` with the new key. Verify both families recover and prepare. If either fails, keep the working pair and deployment settings in service.
+4. Commit both verified encrypted candidates together. Coordinate activation of that revision with the matching Vercel and EAS environment values so each protected build uses a matching pair and key.
+5. Verify protected and unkeyed modes for the approved release targets before retiring the old key from private records.
 
 Key rotation does not erase older encrypted archives from Git history. If a key may have been exposed, treat every historical archive encrypted with that key as potentially decryptable, preserve incident evidence privately, and reassess distribution with the rights holder before continuing deployment.
