@@ -74,8 +74,8 @@ importers:
         specifier: ^2
         version: 2.9.0
       doctorderek-cicd:
-        specifier: git+https://github.com/DoctorDerek/DoctorDerekCICD.git#383dcd84ad171d48b475287edfb5154b84744e1a
-        version: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a(@playwright/test@1.61.1)
+        specifier: git+https://github.com/DoctorDerek/DoctorDerekCICD.git#b71d6726c72a582ce41457e3f0f1e4a27103cbc7
+        version: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/b71d6726c72a582ce41457e3f0f1e4a27103cbc7(@playwright/test@1.61.1)
       eslint:
         specifier: ^9
         version: 9.39.4(jiti@2.7.0)(supports-color@8.1.1)
@@ -3107,6 +3107,9 @@ packages:
   '@types/graceful-fs@4.1.9':
     resolution: {integrity: sha512-olP3sd1qOEe5dXTSaFvQG+02VdRXcdytWLAZsAq1PecU8uqQAhkrnbli7DagjtXKW/Bl7YJbUsa8MPcuc8LHEQ==}
 
+  '@types/http-cache-semantics@4.2.0':
+    resolution: {integrity: sha512-L3LgimLHXtGkWikKnsPg0/VFx9OGZaC+eN1u4r+OB1XRqH3meBIAVC2zr1WdMH+RHmnRkqliQAOHNJ/E0j/e0Q==}
+
   '@types/istanbul-lib-coverage@2.0.6':
     resolution: {integrity: sha512-2QF/t/auWm0lsy8XtKVPG19v3sSOQlJe/YHZgfjb/KBBHOGSV+J2q/S671rcq9uTBrLAXmZpqJiaQbMT+zNU1w==}
 
@@ -4063,8 +4066,8 @@ packages:
   dnssd-advertise@1.1.6:
     resolution: {integrity: sha512-Ndrrf6BMPalkQPd/zubL+4YghH2J9NspapQ09uDXwYbvOPkP0oaqf5CkcwJ0b50kS2O3ul6yVu+jz+RY62Cejg==}
 
-  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a:
-    resolution: {gitHosted: true, integrity: sha512-+I1nF172FCrlBBt9FES0DJRJL7Li0FdQT9PNAiTkfAzaHImBL59VMaF4ajMWP1KBDSn29NODZdIRwcT4XLQEoA==, tarball: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a}
+  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/b71d6726c72a582ce41457e3f0f1e4a27103cbc7:
+    resolution: {gitHosted: true, integrity: sha512-S5fT3KRBbTJIBKHBKdAYQMYtiUqizf5/0H/ReaUuselVox+lYrVGwlpxy7Cti+fvjsKSU+6++ex2+QJvZSDS1g==, tarball: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/b71d6726c72a582ce41457e3f0f1e4a27103cbc7}
     version: 0.0.0
     engines: {node: 24.x}
     peerDependencies:
@@ -4855,6 +4858,9 @@ packages:
 
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
+
+  http-cache-semantics@4.3.0:
+    resolution: {integrity: sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==}
 
   http-errors@2.0.1:
     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
@@ -10141,6 +10147,8 @@ snapshots:
     dependencies:
       '@types/node': 24.13.3
 
+  '@types/http-cache-semantics@4.2.0': {}
+
   '@types/istanbul-lib-coverage@2.0.6': {}
 
   '@types/istanbul-lib-report@3.0.3':
@@ -11139,9 +11147,11 @@ snapshots:
 
   dnssd-advertise@1.1.6: {}
 
-  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a(@playwright/test@1.61.1):
+  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/b71d6726c72a582ce41457e3f0f1e4a27103cbc7(@playwright/test@1.61.1):
     dependencies:
       '@playwright/test': 1.61.1
+      '@types/http-cache-semantics': 4.2.0
+      http-cache-semantics: 4.3.0
       jiti: 2.7.0
 
   doctrine@2.1.0:
@@ -12135,6 +12145,8 @@ snapshots:
       whatwg-encoding: 2.0.0
 
   html-escaper@2.0.2: {}
+
+  http-cache-semantics@4.3.0: {}
 
   http-errors@2.0.1:
     dependencies:
