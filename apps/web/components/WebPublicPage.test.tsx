@@ -9,7 +9,7 @@ vi.mock("@/components/GameIsland", () => ({
 }))
 
 describe("web page", () => {
-  it("composes the static English article after the client-only game island", () => {
+  it("composes the static English article after the game island", () => {
     render(<Page />)
 
     const gameIsland = screen.getByRole("region", { name: "Game island" })
