@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test"
 import sharp from "sharp"
 import { test } from "./fixtures"
+import observeArrival, { expectContinuousArrival } from "./observeArrival"
 
 test.use({ serviceWorkers: "block" })
 
@@ -110,44 +111,9 @@ test("a returning Spanish player reaches Customize and Share without a frame of 
   })
   await expect(customize).toBeEnabled()
 
-  await page.addInitScript(() => {
-    let enteredGame = false
-    function sample() {
-      const game = document.querySelector<HTMLElement>("#game")
-      const active = game?.querySelector('[data-game-surface="active"]')
-      if (active) enteredGame = true
-      else if (enteredGame || game?.innerText.trim()) {
-        performance.mark("unexpected-control", {
-          detail: game?.innerText.trim() || "Game disappeared after arrival",
-        })
-        return
-      }
-      const controls = document.querySelectorAll<HTMLButtonElement>(
-        "#game button, [role=dialog] button",
-      )
-      for (const control of controls) {
-        if (!control.getClientRects().length) continue
-        const label = (
-          control.getAttribute("aria-label") ?? control.innerText
-        ).trim()
-        if (
-          [
-            "Start",
-            "Empezar",
-            "Customize my values card",
-            "Share my values card",
-            "Save GIF",
-          ].some((name) => name.toLowerCase() === label.toLowerCase())
-        ) {
-          performance.mark("unexpected-control", { detail: label })
-          return
-        }
-      }
-      requestAnimationFrame(sample)
-    }
-    requestAnimationFrame(sample)
-  })
+  await page.addInitScript(observeArrival, "returning" as const)
   await page.reload()
+  const restoredDocument = await page.evaluate(() => performance.timeOrigin)
   await customize.click()
   await page.getByRole("button", { name: "Volver", exact: true }).click()
   await page
@@ -182,13 +148,10 @@ test("a returning Spanish player reaches Customize and Share without a frame of 
   )
   await page.getByRole("button", { name: "Volver", exact: true }).click()
   await expect(customize).toBeVisible()
-  expect(
-    await page.evaluate(() =>
-      performance
-        .getEntriesByName("unexpected-control")
-        .map((entry) => (entry as PerformanceMark).detail),
-    ),
-  ).toEqual([])
+  await expectContinuousArrival(page)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(
+    restoredDocument,
+  )
 })
 
 test("Spanish exports genuine GIF and PNG cards", async ({

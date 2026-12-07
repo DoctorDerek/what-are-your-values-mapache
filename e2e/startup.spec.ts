@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { test } from "./fixtures"
+import observeArrival, { expectContinuousArrival } from "./observeArrival"
 
 test.use({ serviceWorkers: "block" })
 
@@ -218,6 +219,7 @@ test("startup preserves its viewport while client code waits and opens the saved
     ).toHaveCount(0)
     await expect(game.locator("noscript")).toBeHidden()
     const beforeStartup = await game.boundingBox()
+    await page.evaluate(observeArrival, "first" as const)
 
     scriptsAreDelayed = false
     scriptsReady.resolve()
@@ -226,6 +228,7 @@ test("startup preserves its viewport while client code waits and opens the saved
     ).toBeVisible()
     const afterStartup = await game.boundingBox()
     expect(afterStartup).toEqual(beforeStartup)
+    await expectContinuousArrival(page)
     await expect(intro).toBeVisible()
     await expect(
       game.getByRole("link", { name: "DoctorDerek.com" }),
