@@ -253,7 +253,7 @@ describe("GameClient Integration", () => {
 
     render(<GameClient />)
 
-    expect(screen.getByText("DoctorDerek.com")).toBeVisible()
+    expect(screen.getByRole("main", { busy: true })).toBeEmptyDOMElement()
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Start" }),
@@ -390,6 +390,7 @@ describe("GameClient Integration", () => {
 
     render(<GameClient routeLocale="en" />)
 
+    expect(screen.getByRole("main", { busy: true })).toBeEmptyDOMElement()
     const heading = await screen.findByRole("heading", { name: copy.title })
     expect(heading.closest("[lang]")).toHaveAttribute("lang", "es-MX")
     expect(

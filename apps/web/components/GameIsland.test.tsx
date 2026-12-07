@@ -27,7 +27,7 @@ describe("GameIsland", () => {
     const { container } = render(<GameIsland />)
 
     expect(container.querySelector("#game")).toHaveClass("min-h-[100dvh]")
-    expect(screen.getByText("DoctorDerek.com")).toBeVisible()
+    expect(screen.getByRole("main", { busy: true })).toBeEmptyDOMElement()
     expect(
       screen.queryByRole("heading", { name: introductionCopy.title }),
     ).toBeNull()

@@ -206,9 +206,11 @@ test("startup preserves its viewport while client code waits and opens the saved
     const intro = game.getByRole("heading", {
       name: "What Are Your Values, Mapache?",
     })
-    await expect(
-      game.getByText("DoctorDerek.com", { exact: true }),
-    ).toBeVisible()
+    const pending = game.getByRole("main")
+    await expect(pending).toBeVisible()
+    await expect(pending).toHaveAttribute("aria-busy", "true")
+    await expect(pending).toBeEmpty()
+    await expect(page.locator("article")).toBeHidden()
     await expect(intro).toHaveCount(0)
     await expect(game.getByRole("combobox")).toHaveCount(0)
     await expect(
@@ -225,6 +227,10 @@ test("startup preserves its viewport while client code waits and opens the saved
     const afterStartup = await game.boundingBox()
     expect(afterStartup).toEqual(beforeStartup)
     await expect(intro).toBeVisible()
+    await expect(
+      game.getByRole("link", { name: "DoctorDerek.com" }),
+    ).toBeVisible()
+    await expect(page.getByRole("article")).toBeVisible()
     const language = game.getByRole("combobox", { name: "Language" })
     await expect(language).toHaveValue("en")
     await expect(language.getByRole("option")).toHaveText([
@@ -250,6 +256,7 @@ test("startup preserves its viewport while client code waits and opens the saved
         exact: true,
       }),
     ).toBeVisible()
+    await expect(page.locator("article")).toBeHidden()
     await expect(
       game.getByRole("button", { name: "Start", exact: true }),
     ).toHaveCount(0)
