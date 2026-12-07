@@ -111,7 +111,17 @@ test("a returning Spanish player reaches Customize and Share without a frame of 
   await expect(customize).toBeEnabled()
 
   await page.addInitScript(() => {
+    let enteredGame = false
     function sample() {
+      const game = document.querySelector<HTMLElement>("#game")
+      const active = game?.querySelector('[data-game-surface="active"]')
+      if (active) enteredGame = true
+      else if (enteredGame || game?.innerText.trim()) {
+        performance.mark("unexpected-control", {
+          detail: game?.innerText.trim() || "Game disappeared after arrival",
+        })
+        return
+      }
       const controls = document.querySelectorAll<HTMLButtonElement>(
         "#game button, [role=dialog] button",
       )
