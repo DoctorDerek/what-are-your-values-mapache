@@ -90,6 +90,7 @@ import useSystemReducedMotion from "@/lib/useSystemReducedMotion"
 import useWebExclusiveWriterLease from "@/lib/useWebExclusiveWriterLease"
 import useWebSemanticBack from "@/lib/useWebSemanticBack"
 import { activateWebControllerMenu } from "@/lib/WebControllerFocus"
+import { rememberIntroductionLocale } from "@/lib/WebStorage"
 import packageMetadata from "@/package.json"
 
 const SOURCE_APP_VERSION = packageMetadata.version
@@ -716,9 +717,10 @@ function WritableGameClient({ gameActor }: { readonly gameActor: RootActor }) {
       <Splash
         locale={playerData?.settings.locale}
         shouldReduceMotion={shouldReduceMotion}
-        onLocaleChange={(locale) =>
+        onLocaleChange={(locale) => {
           send({ type: "INTRODUCTION.LOCALE_SELECTED", locale })
-        }
+          rememberIntroductionLocale(locale)
+        }}
         isPending={state.matches("InitializingProfile")}
         notice={state.context.portabilityNotice}
         onComplete={() => send({ type: "INTRODUCTION.COMPLETED" })}
