@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test"
 
 export default function observeArrival(visit: "first" | "returning") {
   const first = visit === "first"
+  const png = "png · estático"
   const expected = first ? "start" : "personalizar mi tarjeta de valores"
   const forbidden = new Set([
     "start",
@@ -15,6 +16,31 @@ export default function observeArrival(visit: "first" | "returning") {
     "menu",
   ])
   let arrived = false
+  const bounds = new Map<string, number[]>()
+
+  function shifted(name: string, element: HTMLElement | null | undefined) {
+    if (!element) {
+      bounds.delete(name)
+      return false
+    }
+    const before = bounds.get(name)
+    let x = 0
+    let y = 0
+    for (
+      let box: Element | null = element;
+      box instanceof HTMLElement;
+      box = box.offsetParent
+    ) {
+      x += box.offsetLeft
+      y += box.offsetTop
+    }
+    const after = [x, y, element.offsetWidth, element.offsetHeight]
+    bounds.set(name, after)
+    if (!before || before.every((value, index) => value === after[index]))
+      return false
+    performance.mark("arrival", { detail: { shifted: name, before, after } })
+    return true
+  }
 
   function visible(element: Element) {
     return element.checkVisibility({
@@ -66,6 +92,15 @@ export default function observeArrival(visit: "first" | "returning") {
         detail: { arrived, wrongLanguage, wrongScreen, labels },
       })
       return
+    }
+    const anchors = [
+      [expected, buttons[labels.indexOf(expected)]],
+      [png, buttons[labels.indexOf(png)]],
+      ["title", first ? game?.querySelector("h1") : null],
+      ["language", first ? game?.querySelector("select") : null],
+    ] as const
+    for (const [name, element] of anchors) {
+      if (shifted(name, element)) return
     }
     if (!arrived) {
       performance.mark("arrival", { detail: "ready" })
