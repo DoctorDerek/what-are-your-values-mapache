@@ -12,6 +12,7 @@ import { test } from "./fixtures"
 const playwrightTestBaseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL
 const registrationIsExpected =
   Boolean(playwrightTestBaseUrl) &&
+  !process.env.PLAYWRIGHT_PREVIEW_DEPLOYMENT_URL &&
   process.env.PLAYWRIGHT_VERCEL_TRUSTED_OIDC !== "true"
 
 async function waitForControlledApplication(page: Page) {

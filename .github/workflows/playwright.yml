@@ -25,9 +25,10 @@ jobs:
       contents: read
       pull-requests: write
       id-token: write
-    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/playwright.yml@383dcd84ad171d48b475287edfb5154b84744e1a
+    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/playwright.yml@b71d6726c72a582ce41457e3f0f1e4a27103cbc7
     with:
       trusted-oidc: true
+      shared-preview-smoke-grep: '(the web runtime follows its deployment offline policy|serves Spanish meanings, metadata, and language links before JavaScript)$'
 
   recover:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -35,4 +36,4 @@ jobs:
       actions: write
       deployments: read
       pull-requests: read
-    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/recover-playwright.yml@383dcd84ad171d48b475287edfb5154b84744e1a
+    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/recover-playwright.yml@b71d6726c72a582ce41457e3f0f1e4a27103cbc7
