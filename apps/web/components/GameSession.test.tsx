@@ -102,6 +102,7 @@ describe("Game session recovery", () => {
         }}
       </GameSession>,
     )
+    expect(screen.getByRole("main", { busy: true })).toBeEmptyDOMElement()
     await waitFor(() =>
       expect(container.querySelector("[data-game-surface]")).toHaveAttribute(
         "data-game-surface",

@@ -1163,9 +1163,11 @@ function GameClientShell({
       onReopen={() => setSessionRevision((revision) => revision + 1)}
     >
       {(gameActor) => (
-        <SeethingSwarmAssetPreparation>
-          <WritableGameClient gameActor={gameActor} />
-        </SeethingSwarmAssetPreparation>
+        <CharacterArtProvider>
+          <SeethingSwarmAssetPreparation>
+            <WritableGameClient gameActor={gameActor} />
+          </SeethingSwarmAssetPreparation>
+        </CharacterArtProvider>
       )}
     </GameSession>
   )
@@ -1181,9 +1183,7 @@ export default function GameClient({
       fallback={(retry) => <RuntimeRecovery onRetry={retry} />}
     >
       <WebControlsProvider>
-        <CharacterArtProvider>
-          <GameClientShell routeLocale={routeLocale} />
-        </CharacterArtProvider>
+        <GameClientShell routeLocale={routeLocale} />
       </WebControlsProvider>
     </RenderRecoveryBoundary>
   )

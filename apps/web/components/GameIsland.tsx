@@ -7,7 +7,6 @@ import dynamic from "next/dynamic"
 import GameFrame from "@/components/GameFrame"
 
 const GameClient = dynamic(() => import("@/components/GameClient"), {
-  ssr: false,
   loading: GameFrame,
 })
 
