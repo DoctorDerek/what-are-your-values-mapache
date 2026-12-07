@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import "@/app/globals.css"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import { SerwistProvider } from "@serwist/turbopack/react"
@@ -54,7 +55,10 @@ export default async function RootLayout({
     )
 
   const condensedFont = await readFile(
-    join(process.cwd(), "public/fonts/Anton-Latin.woff2"),
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../public/fonts/Anton-Latin.woff2",
+    ),
     "base64",
   )
   const serviceWorkerIsDisabled =

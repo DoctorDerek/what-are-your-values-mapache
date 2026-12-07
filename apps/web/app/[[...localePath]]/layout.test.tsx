@@ -7,6 +7,7 @@ import RootLayout, {
   generateStaticParams,
   viewport,
 } from "./layout"
+import Page from "./page"
 
 const { serwistProviderSpy, websiteAnalyticsSpy } = vi.hoisted(() => ({
   serwistProviderSpy: vi.fn(),
@@ -87,6 +88,10 @@ describe("Root layout", () => {
     expect(metadata).toEqual(createWebMetadata(process.env.VERCEL_ENV))
     expect(document.documentElement).toHaveAttribute("lang", "en-US")
     expect(screen.getByText("Values client")).toBeVisible()
+    expect(document.head.querySelector("style")?.textContent).toContain(
+      "data:font/woff2;base64,d09GMg",
+    )
+    expect(document.querySelector('link[as="font"]')).toBeNull()
     expect(serwistProviderSpy).toHaveBeenCalledWith({
       swUrl: "/sw.js",
       disable: true,
@@ -132,6 +137,24 @@ describe("Root layout", () => {
       cacheOnNavigation: false,
       reloadOnOnline: false,
     })
+  })
+
+  it("redirects the printed Spanish URL with an accessible fallback and no intermediate game", async () => {
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("VERCEL_ENV", "production")
+    const params = Promise.resolve({ localePath: ["es"] })
+    render(await RootLayout({ params, children: await Page({ params }) }))
+    const destination = "/que-valoras-en-la-vida"
+    expect(
+      document.head.querySelector('meta[http-equiv="refresh"]'),
+    ).toHaveAttribute("content", `0;url=${destination}`)
+    expect(
+      screen.getByRole("link", { name: "¿Cuáles son tus valores, Mapache?" }),
+    ).toHaveAttribute("href", destination)
+    expect(document.querySelector('link[as="font"]')).toBeNull()
+    expect(document.head.textContent).not.toContain("data:font/woff2")
+    expect(serwistProviderSpy).not.toHaveBeenCalled()
+    expect(websiteAnalyticsSpy).not.toHaveBeenCalled()
   })
 
   it("prebuilds the Spanish document with its own language and canonical metadata", async () => {
