@@ -195,7 +195,12 @@ test("startup preserves its viewport while client code waits and opens the saved
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const scriptsReady = Promise.withResolvers<void>()
+  const fontsReady = Promise.withResolvers<void>()
   let scriptsAreDelayed = true
+  await page.route(/\.woff2(?:\?|$)/, async (route) => {
+    await fontsReady.promise
+    await route.continue()
+  })
   await page.route(/\.js(?:\?|$)/, async (route) => {
     if (scriptsAreDelayed) await scriptsReady.promise
     await route.continue()
@@ -228,6 +233,10 @@ test("startup preserves its viewport while client code waits and opens the saved
     ).toBeVisible()
     const afterStartup = await game.boundingBox()
     expect(afterStartup).toEqual(beforeStartup)
+    fontsReady.resolve()
+    await page.evaluate(async () => {
+      await document.fonts.ready
+    })
     await expectContinuousArrival(page)
     await expect(intro).toBeVisible()
     await expect(
@@ -274,6 +283,7 @@ test("startup preserves its viewport while client code waits and opens the saved
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US")
   } finally {
     scriptsReady.resolve()
+    fontsReady.resolve()
     await page.unrouteAll({ behavior: "wait" })
   }
 })

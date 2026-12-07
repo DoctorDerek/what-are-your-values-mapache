@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import "@/app/globals.css"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import { SerwistProvider } from "@serwist/turbopack/react"
@@ -7,6 +9,7 @@ import {
   getStaticLocaleRouteParams,
   getWebRouteLocale,
 } from "@/lib/WebDistribution"
+import { getWebEntryRedirect } from "@/lib/WebEntryRedirects"
 import { createWebMetadata } from "@/lib/WebMetadata"
 
 export function generateStaticParams() {
@@ -36,21 +39,36 @@ export default async function RootLayout({
   children: React.ReactNode
   readonly params: Promise<{ localePath?: string[] }>
 }) {
-  const locale = getWebRouteLocale((await params).localePath)
+  const { localePath = [] } = await params
+  const locale = getWebRouteLocale(localePath)
+  const language = getLocaleCatalog(locale).metadata.languageTag
+  const redirect = getWebEntryRedirect(`/${localePath.join("/")}`)
+  if (redirect)
+    return (
+      <html lang={language}>
+        <head>
+          <meta httpEquiv="refresh" content={`0;url=${redirect.to}`} />
+        </head>
+        <body>{children}</body>
+      </html>
+    )
+
+  const condensedFont = await readFile(
+    join(process.cwd(), "public/fonts/Anton-Latin.woff2"),
+    "base64",
+  )
   const serviceWorkerIsDisabled =
     process.env.NODE_ENV !== "production" ||
     process.env.VERCEL_ENV === "preview"
 
   return (
-    <html lang={getLocaleCatalog(locale).metadata.languageTag}>
+    <html lang={language}>
       <head>
-        <link
-          rel="preload"
-          href="/fonts/Anton-Latin.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
+        <style>{`@font-face {
+          font-family: "WAYVM Condensed";
+          src: url("data:font/woff2;base64,${condensedFont}") format("woff2");
+          font-display: optional;
+        }`}</style>
       </head>
       <body className="min-h-screen antialiased">
         <SerwistProvider

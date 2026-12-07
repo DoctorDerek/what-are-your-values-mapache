@@ -15,10 +15,9 @@ export default async function Page({
   const redirect = getWebEntryRedirect(`/${localePath.join("/")}`)
   if (redirect)
     return (
-      <>
-        <meta httpEquiv="refresh" content={`0;url=${redirect.to}`} />
-        <a href={redirect.to}>{getLocaleCatalog(locale).introduction.title}</a>
-      </>
+      <a className="sr-only focus:not-sr-only" href={redirect.to}>
+        {getLocaleCatalog(locale).introduction.title}
+      </a>
     )
   return <WebPublicPage locale={locale} />
 }
