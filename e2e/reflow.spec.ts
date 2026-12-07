@@ -323,7 +323,8 @@ for (const width of [320, 390, 1280]) {
     for (const fallbackFont of [false, true]) {
       const fontOverride = fallbackFont
         ? await page.addStyleTag({
-            content: "body { font-family: monospace; }",
+            content:
+              'body { font-family: monospace; } #game { --font-home-title: "WAYVM Condensed", monospace; }',
           })
         : null
       const titleGeometry = await page
