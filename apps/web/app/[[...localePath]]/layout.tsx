@@ -71,7 +71,7 @@ export default async function RootLayout({
         <style>{`@font-face {
           font-family: "WAYVM Condensed";
           src: url("data:font/woff2;base64,${condensedFont}") format("woff2");
-          font-display: optional;
+          font-display: block;
         }`}</style>
       </head>
       <body className="min-h-screen antialiased">
