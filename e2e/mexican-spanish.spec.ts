@@ -99,6 +99,36 @@ test("Spanish survives gameplay, reload, and language changes without translatin
   ).toBeVisible()
 })
 
+test("a language chosen before Start survives reload without opening a game or flashing English", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("combobox", { name: "Language" }).selectOption("es-MX")
+  const spanish = page.getByRole("combobox", { name: "Idioma" })
+  await expect(spanish).toHaveValue("es-MX")
+  await page.addInitScript(observeArrival, "first-spanish" as const)
+  await page.reload()
+  await expect(spanish).toHaveValue("es-MX")
+  await expect(
+    page.getByRole("button", { name: "Empezar", exact: true }),
+  ).toBeEnabled()
+  await expectContinuousArrival(page)
+})
+
+test("an explicit English choice takes precedence over the Spanish document before Start", async ({
+  page,
+}) => {
+  await page.goto("/que-valoras-en-la-vida")
+  await page.getByRole("combobox", { name: "Idioma" }).selectOption("en")
+  await page.addInitScript(observeArrival, "first" as const)
+  await page.reload()
+  await expect(page.locator("html")).toHaveAttribute("lang", "es-MX")
+  await expect(
+    page.getByRole("button", { name: "Start", exact: true }),
+  ).toBeEnabled()
+  await expectContinuousArrival(page)
+})
+
 test("a returning Spanish player reaches Customize and Share without a frame of onboarding or English controls", async ({
   page,
 }) => {
