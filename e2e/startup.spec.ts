@@ -223,6 +223,10 @@ test("startup preserves its viewport while client code waits and opens the saved
       game.getByRole("button", { name: "Start", exact: true }),
     ).toHaveCount(0)
     await expect(game.locator("noscript")).toBeHidden()
+    await page.addStyleTag({
+      content:
+        '#game { --font-arrival-title: "WAYVM Condensed", sans-serif; --font-home-title: "WAYVM Condensed", sans-serif; }',
+    })
     const beforeStartup = await game.boundingBox()
     await page.evaluate(observeArrival, "first" as const)
 
@@ -249,7 +253,21 @@ test("startup preserves its viewport while client code waits and opens the saved
       "English (US)",
       "Español (México)",
     ])
-    await language.selectOption("en")
+    const titleHeight = await intro.evaluate(
+      (element) => element.getBoundingClientRect().height,
+    )
+    await language.selectOption("es-MX")
+    const spanishTitle = game.getByRole("heading", {
+      name: "¿Cuáles son tus valores, Mapache?",
+      exact: true,
+    })
+    await expect(spanishTitle).toBeVisible()
+    expect(
+      await spanishTitle.evaluate(
+        (element) => element.getBoundingClientRect().height,
+      ),
+    ).toBeCloseTo(titleHeight, 1)
+    await game.getByRole("combobox", { name: "Idioma" }).selectOption("en")
     await Promise.all([
       page.waitForEvent("framenavigated"),
       game.getByRole("button", { name: "Start", exact: true }).click(),
