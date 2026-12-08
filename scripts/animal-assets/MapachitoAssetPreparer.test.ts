@@ -62,9 +62,11 @@ describe("self-hosted first-arrival assets", () => {
     ]) {
       expect(await readFile(join(output, filename), "utf8")).toBe(expected)
     }
-    await expect(readFile(join(output, "ice-cream.png"))).rejects.toMatchObject({
-      code: "ENOENT",
-    })
+    await expect(readFile(join(output, "ice-cream.png"))).rejects.toMatchObject(
+      {
+        code: "ENOENT",
+      },
+    )
     await writeFile(
       join(root, "packages/data/assets/mapachito/ice-cream.riv"),
       "revised animation bytes",
