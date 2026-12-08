@@ -11,6 +11,12 @@
       ]
     }
   ],
+  "rewrites": [
+    {
+      "source": "/favicon.ico",
+      "destination": "/icon.svg"
+    }
+  ],
   "redirects": [
     {
       "source": "/es",
