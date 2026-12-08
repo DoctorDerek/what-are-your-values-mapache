@@ -79,9 +79,7 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
       new URL(res.url()).pathname.startsWith(CHARACTER_ART_ROOT),
     ),
     process.env.PLAYWRIGHT_PREVIEW_DEPLOYMENT_URL
-      ? page.waitForResponse(
-          /\/_next\/static\/media\/ice-cream\.[^/?]+\.png(?:\?|$)/,
-        )
+      ? page.waitForResponse(/\/ice-cream\.[\w-]+\.png(?:\?|$)/)
       : undefined,
     page.goto("/"),
   ])

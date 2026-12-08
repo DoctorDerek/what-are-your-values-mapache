@@ -14,7 +14,8 @@ declare global {
 declare const self: ServiceWorkerGlobalScope
 
 const animalCacheName = "wayvm-animal-strips-v1"
-const arrivalPosterPath = /^\/_next\/static\/media\/ice-cream\.[^/.]+\.png$/
+const arrivalPosterPath =
+  /^\/_next\/static\/(?:immutable\/)?media\/ice-cream\.[\w-]+\.png$/
 const animalStripPath = /^\/_next\/static\/media\/[^/]+_strip\d+\.[^/]+\.png$/
 const heroLayerPath =
   /^\/_next\/static\/media\/(?:skin_c\d+|face_c\d+|[mf]\d+_c\d+_(?:top|bot)|cloth\d+_c\d+_(?:top|bot)|weapon\d+(?:_c\d+)?_(?:top|bot))\.[^/]+\.png$/

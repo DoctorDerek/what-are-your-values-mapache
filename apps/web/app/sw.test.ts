@@ -29,6 +29,8 @@ vi.mock("serwist", () => ({
 
 const origin = "https://whatareyourvaluesmapache.com"
 const posterPath = "/_next/static/media/ice-cream.poster-hash.png"
+const deployedPosterPath =
+  "/_next/static/immutable/media/ice-cream.poster_hash-2.png"
 const animalPath = "/_next/static/media/bat_attack_strip7.contenthash.png"
 const existingPath = "/_next/static/media/bat_hurt_strip5.otherhash.png"
 const missingPath = "/_next/static/media/bat_idle_strip4.missinghash.png"
@@ -79,7 +81,9 @@ beforeEach(() => {
       `${origin}${existingPath}`,
       "/icons/icon-192.png",
       { url: posterPath, revision: null },
+      { url: deployedPosterPath, revision: null },
       "/_next/static/media/ice-cream.png",
+      "/_next/static/immutable/media/ice-cream.png",
       "https://other.example" + posterPath,
       "/generated/mapachito/ice-cream.riv",
       "/generated/mapachito/rive.wasm",
@@ -136,6 +140,7 @@ describe("offline artwork cache lifecycle", () => {
       "/",
       "/icons/icon-192.png",
       "/_next/static/media/ice-cream.png",
+      "/_next/static/immutable/media/ice-cream.png",
       "https://other.example" + posterPath,
       `https://other.example${animalPath}`,
     ])
