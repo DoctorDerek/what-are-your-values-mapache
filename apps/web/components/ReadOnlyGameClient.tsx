@@ -1,9 +1,6 @@
 "use client"
 
-import {
-  resolveLocale,
-  type SupportedLocale,
-} from "@game/data/src/LocaleRegistry"
+import type { SupportedLocale } from "@game/data/src/LocaleRegistry"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { inspectBattleProfileStore } from "@game/machines/src/BattleProfileHydration"
@@ -14,6 +11,7 @@ import { useCallback, useEffect, useState } from "react"
 import GameFrame from "@/components/GameFrame"
 import WebWriterConflict from "@/components/WebWriterConflict"
 import { downloadPlayerDataFile } from "@/lib/PlayerDataFiles"
+import { resolveWebLocale } from "@/lib/WebStorage"
 import packageMetadata from "@/package.json"
 
 const SOURCE_APP_VERSION = packageMetadata.version
@@ -30,10 +28,7 @@ export default function ReadOnlyGameClient({
   const [locale, setLocale] = useState<SupportedLocale | null>(null)
   useEffect(() => {
     let isCurrent = true
-    const fallback = resolveLocale({
-      routeLocale,
-      preferredLanguages: navigator.languages,
-    })
+    const fallback = resolveWebLocale(routeLocale)
     void inspectBattleProfileStore({
       store: durableStore,
       appVersion: SOURCE_APP_VERSION,

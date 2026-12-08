@@ -39,4 +39,20 @@ describe("GameIsland", () => {
   it("loads the canonical game client through the isolated boundary", async () => {
     await expect(dynamicGameClientLoader()).resolves.toHaveProperty("default")
   })
+
+  it("keeps the game usable when the bundled heading face cannot decode", async () => {
+    const original = Object.getOwnPropertyDescriptor(document, "fonts")
+    const load = vi.fn().mockRejectedValue(new Error("Cannot decode font"))
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { load },
+    })
+    try {
+      await expect(dynamicGameClientLoader()).resolves.toHaveProperty("default")
+      expect(load).toHaveBeenCalledWith('1em "WAYVM Condensed"')
+    } finally {
+      if (original) Object.defineProperty(document, "fonts", original)
+      else Reflect.deleteProperty(document, "fonts")
+    }
+  })
 })

@@ -16,14 +16,6 @@
   flex-basis: 8em;
 }
 
-@font-face {
-  font-family: "WAYVM Condensed";
-  src: url("/fonts/Anton-Latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: optional;
-}
-
 @utility animate-arrival-raccoon {
   animation: arrival-raccoon var(--arrival-runner-duration) linear
     var(--arrival-runner-delay) both;

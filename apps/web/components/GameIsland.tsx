@@ -6,9 +6,17 @@ import LocaleProvider from "@game/utils/src/LocaleContext"
 import dynamic from "next/dynamic"
 import GameFrame from "@/components/GameFrame"
 
-const GameClient = dynamic(() => import("@/components/GameClient"), {
-  loading: GameFrame,
-})
+const GameClient = dynamic(
+  async () => {
+    const [client] = await Promise.all([
+      import("@/components/GameClient"),
+      typeof document !== "undefined" &&
+        document.fonts?.load('1em "WAYVM Condensed"').catch(() => undefined),
+    ])
+    return client
+  },
+  { loading: GameFrame },
+)
 
 export default function GameIsland({
   routeLocale,

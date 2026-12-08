@@ -1014,6 +1014,25 @@ describe("GameClient Integration", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled()
   })
 
+  it("remembers a language across introductions without saving a profile before Start", async () => {
+    const firstVisit = render(<GameClient routeLocale="en" />)
+    fireEvent.change(
+      await screen.findByRole("combobox", { name: "Language" }),
+      {
+        target: { value: "es-MX" },
+      },
+    )
+    expect(await screen.findByRole("button", { name: "Empezar" })).toBeEnabled()
+    firstVisit.unmount()
+
+    render(<GameClient routeLocale="en" />)
+    expect(await screen.findByRole("combobox", { name: "Idioma" })).toHaveValue(
+      "es-MX",
+    )
+    expect(screen.getByRole("button", { name: "Empezar" })).toBeEnabled()
+    expect(durableStoreFailure.writeCount).toBe(0)
+  })
+
   it("persists a first-run profile only after introduction completion", async () => {
     vi.spyOn(crypto, "randomUUID").mockReturnValue(
       "00000000-0000-4000-8000-000000000042",
