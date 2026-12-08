@@ -15,12 +15,10 @@ export async function prepareMapachitoAssets(repositoryRoot: string) {
   )
   const runtimeRoot = dirname(riveRequire.resolve("@rive-app/canvas-lite"))
   await mkdir(outputRoot, { recursive: true })
-  for (const filename of ["ice-cream.riv", "ice-cream.png"]) {
-    await copyFile(
-      resolve(repositoryRoot, "packages/data/assets/mapachito", filename),
-      resolve(outputRoot, filename),
-    )
-  }
+  await copyFile(
+    resolve(repositoryRoot, "packages/data/assets/mapachito/ice-cream.riv"),
+    resolve(outputRoot, "ice-cream.riv"),
+  )
   for (const filename of ["rive.wasm", "rive_fallback.wasm"]) {
     await copyFile(
       resolve(runtimeRoot, filename),
