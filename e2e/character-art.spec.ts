@@ -2,7 +2,10 @@ import { expect, type Page } from "@playwright/test"
 import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
 import { test } from "./fixtures"
 
-test.use({ serviceWorkers: "block", reducedMotion: "reduce" })
+test.use({
+  serviceWorkers: "block",
+  contextOptions: { reducedMotion: "reduce" },
+})
 
 async function battleAndExport(page: Page) {
   await page.getByRole("button", { name: "Battle", exact: true }).click()
@@ -71,11 +74,30 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
     )
       acquisitions.push(path)
   })
-  const response = page.waitForResponse((res) =>
-    new URL(res.url()).pathname.startsWith(CHARACTER_ART_ROOT),
-  )
-  await page.goto("/")
-  await (await response).finished()
+  const [packResponse, posterResponse] = await Promise.all([
+    page.waitForResponse((res) =>
+      new URL(res.url()).pathname.startsWith(CHARACTER_ART_ROOT),
+    ),
+    process.env.PLAYWRIGHT_PREVIEW_DEPLOYMENT_URL
+      ? page.waitForResponse(
+          /\/_next\/static\/media\/ice-cream\.[^/?]+\.png(?:\?|$)/,
+        )
+      : undefined,
+    page.goto("/"),
+  ])
+  await packResponse.finished()
+  if (posterResponse) {
+    for (const asset of [packResponse, posterResponse]) {
+      const policy = await asset.headerValue("cache-control")
+      expect(asset.status(), asset.url()).toBe(200)
+      expect(policy, asset.url()).toMatch(/\bpublic\b/i)
+      expect(policy, asset.url()).toMatch(/(?:^|,)\s*max-age=[1-9]\d*\b/i)
+      expect(policy, asset.url()).toMatch(/\bimmutable\b/i)
+      expect(policy, asset.url()).not.toMatch(
+        /\b(?:private|no-store|no-cache)\b/i,
+      )
+    }
+  }
   await page.waitForFunction(
     (root) =>
       performance
