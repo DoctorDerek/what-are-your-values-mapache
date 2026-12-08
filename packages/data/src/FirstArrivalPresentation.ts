@@ -10,7 +10,6 @@ export const FIRST_ARRIVAL_PRESENTATION = Object.freeze({
   websiteErrorTitle: "Could not open website",
   websiteErrorMessage: "Please try again.",
   animationUrl: "/generated/mapachito/ice-cream.riv",
-  posterUrl: "/generated/mapachito/ice-cream.png",
   runtimeUrl: "/generated/mapachito/rive.wasm",
   runtimeFallbackUrl: "/generated/mapachito/rive_fallback.wasm",
   stateMachineName: "Intro Animation",

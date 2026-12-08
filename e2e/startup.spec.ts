@@ -351,7 +351,9 @@ test("first arrival uses the wide composition and completes a full raccoon cross
     lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
   }))
   expect(titleGeometry.height).toBeCloseTo(titleGeometry.lineHeight, 1)
-  const poster = page.locator('img[src*="ice-cream.png"]')
+  const poster = page.locator('img[src*="ice-cream."]')
+  await expect(poster).toBeVisible()
+  await poster.evaluate((image: HTMLImageElement) => image.decode())
   expect((await poster.boundingBox())!.width).toBeLessThanOrEqual(400)
   const creditLines = await page
     .getByRole("link", { name: "DoctorDerek.com" })
