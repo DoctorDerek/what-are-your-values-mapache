@@ -339,9 +339,29 @@ test("first arrival uses the wide composition and completes a full raccoon cross
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.addInitScript(() => {
+    let furthestX: number | undefined
+    function sampleCrossing() {
+      const sprite = document.querySelector(
+        '[data-testid="arrival-raccoon"] [data-animal-id]',
+      )
+      if (sprite) {
+        const x = sprite.getBoundingClientRect().x
+        if (furthestX === undefined)
+          performance.mark("raccoon-entry", { detail: x })
+        furthestX = Math.max(furthestX ?? x, x)
+      } else if (furthestX !== undefined) {
+        performance.mark("raccoon-exit", { detail: furthestX })
+        return
+      }
+      requestAnimationFrame(sampleCrossing)
+    }
+    requestAnimationFrame(sampleCrossing)
+  })
   await page.goto("/")
   const start = page.getByRole("button", { name: "Start", exact: true })
   await expect(start).toBeVisible()
+  const startBefore = await start.boundingBox()
   const title = page.getByRole("heading", {
     name: "What Are Your Values, Mapache?",
     exact: true,
@@ -368,18 +388,21 @@ test("first arrival uses the wide composition and completes a full raccoon cross
     1,
   )
 
-  const startBefore = await start.boundingBox()
-  const crossing = page.getByTestId("arrival-raccoon")
-  await expect(crossing).toBeAttached({ timeout: 15_000 })
-  const sprite = crossing.locator("[data-animal-id]")
-  expect((await sprite.boundingBox())!.x).toBeLessThan(0)
+  const crossingX = (mark: string) =>
+    page.evaluate((name) => {
+      const [entry] = performance.getEntriesByName(name)
+      return entry instanceof PerformanceMark ? Number(entry.detail) : 0
+    }, mark)
   await expect
-    .poll(async () => (await sprite.boundingBox())?.x ?? -1, {
+    .poll(() => crossingX("raccoon-entry"), { timeout: 15_000 })
+    .toBeLessThan(0)
+  await expect
+    .poll(() => crossingX("raccoon-exit"), {
       timeout: 6000,
       intervals: [100],
     })
     .toBeGreaterThan(1920 * 0.9)
-  await expect(crossing).toHaveCount(0)
+  await expect(page.getByTestId("arrival-raccoon")).toHaveCount(0)
   expect(await start.boundingBox()).toEqual(startBefore)
   await start.click()
   await expect(
