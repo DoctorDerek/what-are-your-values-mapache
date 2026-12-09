@@ -47,7 +47,7 @@
     "@vitejs/plugin-react": "^6",
     "@vitest/coverage-v8": "^4",
     "@zip.js/zip.js": "^2",
-    "doctorderek-cicd": "git+https://github.com/DoctorDerek/DoctorDerekCICD.git#076bfbc5f416ae6f8b041f501ddb8c6407e0d961",
+    "doctorderek-cicd": "git+https://github.com/DoctorDerek/DoctorDerekCICD.git#31f20e9e3515ef44fc191fbf528514d1c367d736",
     "eslint": "^9",
     "eslint-config-flat-gitignore": "^2",
     "eslint-config-next": "^16",
