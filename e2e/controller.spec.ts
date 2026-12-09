@@ -2,7 +2,10 @@ import { expect, type Locator, type Page } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { test } from "./fixtures"
 
-test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" })
+test.use({
+  viewport: { width: 1280, height: 800 },
+  contextOptions: { reducedMotion: "reduce" },
+})
 
 async function controllerButton(page: Page, button: number, pressed: boolean) {
   await page.evaluate(
@@ -43,6 +46,7 @@ async function activateWithController(page: Page, target: Locator) {
 }
 
 async function startWithController(page: Page) {
+  await openControllerGame(page)
   await activateWithController(
     page,
     page.getByRole("button", { name: "Start", exact: true }),
@@ -58,7 +62,7 @@ async function enterKeyboardText(page: Page, target: Locator, text: string) {
   await page.keyboard.insertText(text)
 }
 
-test.beforeEach(async ({ page }) => {
+async function openControllerGame(page: Page, path = "/") {
   await page.addInitScript(() => {
     const buttons: GamepadButton[] = Array.from({ length: 17 }, () => ({
       pressed: false,
@@ -100,9 +104,9 @@ test.beforeEach(async ({ page }) => {
       }
     })
   })
-  await page.goto("/", { waitUntil: "commit" })
+  await page.goto(path, { waitUntil: "commit" })
   await page.bringToFront()
-})
+}
 
 for (const locale of ["en", "es-MX"] as const) {
   test(`Menu command reaches Home, Settings, Import & Export and Results in ${locale}`, async ({
@@ -116,7 +120,7 @@ for (const locale of ["en", "es-MX"] as const) {
       name: copy.menu.title,
       exact: true,
     })
-    await page.goto(catalog.metadata.webPath, { waitUntil: "commit" })
+    await openControllerGame(page, catalog.metadata.webPath)
     await action(catalog.introduction.startAction).click()
     await expect(action(catalog.hub.battle)).toBeEnabled()
     await tapControllerButton(page, 9)
@@ -166,6 +170,7 @@ for (const locale of ["en", "es-MX"] as const) {
 test("controller starts play, makes one held choice, guards overlays, and returns through rewards", async ({
   page,
 }) => {
+  await openControllerGame(page)
   await expect(
     page.getByRole("button", { name: "Start", exact: true }),
   ).toBeVisible()
