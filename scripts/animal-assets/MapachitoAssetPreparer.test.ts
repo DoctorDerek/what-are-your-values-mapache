@@ -51,25 +51,29 @@ async function createAssetWorkspace() {
 }
 
 describe("self-hosted first-arrival assets", () => {
-  it("copies authored art and both installed runtimes, replacing outdated output on the next preparation", async () => {
+  it("refreshes the animation and both runtimes without duplicating the bundled poster", async () => {
     const root = await createAssetWorkspace()
     await prepareMapachitoAssets(root)
     const output = join(root, "apps/web/public/generated/mapachito")
     for (const [filename, expected] of [
       ["ice-cream.riv", "authored animation bytes"],
-      ["ice-cream.png", "authored poster bytes"],
       ["rive.wasm", "primary runtime bytes"],
       ["rive_fallback.wasm", "fallback runtime bytes"],
     ]) {
       expect(await readFile(join(output, filename), "utf8")).toBe(expected)
     }
+    await expect(readFile(join(output, "ice-cream.png"))).rejects.toMatchObject(
+      {
+        code: "ENOENT",
+      },
+    )
     await writeFile(
-      join(root, "packages/data/assets/mapachito/ice-cream.png"),
-      "revised poster bytes",
+      join(root, "packages/data/assets/mapachito/ice-cream.riv"),
+      "revised animation bytes",
     )
     await prepareMapachitoAssets(root)
-    expect(await readFile(join(output, "ice-cream.png"), "utf8")).toBe(
-      "revised poster bytes",
+    expect(await readFile(join(output, "ice-cream.riv"), "utf8")).toBe(
+      "revised animation bytes",
     )
   })
 

@@ -28,6 +28,9 @@ vi.mock("serwist", () => ({
 }))
 
 const origin = "https://whatareyourvaluesmapache.com"
+const posterPath = "/_next/static/media/ice-cream.poster-hash.png"
+const deployedPosterPath =
+  "/_next/static/immutable/media/ice-cream.poster_hash-2.png"
 const animalPath = "/_next/static/media/bat_attack_strip7.contenthash.png"
 const existingPath = "/_next/static/media/bat_hurt_strip5.otherhash.png"
 const missingPath = "/_next/static/media/bat_idle_strip4.missinghash.png"
@@ -77,6 +80,11 @@ beforeEach(() => {
       },
       `${origin}${existingPath}`,
       "/icons/icon-192.png",
+      { url: posterPath, revision: null },
+      { url: deployedPosterPath, revision: null },
+      "/_next/static/media/ice-cream.png",
+      "/_next/static/immutable/media/ice-cream.png",
+      "https://other.example" + posterPath,
       "/generated/mapachito/ice-cream.riv",
       "/generated/mapachito/rive.wasm",
       "/generated/mapachito/rive_fallback.wasm",
@@ -125,12 +133,15 @@ async function installWorker() {
   return Promise.all(pending)
 }
 
-describe("animal offline cache lifecycle", () => {
-  it("loads animal strips and selected hero layers on demand instead of precaching the catalog", async () => {
+describe("offline artwork cache lifecycle", () => {
+  it("loads the hashed poster, animal strips and selected hero layers on demand", async () => {
     await installWorker()
     expect(createSerwist.mock.calls[0]?.[0].precacheEntries).toEqual([
       "/",
       "/icons/icon-192.png",
+      "/_next/static/media/ice-cream.png",
+      "/_next/static/immutable/media/ice-cream.png",
+      "https://other.example" + posterPath,
       `https://other.example${animalPath}`,
     ])
     expect(createCacheFirst).toHaveBeenCalledWith({
@@ -162,6 +173,9 @@ describe("animal offline cache lifecycle", () => {
       origin + animalPath + "?variant=two",
     )
     expect(await key(existingPath + "?dpl=after")).toBe(origin + existingPath)
+    expect(await key(posterPath + "?dpl=after&variant=two")).toBe(
+      origin + posterPath + "?variant=two",
+    )
     expect(((await key(animalPath)) as Request).url).toBe(origin + animalPath)
   })
 
