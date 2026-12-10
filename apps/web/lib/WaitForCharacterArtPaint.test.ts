@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest"
 import waitForCharacterArtPaint from "@/lib/WaitForCharacterArtPaint"
 
-function paintTimeline(alreadyPainted = false) {
+function paintTimeline(alreadyPainted = false, entryTypes = ["paint"]) {
   const screen = document.body.appendChild(document.createElement("main"))
   const tab = document
   const visibility = vi
@@ -37,18 +37,21 @@ function paintTimeline(alreadyPainted = false) {
   vi.stubGlobal(
     "PerformanceObserver",
     class {
-      static supportedEntryTypes = ["paint"]
+      static supportedEntryTypes = entryTypes
       observe = observe
       disconnect = disconnect
       constructor(
         callback: (entries: {
           getEntriesByName: (name: string, type: string) => unknown[]
+          getEntriesByType: (type: string) => unknown[]
         }) => void,
       ) {
         report = (name) =>
           callback({
             getEntriesByName: (query, type) =>
               query === name && type === "paint" ? [{}] : [],
+            getEntriesByType: (type) =>
+              type === "largest-contentful-paint" && name === type ? [{}] : [],
           })
       }
     },
@@ -81,6 +84,7 @@ function paintTimeline(alreadyPainted = false) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   Reflect.deleteProperty(document, "fonts")
   document.body.replaceChildren()
   vi.restoreAllMocks()
@@ -126,12 +130,13 @@ it("releases the observer and the scheduled callback when the tab goes into the 
   expect(timeline.frames.size).toBe(0)
 })
 
-it.each(["silent", "unavailable"])(
+it.each(["silent", "unavailable", "unlisted"])(
   "waits for a rendered game screen and progresses automatically when paint timing is %s",
   async (support) => {
     const timeline = paintTimeline()
     if (support === "unavailable")
       vi.stubGlobal("PerformanceObserver", undefined)
+    if (support === "unlisted") vi.stubGlobal("PerformanceObserver", class {})
     const ready = vi.fn()
     const waiting = waitForCharacterArtPaint().then(ready)
     timeline.screen.textContent = " "
@@ -148,7 +153,10 @@ it.each(["silent", "unavailable"])(
     expect(ready).not.toHaveBeenCalled()
     timeline.fonts.status = "loaded"
     timeline.fonts.dispatchEvent(new Event("loadingdone"))
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     timeline.advance()
+    await vi.runOnlyPendingTimersAsync()
+    if (support === "silent") timeline.advance()
     timeline.advance()
     await Promise.resolve()
     expect(ready).not.toHaveBeenCalled()
@@ -163,7 +171,7 @@ it.each(["silent", "unavailable"])(
 )
 
 it("waits through a transient screen and coalesces wakes until the replacement stays visible", async () => {
-  const timeline = paintTimeline()
+  const timeline = paintTimeline(false, [])
   const ready = vi.fn()
   const waiting = waitForCharacterArtPaint().then(ready)
   timeline.screen.textContent = "Transient title"
@@ -192,7 +200,7 @@ it("waits through a transient screen and coalesces wakes until the replacement s
 })
 
 it("rejects hidden and clipped text until a silent browser can present it", async () => {
-  const timeline = paintTimeline()
+  const timeline = paintTimeline(false, [])
   const title = timeline.screen.appendChild(document.createElement("h1"))
   title.textContent = "Ready to play"
   vi.mocked(document.elementFromPoint).mockReturnValue(title)
@@ -234,4 +242,56 @@ it("rejects hidden and clipped text until a silent browser can present it", asyn
   timeline.advance()
   await waiting
   expect(ready).toHaveBeenCalledOnce()
+})
+
+it.each(["first-contentful-paint", "largest-contentful-paint"])(
+  "waits for the browser's %s even when layout keeps producing visible frames",
+  async (paint) => {
+    const timeline = paintTimeline(false, ["paint", "largest-contentful-paint"])
+    timeline.screen.textContent = "Play Values"
+    const ready = vi.fn()
+    const waiting = waitForCharacterArtPaint().then(ready)
+    expect(timeline.observe).toHaveBeenCalledWith({
+      type: "largest-contentful-paint",
+      buffered: true,
+    })
+    timeline.report("first-paint")
+    for (let frame = 0; frame < 40; frame++) timeline.advance()
+    await Promise.resolve()
+    expect(ready).not.toHaveBeenCalled()
+    timeline.report(paint)
+    await waiting
+    expect(timeline.disconnect).toHaveBeenCalledOnce()
+    expect(timeline.frames.size).toBe(0)
+  },
+)
+
+it("recovers automatically when both advertised paint feeds stay silent on a visible screen", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+  const timeline = paintTimeline(false, ["paint", "largest-contentful-paint"])
+  const ready = vi.fn()
+  const waiting = waitForCharacterArtPaint().then(ready)
+  timeline.screen.textContent = "First screen"
+  timeline.advance()
+  timeline.advance()
+
+  timeline.screen.textContent = ""
+  window.dispatchEvent(new Event("resize"))
+  timeline.advance()
+  await vi.runOnlyPendingTimersAsync()
+  timeline.advance()
+  expect(ready).not.toHaveBeenCalled()
+
+  timeline.screen.textContent = "Visible game screen"
+  window.dispatchEvent(new Event("resize"))
+  timeline.advance()
+  timeline.advance()
+  expect(ready).not.toHaveBeenCalled()
+  await vi.runOnlyPendingTimersAsync()
+  timeline.advance()
+  timeline.advance()
+  timeline.advance()
+  await waiting
+  expect(ready).toHaveBeenCalledOnce()
+  expect(timeline.frames.size).toBe(0)
 })
