@@ -1,5 +1,43 @@
 const FIRST_CONTENTFUL_PAINT = "first-contentful-paint"
 
+function hasVisibleGameText() {
+  if (document.fonts?.status === "loading") return false
+  const range = document.createRange()
+  const { clientWidth, clientHeight } = document.documentElement
+  for (const screen of document.querySelectorAll("main")) {
+    const textNodes = document.createTreeWalker(screen, NodeFilter.SHOW_TEXT)
+    for (let node = textNodes.nextNode(); node; node = textNodes.nextNode()) {
+      const element = node.parentElement
+      if (!node.textContent?.trim() || !element) continue
+      if (
+        element.checkVisibility
+          ? !element.checkVisibility({
+              opacityProperty: true,
+              visibilityProperty: true,
+            })
+          : getComputedStyle(element).visibility !== "visible"
+      )
+        continue
+      range.selectNodeContents(node)
+      for (const rect of range.getClientRects()) {
+        const left = Math.max(rect.left, 0)
+        const right = Math.min(rect.right, clientWidth)
+        const top = Math.max(rect.top, 0)
+        const bottom = Math.min(rect.bottom, clientHeight)
+        if (
+          left < right &&
+          top < bottom &&
+          element.contains(
+            document.elementFromPoint((left + right) / 2, (top + bottom) / 2),
+          )
+        )
+          return true
+      }
+    }
+  }
+  return false
+}
+
 export default function waitForCharacterArtPaint(): Promise<void> {
   if (
     document.visibilityState !== "visible" ||
@@ -9,12 +47,15 @@ export default function waitForCharacterArtPaint(): Promise<void> {
 
   return new Promise<void>((resolve) => {
     let observer: PerformanceObserver | undefined
+    let screenChanges: MutationObserver | undefined
+    const lifetime = new AbortController()
     let frame: number | undefined
 
     function finish(): void {
       observer?.disconnect()
       if (frame !== undefined) cancelAnimationFrame(frame)
-      document.removeEventListener("visibilitychange", visibilityChanged)
+      screenChanges?.disconnect()
+      lifetime.abort()
       resolve()
     }
 
@@ -22,7 +63,58 @@ export default function waitForCharacterArtPaint(): Promise<void> {
       if (document.visibilityState !== "visible") finish()
     }
 
-    document.addEventListener("visibilitychange", visibilityChanged)
+    function scheduleScreenCheck(): void {
+      if (frame === undefined) frame = requestAnimationFrame(checkScreen)
+    }
+
+    function watchScreenChanges(): void {
+      if (screenChanges) return
+      screenChanges = new MutationObserver(scheduleScreenCheck)
+      screenChanges.observe(document.body, {
+        attributes: true,
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
+      const options = { capture: true, signal: lifetime.signal }
+      for (const event of [
+        "scroll",
+        "transitionend",
+        "animationend",
+        "animationiteration",
+      ])
+        document.addEventListener(event, scheduleScreenCheck, options)
+      window.addEventListener("resize", scheduleScreenCheck, options)
+      document.fonts?.addEventListener(
+        "loadingdone",
+        scheduleScreenCheck,
+        options,
+      )
+      document.fonts?.addEventListener(
+        "loadingerror",
+        scheduleScreenCheck,
+        options,
+      )
+    }
+
+    function checkScreen(): void {
+      frame = undefined
+      if (!hasVisibleGameText()) {
+        watchScreenChanges()
+        return
+      }
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          frame = undefined
+          if (hasVisibleGameText()) finish()
+          else watchScreenChanges()
+        })
+      })
+    }
+
+    document.addEventListener("visibilitychange", visibilityChanged, {
+      signal: lifetime.signal,
+    })
     if (
       typeof PerformanceObserver !== "undefined" &&
       PerformanceObserver.supportedEntryTypes?.includes("paint")
@@ -34,7 +126,7 @@ export default function waitForCharacterArtPaint(): Promise<void> {
       observer.observe({ type: "paint", buffered: true })
     }
     frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(finish)
+      frame = requestAnimationFrame(checkScreen)
     })
   })
 }

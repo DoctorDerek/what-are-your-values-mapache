@@ -2,17 +2,34 @@ import { afterEach, expect, it, vi } from "vitest"
 import waitForCharacterArtPaint from "@/lib/WaitForCharacterArtPaint"
 
 function paintTimeline(alreadyPainted = false) {
-  const tab = Object.assign(new EventTarget(), { visibilityState: "visible" })
-  vi.stubGlobal("document", tab)
+  const screen = document.body.appendChild(document.createElement("main"))
+  const tab = document
+  const visibility = vi
+    .spyOn(tab, "visibilityState", "get")
+    .mockReturnValue("visible")
+  vi.spyOn(tab.documentElement, "clientWidth", "get").mockReturnValue(800)
+  vi.spyOn(tab.documentElement, "clientHeight", "get").mockReturnValue(600)
+  let bounds = new DOMRect(10, 10, 120, 24)
+  vi.spyOn(Range.prototype, "getClientRects").mockImplementation(() =>
+    Object.assign([bounds], {
+      item: (index: number) => (index === 0 ? bounds : null),
+    }),
+  )
+  const fonts = Object.assign(new EventTarget(), { status: "loaded" })
+  Object.defineProperty(tab, "fonts", { configurable: true, value: fonts })
+  vi.spyOn(tab, "elementFromPoint").mockReturnValue(screen)
+  const entries = vi.fn(() => (alreadyPainted ? [{}] : []))
   vi.stubGlobal("performance", {
     now: performance.now.bind(performance),
-    getEntriesByName: () => (alreadyPainted ? [{}] : []),
+    getEntriesByName: entries,
   })
-  const frames: FrameRequestCallback[] = []
-  const cancel = vi.fn()
-  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
-    frames.push(callback),
-  )
+  const frames = new Map<number, FrameRequestCallback>()
+  let nextId = 0
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    frames.set(++nextId, callback)
+    return nextId
+  })
+  const cancel = vi.fn((id: number) => frames.delete(id))
   vi.stubGlobal("cancelAnimationFrame", cancel)
   const observe = vi.fn()
   const disconnect = vi.fn()
@@ -37,21 +54,40 @@ function paintTimeline(alreadyPainted = false) {
     },
   )
   return {
+    screen,
+    entries,
     frames,
-    cancel,
     observe,
     disconnect,
+    fonts,
+    putOffscreen: () => {
+      bounds = new DOMRect(-400, 10, 120, 24)
+    },
+    putOnscreen: () => {
+      bounds = new DOMRect(10, 10, 120, 24)
+    },
+    advance() {
+      const scheduled = [...frames.entries()]
+      for (const [id, callback] of scheduled) {
+        if (frames.delete(id)) callback(0)
+      }
+    },
     report: (name: string) => report(name),
-    hide: () => {
-      tab.visibilityState = "hidden"
+    hide() {
+      visibility.mockReturnValue("hidden")
       tab.dispatchEvent(new Event("visibilitychange"))
     },
   }
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  Reflect.deleteProperty(document, "fonts")
+  document.body.replaceChildren()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
-it("waits for a buffered contentful paint and ignores an earlier empty paint", async () => {
+it("waits through empty rendering opportunities for a reported contentful paint", async () => {
   const timeline = paintTimeline()
   const ready = vi.fn()
   const waiting = waitForCharacterArtPaint().then(ready)
@@ -60,52 +96,68 @@ it("waits for a buffered contentful paint and ignores an earlier empty paint", a
     buffered: true,
   })
   timeline.report("first-paint")
+  for (let attempt = 0; attempt < 25; attempt++) timeline.advance()
   await Promise.resolve()
   expect(ready).not.toHaveBeenCalled()
+  expect(timeline.frames.size).toBe(0)
   timeline.report("first-contentful-paint")
   await waiting
   expect(ready).toHaveBeenCalledOnce()
-  expect(timeline.cancel).toHaveBeenCalledWith(1)
+  expect(timeline.frames.size).toBe(0)
   expect(timeline.disconnect).toHaveBeenCalledOnce()
 })
 
 it("continues immediately after a recorded paint or when the tab is already hidden", async () => {
-  const painted = paintTimeline(true)
+  const timeline = paintTimeline(true)
   await waitForCharacterArtPaint()
-  expect(painted.observe).not.toHaveBeenCalled()
-  const hidden = paintTimeline()
-  hidden.hide()
+  expect(timeline.observe).not.toHaveBeenCalled()
+  timeline.entries.mockReturnValue([])
+  timeline.hide()
   await waitForCharacterArtPaint()
-  expect(hidden.observe).not.toHaveBeenCalled()
+  expect(timeline.frames.size).toBe(0)
 })
 
-it("releases an outstanding paint observer when the tab goes into the background", async () => {
+it("releases the observer and the scheduled callback when the tab goes into the background", async () => {
   const timeline = paintTimeline()
   const waiting = waitForCharacterArtPaint()
   timeline.hide()
   await waiting
   expect(timeline.disconnect).toHaveBeenCalledOnce()
+  expect(timeline.frames.size).toBe(0)
 })
 
-it.each([
-  { reportsPaint: true, hide: false },
-  { reportsPaint: false, hide: false },
-  { reportsPaint: false, hide: true },
-])(
-  "releases a silent paint timeline after two frames or on hide (support $reportsPaint, hide $hide)",
-  async ({ reportsPaint, hide }) => {
+it.each(["silent", "unavailable"])(
+  "waits for a rendered game screen and progresses automatically when paint timing is %s",
+  async (support) => {
     const timeline = paintTimeline()
-    if (!reportsPaint) vi.stubGlobal("PerformanceObserver", undefined)
+    if (support === "unavailable")
+      vi.stubGlobal("PerformanceObserver", undefined)
     const ready = vi.fn()
     const waiting = waitForCharacterArtPaint().then(ready)
-    timeline.frames[0]!(0)
+    timeline.screen.textContent = " "
+    for (let i = 0; i < 10; i++) timeline.advance()
+    timeline.screen.textContent = "Customize my Values card"
+    timeline.putOffscreen()
+    await vi.waitFor(() => expect(timeline.frames.size).toBe(1))
+    for (let i = 0; i < 10; i++) timeline.advance()
+    timeline.putOnscreen()
+    timeline.fonts.status = "loading"
+    window.dispatchEvent(new Event("resize"))
+    for (let i = 0; i < 10; i++) timeline.advance()
     await Promise.resolve()
     expect(ready).not.toHaveBeenCalled()
-    if (hide) timeline.hide()
-    else timeline.frames[1]!(16)
+    timeline.fonts.status = "loaded"
+    timeline.fonts.dispatchEvent(new Event("loadingdone"))
+    timeline.advance()
+    timeline.advance()
+    await Promise.resolve()
+    expect(ready).not.toHaveBeenCalled()
+    timeline.advance()
     await waiting
     expect(ready).toHaveBeenCalledOnce()
-    expect(timeline.cancel).toHaveBeenCalledWith(2)
-    expect(timeline.disconnect).toHaveBeenCalledTimes(reportsPaint ? 1 : 0)
+    expect(timeline.frames.size).toBe(0)
+    expect(timeline.disconnect).toHaveBeenCalledTimes(
+      support === "silent" ? 1 : 0,
+    )
   },
 )
