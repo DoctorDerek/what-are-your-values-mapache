@@ -1,5 +1,25 @@
 const FIRST_CONTENTFUL_PAINT = "first-contentful-paint"
 
+function isTextVisible(element: Element) {
+  if (element.checkVisibility)
+    return element.checkVisibility({
+      opacityProperty: true,
+      visibilityProperty: true,
+      contentVisibilityAuto: true,
+    })
+  if (getComputedStyle(element).visibility !== "visible") return false
+  for (
+    let ancestor: Element | null = element;
+    ancestor;
+    ancestor = ancestor.parentElement
+  ) {
+    const style = getComputedStyle(ancestor)
+    if (style.opacity === "0" || style.contentVisibility === "hidden")
+      return false
+  }
+  return true
+}
+
 function hasVisibleGameText() {
   if (document.fonts?.status === "loading") return false
   const range = document.createRange()
@@ -8,15 +28,7 @@ function hasVisibleGameText() {
     const textNodes = document.createTreeWalker(screen, NodeFilter.SHOW_TEXT)
     for (let node = textNodes.nextNode(); node; node = textNodes.nextNode()) {
       const element = node.parentElement
-      if (!node.textContent?.trim() || !element) continue
-      if (
-        element.checkVisibility
-          ? !element.checkVisibility({
-              opacityProperty: true,
-              visibilityProperty: true,
-            })
-          : getComputedStyle(element).visibility !== "visible"
-      )
+      if (!node.textContent?.trim() || !element || !isTextVisible(element))
         continue
       range.selectNodeContents(node)
       for (const rect of range.getClientRects()) {

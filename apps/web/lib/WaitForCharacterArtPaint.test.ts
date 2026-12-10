@@ -161,3 +161,77 @@ it.each(["silent", "unavailable"])(
     )
   },
 )
+
+it("waits through a transient screen and coalesces wakes until the replacement stays visible", async () => {
+  const timeline = paintTimeline()
+  const ready = vi.fn()
+  const waiting = waitForCharacterArtPaint().then(ready)
+  timeline.screen.textContent = "Transient title"
+  document.dispatchEvent(new Event("visibilitychange"))
+  timeline.advance()
+  timeline.advance()
+  timeline.screen.textContent = ""
+  timeline.advance()
+  timeline.advance()
+  await Promise.resolve()
+  expect(ready).not.toHaveBeenCalled()
+  expect(timeline.frames.size).toBe(0)
+
+  timeline.screen.textContent = "Replacement title"
+  await vi.waitFor(() => expect(timeline.frames.size).toBe(1))
+  window.dispatchEvent(new Event("resize"))
+  document.dispatchEvent(new Event("scroll"))
+  expect(timeline.frames.size).toBe(1)
+  timeline.advance()
+  timeline.advance()
+  timeline.advance()
+  await waiting
+  window.dispatchEvent(new Event("resize"))
+  expect(ready).toHaveBeenCalledOnce()
+  expect(timeline.frames.size).toBe(0)
+})
+
+it("rejects hidden and clipped text until a silent browser can present it", async () => {
+  const timeline = paintTimeline()
+  const title = timeline.screen.appendChild(document.createElement("h1"))
+  title.textContent = "Ready to play"
+  vi.mocked(document.elementFromPoint).mockReturnValue(title)
+  const visible = vi.spyOn(title, "checkVisibility").mockReturnValue(false)
+  const ready = vi.fn()
+  const waiting = waitForCharacterArtPaint().then(ready)
+  timeline.advance()
+  timeline.advance()
+  visible.mockRestore()
+  Object.defineProperty(title, "checkVisibility", {
+    configurable: true,
+    value: undefined,
+  })
+  const expectScreenStillHidden = () => {
+    window.dispatchEvent(new Event("resize"))
+    timeline.advance()
+    expect(timeline.frames.size).toBe(0)
+  }
+  title.style.visibility = "hidden"
+  expectScreenStillHidden()
+  title.style.visibility = "visible"
+  timeline.screen.style.opacity = "0"
+  expectScreenStillHidden()
+  timeline.screen.style.opacity = "1"
+  timeline.screen.style.contentVisibility = "hidden"
+  expectScreenStillHidden()
+  timeline.screen.style.contentVisibility = "visible"
+  vi.mocked(document.elementFromPoint).mockReturnValue(timeline.screen)
+  expectScreenStillHidden()
+  await Promise.resolve()
+  timeline.advance()
+  expect(ready).not.toHaveBeenCalled()
+  expect(timeline.frames.size).toBe(0)
+
+  vi.mocked(document.elementFromPoint).mockReturnValue(title)
+  window.dispatchEvent(new Event("resize"))
+  timeline.advance()
+  timeline.advance()
+  timeline.advance()
+  await waiting
+  expect(ready).toHaveBeenCalledOnce()
+})
