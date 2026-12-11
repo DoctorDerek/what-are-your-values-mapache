@@ -109,10 +109,22 @@ test("one post-paint character pack dresses, battles and exports across a fresh 
       .find((e) => new URL(e.name).pathname.startsWith(root))
     return {
       start: pack?.startTime,
+      visibility: document.visibilityState,
+      visibilityChanges:
+        typeof PerformanceObserver !== "undefined" &&
+        PerformanceObserver.supportedEntryTypes?.includes("visibility-state")
+          ? performance
+              .getEntriesByType("visibility-state")
+              .map(({ name, startTime }) => ({ name, startTime }))
+          : undefined,
       paint: performance.getEntriesByName("first-contentful-paint", "paint")[0]
         ?.startTime,
     }
   }, CHARACTER_ART_ROOT)
+  test.info().annotations.push({
+    type: "character-art-timing",
+    description: JSON.stringify(timing),
+  })
   expect(timing.start).toBeDefined()
   if (timing.paint !== undefined)
     expect(timing.start!).toBeGreaterThanOrEqual(timing.paint)
