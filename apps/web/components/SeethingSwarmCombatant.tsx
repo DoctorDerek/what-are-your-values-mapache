@@ -5,6 +5,7 @@ import {
   DEFAULT_BATTLE_ANIMATION_SPEED,
   type BattleAnimationSpeed,
 } from "@game/machines/src/BattleAnimationSpeed"
+import { needsSeethingSwarmFallback } from "@game/machines/src/SeethingSwarmAssetPreparation"
 import {
   completeSeethingSwarmAttention,
   createSeethingSwarmAttentionState,
@@ -120,8 +121,10 @@ export default function SeethingSwarmCombatant({
   const failedClips = new Set([
     ...failedImageClips,
     ...residentClips
-      .filter(
-        (clip) => preparedAssets?.get(clip.relativePath)?.status === "failed",
+      .filter((clip) =>
+        needsSeethingSwarmFallback(
+          preparedAssets?.get(clip.relativePath)?.status,
+        ),
       )
       .map((clip) => clip.animationId),
   ])
