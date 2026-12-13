@@ -28,12 +28,16 @@ export default function CharacterArtProvider({
 }) {
   const [art] = useState(() => createWebCharacterArt(release))
   useEffect(() => {
-    const prepare = () => {
-      void art.prepare().catch(() => undefined)
+    let mounted = true
+    const retryOnReconnect = () => {
+      void art.retryOnReconnect(() => mounted).catch(() => undefined)
     }
-    prepare()
-    window.addEventListener("online", prepare)
-    return () => window.removeEventListener("online", prepare)
+    window.addEventListener("online", retryOnReconnect)
+    void art.prepare().catch(() => undefined)
+    return () => {
+      mounted = false
+      window.removeEventListener("online", retryOnReconnect)
+    }
   }, [art])
   return <ArtContext value={art}>{children}</ArtContext>
 }
@@ -56,23 +60,31 @@ export function useCharacterSource(source: string | undefined) {
   const status = useCharacterArtStatus()
   const packed = source?.startsWith(CHARACTER_ART_MEMBER_PREFIX)
   const url = source && (packed ? art?.url(source) : source)
-  return { url, failed: Boolean(packed && !url && status !== "idle") }
+  return {
+    url,
+    unavailable: packed && status === "failed",
+    missing: packed && !url && status === "ready",
+  }
 }
 
 export function CharacterImage({
   src,
   alt,
   onError,
+  onUnavailable,
   ...props
 }: Omit<ComponentProps<typeof Image>, "src" | "onError"> & {
   src: StaticImageData
   onError?: () => void
+  onUnavailable?: () => void
 }) {
-  const { url, failed } = useCharacterSource(src.src)
-  const reportFailure = useEffectEvent(() => onError?.())
+  const { url, unavailable, missing } = useCharacterSource(src.src)
+  const reportUnavailable = useEffectEvent(() => onUnavailable?.())
+  const reportMissing = useEffectEvent(() => onError?.())
   useEffect(() => {
-    if (failed) reportFailure()
-  }, [failed, src.src])
+    if (unavailable) reportUnavailable()
+    if (missing) reportMissing()
+  }, [unavailable, missing, src.src])
   if (!url) return null
   return <Image {...props} src={url} alt={alt} onError={onError} />
 }

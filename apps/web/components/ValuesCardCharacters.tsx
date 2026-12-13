@@ -9,6 +9,7 @@ import { getValuesCardCharacterControlBounds } from "@game/data/src/ValuesCardVa
 import type { StaticImageData } from "next/image"
 import type { CSSProperties } from "react"
 import { useState } from "react"
+import { useCharacterSource } from "@/components/CharacterArtProvider"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import SeethingSwarmHubAnimal from "@/components/SeethingSwarmHubAnimal"
 import { SEETHING_SWARM_WEB_RUNTIME_CLIP_CATALOG as catalog } from "@/generated/seethingswarm/SeethingSwarmRuntimeClipCatalog"
@@ -29,8 +30,9 @@ function CardAnimal({
     useAnimalAttentionInput()
   const [failed, setFailed] = useState(false)
   const clip = value.animal
+  const { unavailable } = useCharacterSource(clip?.asset.src)
   const stage = clip && valuesCardAnimalStage(clip, catalog, target)
-  if (!clip || !stage || failed) return null
+  if (!clip || !stage || unavailable || failed) return null
   return (
     <button
       type="button"
