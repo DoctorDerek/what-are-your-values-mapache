@@ -2,9 +2,12 @@ import { readFile } from "node:fs/promises"
 import { expect } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import sharp from "sharp"
+import { prepareSeededMatchups } from "./animal-matchups"
 import { test } from "./fixtures"
 import { expectRankMedalImage, expectSavedRankMedal } from "./rank-medal-image"
 import { getRenderedTextLines } from "./visible-text-bounds"
+
+const tallGoldMedalSeed = "00000000-0000-4000-8000-000000000019"
 
 for (const locale of ["en", "es-MX"] as const) {
   test(`bundled Fluent medals preserve localized ranks and appear in saved cards in ${locale}`, async ({
@@ -14,6 +17,7 @@ for (const locale of ["en", "es-MX"] as const) {
     const copy = catalog.interfaceCopy
     await page.setViewportSize({ width: 320, height: 720 })
     await page.emulateMedia({ reducedMotion: "reduce" })
+    await prepareSeededMatchups(page, tallGoldMedalSeed)
     await page.goto(locale === "en" ? "/" : "/que-valoras-en-la-vida")
     await page
       .getByRole("button", {
@@ -58,9 +62,9 @@ for (const locale of ["en", "es-MX"] as const) {
           exact: true,
         }),
       })
-      await row.scrollIntoViewIfNeeded()
       const medal = row.locator('img[aria-hidden="true"]')
-      await expect(medal).toBeInViewport()
+      await medal.scrollIntoViewIfNeeded()
+      await expect(medal).toBeInViewport({ ratio: 1 })
       await expect(medal).toHaveAttribute("alt", "")
       await expect(medal).toHaveAttribute("aria-hidden", "true")
       await expect

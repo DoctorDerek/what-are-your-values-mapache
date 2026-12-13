@@ -10,10 +10,17 @@ import type { SeethingSwarmBattleChoreography } from "./SeethingSwarmBattleChore
 import { createSeethingSwarmAttentionAlternatives } from "./SeethingSwarmBattleChoreography"
 import { getSeethingSwarmBattleClips } from "./SeethingSwarmBattlePlayback"
 
+export type SeethingSwarmAssetOutcome = "unavailable" | "ready" | "failed"
+type AssetStatus = "pending" | SeethingSwarmAssetOutcome
+
+export function needsSeethingSwarmFallback(status: AssetStatus | undefined) {
+  return status === "failed" || status === "unavailable"
+}
+
 export type PreparedSeethingSwarmAsset<Asset> = Readonly<{
   clip: SeethingSwarmRuntimeCharacterClip<Asset>
   generation: number
-  status: "pending" | "ready" | "failed"
+  status: AssetStatus
 }>
 
 export function getHubPreparationClips<Asset>(
@@ -63,12 +70,12 @@ export function isChoreographyPrepared<Asset>(
     )
       return true
     return (
-      initialClips.every(
-        (clip) => assets.get(clip.relativePath)?.status === "failed",
+      initialClips.every((clip) =>
+        needsSeethingSwarmFallback(assets.get(clip.relativePath)?.status),
       ) &&
       getSeethingSwarmBattleClips(combatant).every((clip) => {
         const status = assets.get(clip.relativePath)?.status
-        return status === "ready" || status === "failed"
+        return status === "ready" || needsSeethingSwarmFallback(status)
       })
     )
   })
@@ -90,7 +97,7 @@ export function createSeethingSwarmAssetPreparationMachine<Asset>() {
             type: "ASSET.SETTLED"
             path: string
             generation: number
-            status: "ready" | "failed"
+            status: SeethingSwarmAssetOutcome
           },
     },
   }).createMachine({
@@ -142,7 +149,9 @@ export function createSeethingSwarmAssetPreparationMachine<Asset>() {
           if (
             !asset ||
             asset.generation !== event.generation ||
-            asset.status !== "pending"
+            asset.status === "ready" ||
+            asset.status === "failed" ||
+            asset.status === event.status
           )
             return {}
           return {

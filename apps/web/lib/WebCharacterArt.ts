@@ -79,6 +79,10 @@ export default function createWebCharacterArt(
   return {
     loadImage,
     prepare,
+    retryOnReconnect: (needed: () => boolean) =>
+      pending
+        ? pending.catch(() => (needed() ? prepare() : undefined))
+        : prepare(),
     status: () => status,
     subscribe(listener: () => void) {
       listeners.add(listener)

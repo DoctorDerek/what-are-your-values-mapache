@@ -8,12 +8,46 @@ import {
 import { SHIPPED_LOCALES } from "#game/data/src/LocaleRegistry"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { test } from "./fixtures"
+import reconnectBattle from "./reconnect-battle"
 
 const playwrightTestBaseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL
 const registrationIsExpected =
   Boolean(playwrightTestBaseUrl) &&
   !process.env.PLAYWRIGHT_PREVIEW_DEPLOYMENT_URL &&
   process.env.PLAYWRIGHT_VERCEL_TRUSTED_OIDC !== "true"
+
+async function waitForRetainedCharacterArt(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async ({ database, store }) => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open(database)
+            open.onsuccess = () => resolve(open.result)
+            open.onerror = () => reject(open.error)
+          })
+          try {
+            return await new Promise<boolean>((resolve, reject) => {
+              const tx = db.transaction(store)
+              const keys = tx.objectStore(store).getAllKeys()
+              tx.oncomplete = () =>
+                resolve(
+                  keys.result.some(
+                    (key) =>
+                      typeof key === "string" && /^[a-f0-9]{64}$/.test(key),
+                  ),
+                )
+              tx.onabort = () => reject(tx.error)
+            })
+          } finally {
+            db.close()
+          }
+        },
+        { database: CHARACTER_ART_DATABASE, store: CHARACTER_ART_STORE },
+      ),
+    )
+    .toBe(true)
+}
 
 async function waitForControlledApplication(page: Page) {
   const serviceWorkerIsReady = await page.evaluate(async () => {
@@ -198,36 +232,7 @@ test("the web runtime follows its deployment offline policy", async ({
       new URL(url).pathname.startsWith(CHARACTER_ART_ROOT),
     ),
   ).toBe(false)
-  await expect
-    .poll(() =>
-      page.evaluate(
-        async ({ database, store }) => {
-          const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const open = indexedDB.open(database)
-            open.onsuccess = () => resolve(open.result)
-            open.onerror = () => reject(open.error)
-          })
-          try {
-            return await new Promise<boolean>((resolve, reject) => {
-              const tx = db.transaction(store)
-              const keys = tx.objectStore(store).getAllKeys()
-              tx.oncomplete = () =>
-                resolve(
-                  keys.result.some(
-                    (key) =>
-                      typeof key === "string" && /^[a-f0-9]{64}$/.test(key),
-                  ),
-                )
-              tx.onabort = () => reject(tx.error)
-            })
-          } finally {
-            db.close()
-          }
-        },
-        { database: CHARACTER_ART_DATABASE, store: CHARACTER_ART_STORE },
-      ),
-    )
-    .toBe(true)
+  await waitForRetainedCharacterArt(page)
   await context.setOffline(true)
   await page.reload({ waitUntil: "domcontentloaded" })
   await expect(
@@ -330,28 +335,31 @@ test("the web runtime follows its deployment offline policy", async ({
   })
   await expect(customChoice).toBeEnabled()
   await expect(page.getByRole("button", { name: /^Choose / })).toHaveCount(2)
-  if (browserName === "chromium") {
-    await expect(page.locator("[data-placeholder-playback]")).toHaveCount(2)
-  } else {
+  if (browserName !== "chromium") {
     testInfo.annotations.push({
       type: "verification-limit",
       description:
         "Firefox may retain decoded/HTTP-cached artwork; Chromium verifies forced cache-miss placeholders. Both verify offline custom-value persistence and battle commits.",
     })
-    for (const side of ["first", "second"]) {
-      const combatant = page.locator(`[data-combatant-side="${side}"]`)
-      await expect(
-        combatant.locator(
-          '[data-placeholder-playback], [data-battle-active-clip="true"] img',
-        ),
-      ).toBeVisible()
+  }
+  for (const side of ["first", "second"]) {
+    const combatant = page.locator(`[data-combatant-side="${side}"]`)
+    const fallback = combatant.locator("[data-placeholder-playback]")
+    const active = combatant.locator('[data-battle-active-clip="true"] img')
+    if (browserName !== "chromium") {
+      await expect(fallback.or(active)).toBeVisible()
+    } else if (
+      (await combatant.getAttribute("data-animal-id")) === "raccoonpack"
+    ) {
+      await expect(active).toHaveAttribute("src", /^data:image\/png/)
+      await expect(active).toBeVisible()
+    } else {
+      await expect(fallback).toBeVisible()
     }
   }
   await customChoice.click()
-  await expect(
-    page.getByRole("button", { name: "Undo", exact: true }),
-  ).toBeEnabled()
-  await context.setOffline(false)
+  await reconnectBattle(page)
+  await waitForRetainedCharacterArt(page)
   await page.reload({ waitUntil: "domcontentloaded" })
   await page.getByRole("button", { name: "Battle", exact: true }).click()
   await expect(

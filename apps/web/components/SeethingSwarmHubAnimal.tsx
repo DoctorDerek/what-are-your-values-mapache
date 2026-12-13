@@ -7,6 +7,7 @@ import type {
   SeethingSwarmRuntimeCharacterClip,
   SeethingSwarmRuntimeClipCatalog,
 } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
+import { needsSeethingSwarmFallback } from "@game/machines/src/SeethingSwarmAssetPreparation"
 import {
   completeSeethingSwarmAttention,
   createSeethingSwarmAttentionState,
@@ -122,7 +123,8 @@ export default function SeethingSwarmHubAnimal({
     playback.generation === nextAttention.generation ? playback.index : 0
   const step = steps[Math.min(index, steps.length - 1)]!
   const isFailed = (path: string) =>
-    failedPaths.has(path) || preparedAssets?.get(path)?.status === "failed"
+    failedPaths.has(path) ||
+    needsSeethingSwarmFallback(preparedAssets?.get(path)?.status)
   const isReady = (path: string) =>
     !isFailed(path) &&
     (loadedPaths.has(path) || preparedAssets?.get(path)?.status === "ready")

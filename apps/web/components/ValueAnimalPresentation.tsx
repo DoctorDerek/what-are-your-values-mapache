@@ -6,6 +6,7 @@ import {
   type ValueAnimalPresentation as ValueAnimalPresentationData,
 } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
+import { needsSeethingSwarmFallback } from "@game/machines/src/SeethingSwarmAssetPreparation"
 import { createSeethingSwarmSurfaceGeometry } from "@game/machines/src/SeethingSwarmBattleChoreography"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
@@ -40,7 +41,8 @@ export default function ValueAnimalPresentation({
   const [failedImagePath, setFailedImagePath] = useState<string | null>(null)
   const hasImageFailed =
     imagePath !== null &&
-    (preparedStatus === "failed" || failedImagePath === imagePath)
+    (needsSeethingSwarmFallback(preparedStatus) ||
+      failedImagePath === imagePath)
   if (valuePresentation.kind === "typography-only") return null
   const geometry = createSeethingSwarmSurfaceGeometry(
     valuePresentation.animal,

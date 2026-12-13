@@ -9,6 +9,8 @@ import {
   createSeethingSwarmAssetPreparationMachine,
   getChoreographyPreparationClips,
   isChoreographyPrepared,
+  needsSeethingSwarmFallback,
+  type SeethingSwarmAssetOutcome,
 } from "@game/machines/src/SeethingSwarmAssetPreparation"
 import { useActorRef, useSelector } from "@xstate/react"
 import type { StaticImageData } from "next/image"
@@ -46,47 +48,39 @@ export default function SeethingSwarmAssetPreparation({
         <SeethingSwarmBattleVariation>{children}</SeethingSwarmBattleVariation>
       </AnimalViewport>
       <div hidden aria-hidden="true">
-        {[...assets.values()].map(({ clip, generation }) => (
-          <CharacterImage
-            data-clip={clip.relativePath}
-            unoptimized
-            key={generation}
-            src={clip.asset}
-            alt=""
-            width={clip.frameWidth * clip.frameCount}
-            height={clip.frameHeight}
-            decoding="async"
-            loading="eager"
-            fetchPriority="low"
-            onLoad={async (event) => {
-              const image = event.currentTarget
-              try {
-                await image.decode()
-                actor.send({
-                  type: "ASSET.SETTLED",
-                  path: clip.relativePath,
-                  generation,
-                  status: "ready",
-                })
-              } catch {
-                actor.send({
-                  type: "ASSET.SETTLED",
-                  path: clip.relativePath,
-                  generation,
-                  status: "failed",
-                })
-              }
-            }}
-            onError={() =>
-              actor.send({
-                type: "ASSET.SETTLED",
-                path: clip.relativePath,
-                generation,
-                status: "failed",
-              })
-            }
-          />
-        ))}
+        {[...assets.values()].map(({ clip, generation }) => {
+          const settle = (status: SeethingSwarmAssetOutcome) =>
+            actor.send({
+              type: "ASSET.SETTLED",
+              path: clip.relativePath,
+              generation,
+              status,
+            })
+          return (
+            <CharacterImage
+              data-clip={clip.relativePath}
+              unoptimized
+              key={generation}
+              src={clip.asset}
+              alt=""
+              width={clip.frameWidth * clip.frameCount}
+              height={clip.frameHeight}
+              decoding="async"
+              loading="eager"
+              fetchPriority="low"
+              onLoad={async (event) => {
+                try {
+                  await event.currentTarget.decode()
+                  settle("ready")
+                } catch {
+                  settle("failed")
+                }
+              }}
+              onUnavailable={() => settle("unavailable")}
+              onError={() => settle("failed")}
+            />
+          )
+        })}
       </div>
     </PreparationContext>
   )
@@ -110,7 +104,7 @@ export function usePreparedSeethingSwarmClips(
       !snapshot ||
       clips.every((clip) => {
         const status = snapshot.context.assets.get(clip.relativePath)?.status
-        return status === "ready" || status === "failed"
+        return status === "ready" || needsSeethingSwarmFallback(status)
       }),
   )
 }

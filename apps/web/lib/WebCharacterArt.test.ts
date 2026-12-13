@@ -53,6 +53,34 @@ it("serves one cold pack while retention is pending and after a failed write", a
   expect(fetchPack).toHaveBeenCalledOnce()
 })
 
+it.each([true, false])(
+  "coalesces reconnects during a failed fetch while the provider is mounted (%s)",
+  async (mounted) => {
+    vi.mocked(readRetainedArt).mockResolvedValueOnce(undefined)
+    if (mounted) {
+      vi.mocked(readRetainedArt).mockResolvedValueOnce(undefined)
+      vi.mocked(retainCharacterArt).mockResolvedValueOnce(undefined)
+    }
+    const first = Promise.withResolvers<Response>()
+    const fetchPack = vi
+      .fn(async () => new Response(Uint8Array.of(1)))
+      .mockReturnValueOnce(first.promise)
+    vi.stubGlobal("fetch", fetchPack)
+    const art = createWebCharacterArt({ digest: "fixture", count: 1 })
+    const initial = art.prepare()
+    await vi.waitFor(() => expect(fetchPack).toHaveBeenCalledOnce())
+    const reconnect = () => art.retryOnReconnect(() => mounted)
+    const recoveries = [reconnect(), reconnect()]
+    first.reject(new Error("offline"))
+    await expect(initial).rejects.toThrow("offline")
+    await Promise.all(recoveries)
+
+    if (mounted) await reconnect()
+    expect(art.status()).toBe(mounted ? "ready" : "failed")
+    expect(fetchPack).toHaveBeenCalledTimes(mounted ? 2 : 1)
+  },
+)
+
 it("shares one packed image decode across callers and gives each live caller its own bitmap", async () => {
   const gate = Promise.withResolvers<void>()
   const decode = vi.fn(() => gate.promise)
