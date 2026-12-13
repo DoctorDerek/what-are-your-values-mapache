@@ -103,6 +103,33 @@ describe("scoped animal preparation", () => {
     actor.stop()
   })
 
+  it.each(["ready", "failed"] as const)(
+    "lets an unavailable clip resolve once as %s for its active generation",
+    (status) => {
+      const actor = createActor(
+        createSeethingSwarmAssetPreparationMachine<number>(),
+      ).start()
+      actor.send({ type: "ASSETS.REQUESTED", scope: "battle", clips: [clip] })
+      const current = () =>
+        actor.getSnapshot().context.assets.get(clip.relativePath)
+      const settle = {
+        type: "ASSET.SETTLED",
+        path: clip.relativePath,
+        generation: 0,
+      } as const
+      actor.send({ ...settle, status: "unavailable" })
+      actor.send({ type: "ASSETS.REQUESTED", scope: "hub", clips: [clip] })
+      actor.send({ ...settle, generation: 1, status })
+      expect(current()?.status).toBe("unavailable")
+
+      actor.send({ ...settle, status })
+      actor.send({ ...settle, status: "unavailable" })
+      actor.send({ ...settle, status: status === "ready" ? "failed" : "ready" })
+      expect(current()?.status).toBe(status)
+      actor.stop()
+    },
+  )
+
   it("prepares only the first five Hub animals, including a ranked Custom Value", () => {
     const customValue = Object.freeze({
       kind: "custom",
