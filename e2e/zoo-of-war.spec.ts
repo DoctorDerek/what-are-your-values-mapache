@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type Route } from "@playwright/test"
+import { expect, type Locator, type Route } from "@playwright/test"
 import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import {
