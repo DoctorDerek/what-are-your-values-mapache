@@ -1,5 +1,6 @@
 import { act, render } from "@testing-library/react"
 import type { AnalyticsProps } from "@vercel/analytics/next"
+import { renderToString } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import WebsiteAnalytics from "@/components/WebsiteAnalytics"
 import { CANONICAL_WEB_ROOT_URL } from "@/lib/WebDistribution"
@@ -66,4 +67,9 @@ describe("WebsiteAnalytics", () => {
       }),
     ).toEqual({ type: "pageview", url: CANONICAL_WEB_ROOT_URL })
   })
+})
+
+it("leaves the exported document free of analytics until the browser can resolve its display mode", () => {
+  expect(renderToString(<WebsiteAnalytics />)).toBe("")
+  expect(analyticsSpy).not.toHaveBeenCalled()
 })

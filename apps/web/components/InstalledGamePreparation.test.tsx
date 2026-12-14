@@ -71,6 +71,12 @@ it("detects a transfer into the app and drops work for closed windows", async ()
   activate()
   const { unmount } = render(<InstalledGamePreparation />)
   await act(async () => {
+    display.dispatchEvent(
+      Object.assign(new Event("change"), { matches: false }),
+    )
+  })
+  expect(postMessage).not.toHaveBeenCalled()
+  await act(async () => {
     display.dispatchEvent(Object.assign(new Event("change"), { matches: true }))
   })
   expect(postMessage).toHaveBeenCalledOnce()
@@ -79,4 +85,37 @@ it("detects a transfer into the app and drops work for closed windows", async ()
   render(<InstalledGamePreparation />).unmount()
   await act(async () => late.activate())
   expect(late.postMessage).not.toHaveBeenCalled()
+})
+
+it("rechecks the Home Screen copy on foreground and after a worker takes control", async () => {
+  const { activate, postMessage, serviceWorker } = browser()
+  vi.stubGlobal("navigator", { serviceWorker, standalone: true })
+  activate()
+  render(<InstalledGamePreparation />)
+  await waitFor(() => expect(postMessage).toHaveBeenCalledOnce())
+  const state = vi.spyOn(document, "visibilityState", "get")
+  try {
+    state.mockReturnValue("hidden")
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+    expect(postMessage).toHaveBeenCalledOnce()
+    state.mockReturnValue("visible")
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+    await act(async () => {
+      serviceWorker.dispatchEvent(new Event("controllerchange"))
+    })
+    expect(postMessage).toHaveBeenCalledTimes(3)
+  } finally {
+    state.mockRestore()
+  }
+})
+
+it("leaves a browser without workers usable", () => {
+  vi.stubGlobal("navigator", { standalone: true })
+  const screen = render(<InstalledGamePreparation />)
+  expect(screen.container).toBeEmptyDOMElement()
+  screen.unmount()
 })
