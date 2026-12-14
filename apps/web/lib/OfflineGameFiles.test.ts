@@ -15,8 +15,13 @@ function cacheFiles() {
   const put = vi.fn(async (key: string, response: Response) => {
     entries.set(key, response)
   })
-  const cache = { match: async (key: string) => entries.get(key)?.clone(), put }
-  vi.stubGlobal("caches", { open: async () => cache })
+  const cache = {
+    match: async (key: string) => entries.get(key)?.clone(),
+    put,
+    keys: async () => [...entries.keys()].map((url) => new Request(url)),
+    delete: async (request: Request) => entries.delete(request.url),
+  }
+  vi.stubGlobal("caches", { open: async () => cache, has: async () => true })
   const { media } = partitionOfflineAssets(
     [{ url: path, revision: "release", integrity }],
     origin,
@@ -100,14 +105,17 @@ it("uses identical motion from the first visit without a second network transfer
 it("checks the language and build of cached documents and rejects failed writes", async () => {
   const { entries, put } = cacheFiles()
   const asset = "/_next/static/chunks/current.js"
-  const body = (language: string, path: string) =>
+  const stylesheet = "/_next/static/chunks/current.css"
+  const body = (language: string, path: string, type = "text/html") =>
     new Response(
-      `<html lang="${language}"><script src="${path}?dpl=abc"></script></html>`,
-      { headers: { "Content-Type": "text/html" } },
+      `<html lang="${language}"><link rel="stylesheet" href="${stylesheet}"><script src="${path}?dpl=abc"></script></html>`,
+      { headers: { "Content-Type": type } },
     )
   const page = origin + "/"
   const key = page + "?revision=B"
   const script = origin + asset
+  const css = origin + stylesheet
+  entries.set(css, new Response(content))
   entries.set(script, new Response(content))
   const files = createOfflineGameFiles(new Map())
   const prepare = () =>
@@ -117,9 +125,10 @@ it("checks the language and build of cached documents and rejects failed writes"
           new Map([
             [page, key],
             [script, script],
+            [css, css],
           ]),
         getIntegrityForPrecacheKey: (k) =>
-          k === script ? integrity : undefined,
+          k === script || k === css ? integrity : undefined,
       },
       "shell",
       new Map([["/", "en-US"]]),
@@ -129,10 +138,12 @@ it("checks the language and build of cached documents and rejects failed writes"
   entries.set(key, body("es-MX", asset))
   put.mockRejectedValueOnce(new DOMException("full", "QuotaExceededError"))
   await expect(prepare()).rejects.toThrow("full")
+  entries.set(key, body("en-US", asset, "text/plain"))
+  await prepare()
   entries.set(key, body("en-US", "/_next/static/chunks/old.js"))
   await prepare()
   await prepare()
-  expect(request).toHaveBeenCalledTimes(2)
+  expect(request).toHaveBeenCalledTimes(3)
   expect(await entries.get(key)?.text()).toContain(asset)
 })
 
@@ -142,4 +153,62 @@ it("keeps playback usable if the cache is full but cannot finish offline prepara
   vi.stubGlobal("fetch", async () => new Response(content))
   expect(await (await serve(file)).text()).toBe(content)
   await expect(prepareMedia()).rejects.toThrow("not retained")
+})
+
+it("retires only superseded motion with a verified replacement", async () => {
+  const { entries, file, retireOldMotion } = cacheFiles()
+  const old = file.url + "?revision=old"
+  const other = origin + "/unrelated"
+  entries.set(old, new Response("last complete"))
+  entries.set(other, new Response("unrelated"))
+  entries.set(file.key, new Response("damaged"))
+  await retireOldMotion()
+  expect(entries.has(old)).toBe(true)
+  entries.set(file.key, new Response(content))
+  await retireOldMotion()
+  expect([...entries.keys()]).toEqual([other, file.key])
+})
+
+it("can play media from a verified request when persistent storage cannot open", async () => {
+  const { file, serve } = cacheFiles()
+  vi.stubGlobal("caches", {
+    open: async () => {
+      throw new Error("disabled")
+    },
+  })
+  const fetchFile = vi.fn(async () => new Response(content))
+  vi.stubGlobal("fetch", fetchFile)
+  expect(await (await serve(file)).text()).toBe(content)
+  expect(fetchFile).toHaveBeenCalledExactlyOnceWith(file.url, { integrity })
+})
+
+it("rejects a wrong file type for the finalized route manifest and reuses its valid replacement", async () => {
+  const { entries } = cacheFiles()
+  const url = origin + "/_next/static/build/_ssgManifest.js"
+  const body = "self.__SSG_MANIFEST=new Set()"
+  entries.set(
+    url,
+    new Response(body, { headers: { "Content-Type": "text/html" } }),
+  )
+  const request = vi.fn(
+    async () =>
+      new Response(body, {
+        headers: { "Content-Type": "application/javascript" },
+      }),
+  )
+  vi.stubGlobal("fetch", request)
+  const files = createOfflineGameFiles(new Map())
+  const prepare = () =>
+    files.prepareShell(
+      {
+        getUrlsToPrecacheKeys: () => new Map([[url, url]]),
+        getIntegrityForPrecacheKey: () => undefined,
+      },
+      "shell",
+      new Map(),
+    )
+  await prepare()
+  await prepare()
+  expect(request).toHaveBeenCalledOnce()
+  expect(await entries.get(url)?.text()).toBe(body)
 })

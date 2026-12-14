@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import { describe, expect, it, vi } from "vitest"
 import { dynamic, GET, revalidate } from "./route"
 
@@ -14,6 +16,11 @@ const { createSerwistRouteSpy, generatedServiceWorkerGetSpy } = vi.hoisted(
       generatedServiceWorkerGetSpy,
       createSerwistRouteSpy: vi.fn(
         (_options: {
+          manifestTransforms: ((
+            entries: { url: string; revision: string }[],
+          ) => Promise<{
+            manifest: { url: string; revision: string; integrity?: string }[]
+          }>)[]
           esbuildOptions: { define: { INSTALLED_MANIFESTS: string } }
         }) => ({
           GET: generatedServiceWorkerGetSpy,
@@ -74,4 +81,21 @@ describe("service-worker route", () => {
     expect(delegatedRequest).toBe(request)
     await expect(delegatedContext.params).resolves.toEqual({ path: "sw.js" })
   })
+})
+
+it("hashes the exported bytes and leaves the not-yet-final Next manifest to build validation", async () => {
+  const [options] = createSerwistRouteSpy.mock.calls[0]!
+  const asset = { url: "apps/web/app/icon.svg", revision: "current" }
+  const generated = {
+    url: "static/build-id/_ssgManifest.js",
+    revision: "build-id",
+  }
+  const { manifest } = await options.manifestTransforms[0]!([asset, generated])
+  const hash = createHash("sha256")
+    .update(await readFile(asset.url))
+    .digest("base64")
+  expect(manifest).toEqual([
+    { ...asset, integrity: "sha256-" + hash },
+    generated,
+  ])
 })
