@@ -1,5 +1,8 @@
 import { jest } from "@jest/globals"
 
+// ONE-TIME EXCEPTION: Hermes 250829098 lacks toSorted. Match it before native imports so Node cannot mask startup crashes.
+Reflect.deleteProperty(Array.prototype, "toSorted")
+
 jest.mock("react-native-worklets", () =>
   jest.requireActual("react-native-worklets/src/mock"),
 )
