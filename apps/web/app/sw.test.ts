@@ -8,23 +8,27 @@ type ArtworkCacheOptions = {
   }[]
 }
 
-const { createSerwist, createCacheFirst, addEventListeners } = vi.hoisted(
-  () => {
-    const addEventListeners = vi.fn()
-    return {
-      addEventListeners,
-      createSerwist: vi.fn(function (_options: SerwistOptions) {
-        return { addEventListeners }
-      }),
-      createCacheFirst: vi.fn(function (_options: ArtworkCacheOptions) {}),
-    }
-  },
-)
+const { createSerwist, createCacheFirst, precacheKeys } = vi.hoisted(() => {
+  const precacheKeys = vi.fn(() => new Map<string, string>())
+  return {
+    precacheKeys,
+    createSerwist: vi.fn(function (_options: SerwistOptions) {
+      return {
+        getUrlsToPrecacheKeys: precacheKeys,
+        getIntegrityForPrecacheKey: () => undefined,
+        precacheStrategy: { cacheName: "serwist-precache-v2" },
+        handleActivate: vi.fn(),
+        handleFetch: vi.fn(),
+        handleCache: vi.fn(),
+      }
+    }),
+    createCacheFirst: vi.fn(function (_options: ArtworkCacheOptions) {}),
+  }
+})
 
 vi.mock("serwist", () => ({
   Serwist: createSerwist,
   CacheFirst: createCacheFirst,
-  NetworkFirst: vi.fn(function () {}),
 }))
 
 const origin = "https://whatareyourvaluesmapache.com"
@@ -61,6 +65,7 @@ beforeEach(() => {
     requestedUrl(url).endsWith(existingPath) ? artwork : undefined,
   )
   runtimePut.mockResolvedValue(undefined)
+  vi.stubGlobal("INSTALLED_MANIFESTS", {})
   vi.stubGlobal("self", {
     location: new URL(`${origin}/sw.js`),
     __SW_MANIFEST: [
@@ -99,6 +104,7 @@ beforeEach(() => {
     },
   })
   vi.stubGlobal("caches", {
+    has: async () => false,
     keys: async () => [
       "serwist-precache-v2",
       "wayvm-animal-strips-v1",
@@ -150,7 +156,7 @@ describe("offline artwork cache lifecycle", () => {
         expect.objectContaining({ cacheKeyWillBeUsed: expect.any(Function) }),
       ],
     })
-    expect(addEventListeners).toHaveBeenCalledOnce()
+    expect(precacheKeys).toHaveBeenCalledOnce()
   })
 
   it("preserves revisioned artwork without overwriting already cached strips", async () => {
@@ -195,6 +201,19 @@ describe("offline artwork cache lifecycle", () => {
       origin + animalPath,
       expect.any(Response),
     )
+  })
+
+  it("settles a failed shell installation so a later candidate can retry", async () => {
+    const document = origin + "/"
+    precacheKeys.mockReturnValueOnce(
+      new Map([[document, document + "?__WB_REVISION__=next"]]),
+    )
+    const request = vi.fn(async () => new Response("offline", { status: 503 }))
+    vi.stubGlobal("fetch", request)
+    await expect(installWorker()).rejects.toThrow(
+      "Invalid offline game resource",
+    )
+    expect(request).toHaveBeenCalledOnce()
   })
 
   it("rejects installation when preserving existing artwork fails", async () => {
