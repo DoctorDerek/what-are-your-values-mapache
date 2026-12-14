@@ -1,17 +1,14 @@
-import {
-  CHARACTER_ART_MEMBER_PREFIX,
-  CHARACTER_ART_ROOT,
-} from "@game/data/src/CharacterArtDelivery"
-import openCharacterArt from "@/lib/OpenCharacterArt"
-import { readRetainedArt, retainCharacterArt } from "@/lib/RetainedCharacterArt"
+import { CHARACTER_ART_MEMBER_PREFIX } from "@game/data/src/CharacterArtDelivery"
+import acquireCharacterArt, {
+  type CharacterMembers,
+  type CharacterRelease,
+} from "@/lib/AcquireCharacterArt"
 import waitForCharacterArtPaint from "@/lib/WaitForCharacterArtPaint"
 
 const MAX_DECODED_CHARACTER_IMAGES = 96
 
-export default function createWebCharacterArt(
-  release: Readonly<{ digest: string; count: number }>,
-) {
-  let memberFor: Awaited<ReturnType<typeof openCharacterArt>> | undefined
+export default function createWebCharacterArt(release: CharacterRelease) {
+  let memberFor: CharacterMembers | undefined
   let pending: Promise<void> | undefined
   let status: "idle" | "ready" | "failed" = release.count ? "idle" : "ready"
   const listeners = new Set<() => void>()
@@ -23,21 +20,12 @@ export default function createWebCharacterArt(
 
   async function acquire() {
     await waitForCharacterArtPaint()
-    const { digest, count } = release
-    const retained = await readRetainedArt(digest).catch(() => undefined)
-    if (retained) {
-      memberFor = await openCharacterArt(retained, digest, count).catch(
-        () => undefined,
-      )
-      if (memberFor) return
-    }
-    const response = await fetch(CHARACTER_ART_ROOT + digest + ".pack", {
-      cache: retained || status === "failed" ? "reload" : "force-cache",
+    memberFor = await new Promise<CharacterMembers>((display, reject) => {
+      void acquireCharacterArt(release, {
+        retry: status === "failed",
+        display,
+      }).catch(reject)
     })
-    if (!response.ok) throw new Error("Character art could not be loaded")
-    const bytes = await response.arrayBuffer()
-    memberFor = await openCharacterArt(bytes, digest, count)
-    void retainCharacterArt(digest, bytes).catch(() => undefined)
   }
   function prepare() {
     if (status === "ready") return Promise.resolve()

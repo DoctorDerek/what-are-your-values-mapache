@@ -5,6 +5,7 @@ import {
   CHARACTER_ART_ROOT,
   CHARACTER_ART_STORE,
 } from "#game/data/src/CharacterArtDelivery"
+import { FIRST_ARRIVAL_PRESENTATION } from "#game/data/src/FirstArrivalPresentation"
 import { SHIPPED_LOCALES } from "#game/data/src/LocaleRegistry"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { test } from "./fixtures"
@@ -367,3 +368,89 @@ test("the web runtime follows its deployment offline policy", async ({
   ).toBeEnabled()
   await expect(page.locator("[data-placeholder-playback]")).toHaveCount(0)
 })
+
+if (registrationIsExpected) {
+  test("browser installation retains unopened motion and the first poster for offline play", async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto("/")
+    await expect(
+      page.getByRole("button", { name: "Start", exact: true }),
+    ).toBeEnabled()
+    const poster = page.locator('img[src*="ice-cream"]').first()
+    await expect(poster).toBeAttached()
+    const posterPath = await poster.evaluate(
+      (element) =>
+        new URL(element.getAttribute("src")!, location.href).pathname,
+    )
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready
+    })
+    const retainedPaths = () =>
+      page.evaluate(async () => {
+        const paths = await Promise.all(
+          (await caches.keys()).map(async (name) =>
+            (await (await caches.open(name)).keys()).map(
+              (key) => new URL(key.url).pathname,
+            ),
+          ),
+        )
+        return paths.flat()
+      })
+    const { animationUrl, runtimeUrl, runtimeFallbackUrl } =
+      FIRST_ARRIVAL_PRESENTATION
+    expect(await retainedPaths()).not.toContain(runtimeFallbackUrl)
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("appinstalled"))
+    })
+    await expect
+      .poll(retainedPaths)
+      .toEqual(
+        expect.arrayContaining([
+          posterPath,
+          animationUrl,
+          runtimeUrl,
+          runtimeFallbackUrl,
+        ]),
+      )
+    await waitForRetainedCharacterArt(page)
+
+    if (browserName !== "chromium") return
+    const session = await context.newCDPSession(page)
+    await session.send("Network.clearBrowserCache")
+    await session.detach()
+    const outbound: string[] = []
+    context.on("request", (request) => {
+      if (request.serviceWorker()) outbound.push(request.url())
+    })
+    context.on("requestfailed", (request) => outbound.push(request.url()))
+    context.on("response", (response) => {
+      if (response.url().startsWith("http") && !response.fromServiceWorker())
+        outbound.push(response.url())
+    })
+    await context.setOffline(true)
+    await page.reload({ waitUntil: "domcontentloaded" })
+    await expect
+      .poll(() =>
+        poster.evaluate(
+          (img) => img instanceof HTMLImageElement && img.naturalWidth > 0,
+        ),
+      )
+      .toBe(true)
+    const animation = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === animationUrl &&
+        response.fromServiceWorker() &&
+        response.ok(),
+    )
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await animation
+    await expect(page.getByTestId("arrival-raccoon")).toBeAttached({
+      timeout: 15000,
+    })
+    expect(outbound).toEqual([])
+  })
+}

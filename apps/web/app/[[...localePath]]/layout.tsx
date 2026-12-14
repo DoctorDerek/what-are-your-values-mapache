@@ -5,6 +5,7 @@ import "@/app/globals.css"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import { SerwistProvider } from "@serwist/turbopack/react"
 import type { Metadata, Viewport } from "next"
+import InstalledGamePreparation from "@/components/InstalledGamePreparation"
 import WebsiteAnalytics from "@/components/WebsiteAnalytics"
 import {
   getStaticLocaleRouteParams,
@@ -82,6 +83,7 @@ export default async function RootLayout({
           reloadOnOnline={false}
         >
           {children}
+          {!serviceWorkerIsDisabled && <InstalledGamePreparation />}
         </SerwistProvider>
         {process.env.VERCEL_ENV === "production" && <WebsiteAnalytics />}
       </body>
