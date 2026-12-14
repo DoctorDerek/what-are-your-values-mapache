@@ -115,7 +115,7 @@ export function createCompleteSeethingSwarmRuntimeClipTestSources(
             }),
         ),
       ])
-      .toSorted((first, second) => {
+      .sort((first, second) => {
         if (first.relativePath < second.relativePath) return -1
         if (first.relativePath > second.relativePath) return 1
         return 0

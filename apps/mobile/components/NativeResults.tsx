@@ -262,7 +262,7 @@ export default function NativeResults({
   const positionedValues = useMemo(
     () =>
       displayedElapsedMs === 0 && !areRowPositionsSettled
-        ? frame.values.toSorted(
+        ? [...frame.values].sort(
             (first, second) => first.value.entryRank - second.value.entryRank,
           )
         : frame.values,

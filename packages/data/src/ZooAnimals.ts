@@ -60,5 +60,5 @@ export type ZooAnimal = Readonly<{
 }>
 
 export const ZOO_ANIMALS = Object.freeze(
-  zooAnimalIds.toSorted().map((id) => Object.freeze({ id })),
+  [...zooAnimalIds].sort().map((id) => Object.freeze({ id })),
 )

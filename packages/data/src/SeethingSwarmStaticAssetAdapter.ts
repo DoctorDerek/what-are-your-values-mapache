@@ -44,7 +44,7 @@ function getRuntimeAssetPaths(registry: SeethingSwarmAnimalRegistry) {
         ({ relativePath }) => relativePath,
       ),
     ])
-    .toSorted()
+    .sort()
 }
 
 function assertLicensedSources<PlatformAsset>(
@@ -92,7 +92,7 @@ function assertTypographyOnlyAnimals(
         `Invalid SeethingSwarm typography-only placeholder for ${animal.animalId}: ${animal.placeholderId}`,
       )
     }
-    if (Object.keys(animal).toSorted().join(",") !== "animalId,placeholderId") {
+    if (Object.keys(animal).sort().join(",") !== "animalId,placeholderId") {
       throw new Error(
         `Invalid SeethingSwarm typography-only metadata for ${animal.animalId}`,
       )

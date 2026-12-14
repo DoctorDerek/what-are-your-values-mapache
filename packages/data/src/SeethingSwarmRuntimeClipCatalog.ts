@@ -148,7 +148,7 @@ function createCharacterClips<PlatformAsset>(
 ) {
   return Object.freeze(
     Object.entries(animal.animations)
-      .toSorted(([firstAnimationId], [secondAnimationId]) =>
+      .sort(([firstAnimationId], [secondAnimationId]) =>
         compareText(firstAnimationId, secondAnimationId),
       )
       .map(([animationId, animation]) => {
@@ -221,7 +221,7 @@ function createAuxiliaryEffectClips<PlatformAsset>(
 ) {
   return Object.freeze(
     Object.entries(animal.auxiliaryEffects ?? {})
-      .toSorted(([firstEffectId], [secondEffectId]) =>
+      .sort(([firstEffectId], [secondEffectId]) =>
         compareText(firstEffectId, secondEffectId),
       )
       .map(([effectId, effect]) => {
