@@ -1,5 +1,6 @@
 import { characterArtMember } from "@game/data/src/CharacterArtDelivery"
 import { afterEach, expect, it, vi } from "vitest"
+import acquireCharacterArt from "@/lib/AcquireCharacterArt"
 import { readRetainedArt, retainCharacterArt } from "@/lib/RetainedCharacterArt"
 import createWebCharacterArt, {
   decodeCharacterImage,
@@ -154,4 +155,43 @@ it("keeps a reopened member when an evicted decode rejects late", async () => {
   first.reject(new Error("superseded decode"))
   await expect(evicted).rejects.toThrow("superseded decode")
   expect(await art.loadImage(wand)).toBe(restored)
+})
+
+it("rejects incomplete offline storage even after the live game has usable art", async () => {
+  const bytes = Uint8Array.of(1).buffer
+  vi.mocked(readRetainedArt)
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(undefined)
+  vi.mocked(retainCharacterArt).mockResolvedValueOnce(undefined)
+  vi.stubGlobal("fetch", async () => new Response(bytes))
+  await expect(
+    acquireCharacterArt({ count: 1, digest: "lost" }),
+  ).rejects.toThrow("not retained")
+})
+
+it("makes an installed window wait for the website write before reading the same release", async () => {
+  const bytes = Uint8Array.of(1).buffer
+  const committed = Promise.withResolvers<void>()
+  let tail = Promise.resolve()
+  const locks = {
+    request: vi.fn(
+      (_key: string, run: () => Promise<void>) => (tail = tail.then(run)),
+    ),
+  }
+  vi.stubGlobal("navigator", { locks })
+  vi.mocked(readRetainedArt)
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(bytes)
+  vi.mocked(retainCharacterArt).mockReturnValueOnce(committed.promise)
+  const request = vi.fn(async () => new Response(bytes))
+  vi.stubGlobal("fetch", request)
+  const release = { count: 1, digest: "concurrent" }
+  const art = createWebCharacterArt(release)
+  await art.prepare()
+  const installed = acquireCharacterArt(release)
+  expect(locks.request).toHaveBeenCalledTimes(2)
+  expect(art.status()).toBe("ready")
+  committed.resolve()
+  await installed
+  expect(request).toHaveBeenCalledOnce()
 })
