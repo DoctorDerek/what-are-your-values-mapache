@@ -12,9 +12,13 @@ const { createSerwistRouteSpy, generatedServiceWorkerGetSpy } = vi.hoisted(
 
     return {
       generatedServiceWorkerGetSpy,
-      createSerwistRouteSpy: vi.fn(() => ({
-        GET: generatedServiceWorkerGetSpy,
-      })),
+      createSerwistRouteSpy: vi.fn(
+        (_options: {
+          esbuildOptions: { define: { INSTALLED_MANIFESTS: string } }
+        }) => ({
+          GET: generatedServiceWorkerGetSpy,
+        }),
+      ),
     }
   },
 )
@@ -30,6 +34,7 @@ describe("service-worker route", () => {
         "**/node_modules/**/*",
         "public/generated/character-art/**/*",
       ],
+      manifestTransforms: [expect.any(Function)],
       additionalPrecacheEntries: [
         {
           url: "/",
@@ -44,7 +49,15 @@ describe("service-worker route", () => {
       useNativeEsbuild: true,
       esbuildOptions: {
         sourcemap: false,
+        define: { INSTALLED_MANIFESTS: expect.any(String) },
       },
+    })
+    const [options] = createSerwistRouteSpy.mock.calls[0]!
+    expect(
+      JSON.parse(options.esbuildOptions.define.INSTALLED_MANIFESTS),
+    ).toMatchObject({
+      "/manifest.webmanifest": { start_url: "/" },
+      "/manifests/es-MX": { start_url: "/que-valoras-en-la-vida" },
     })
     expect(dynamic).toBe("force-static")
     expect(revalidate).toBe(false)
