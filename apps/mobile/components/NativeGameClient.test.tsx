@@ -111,6 +111,12 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
+async function acknowledgeCompleteErasure() {
+  const control = screen.getByLabelText(DELETE_ALL_DATA_ACKNOWLEDGMENT)
+  expect(control).toHaveProp("accessibilityRole", "switch")
+  await fireEvent(control, "valueChange", true)
+}
+
 async function openMenuDestination(
   user: ReturnType<typeof userEvent.setup>,
   destinationLabel: string,
@@ -759,13 +765,7 @@ describe("NativeGameClient file operations and destructive actions", () => {
         name: playerDataRecoveryCopy.actions.deleteAllData,
       }),
     )
-    await fireEvent(
-      screen.getByRole("switch", {
-        name: DELETE_ALL_DATA_ACKNOWLEDGMENT,
-      }),
-      "valueChange",
-      true,
-    )
+    await acknowledgeCompleteErasure()
     await user.press(
       screen.getByRole("button", {
         name: playerDataResetCopy["delete-all-data"].actionLabel,
@@ -1149,13 +1149,7 @@ describe("NativeGameClient file operations and destructive actions", () => {
       name: playerDataResetCopy["delete-all-data"].actionLabel,
     })
     expect(confirmDeletion).toBeDisabled()
-    await fireEvent(
-      screen.getByRole("switch", {
-        name: DELETE_ALL_DATA_ACKNOWLEDGMENT,
-      }),
-      "valueChange",
-      true,
-    )
+    await acknowledgeCompleteErasure()
     const acknowledgedDeletion = screen.getByRole("button", {
       name: playerDataResetCopy["delete-all-data"].actionLabel,
     })

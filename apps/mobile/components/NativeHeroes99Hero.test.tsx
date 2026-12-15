@@ -21,10 +21,6 @@ jest.mock("@/lib/ComposeNativeHeroes99", () => ({
 jest.mock("@/generated/heroes99/Heroes99Assets", () => ({
   HEROES99_ASSETS: { layers: {} },
 }))
-jest.mock("uniwind", () => ({
-  withUniwind: <T,>(component: T) => component,
-  useResolveClassNames: () => ({ height: 160, width: 90 }),
-}))
 
 const compose = jest.mocked(composeNativeHeroes99)
 const strip = {
@@ -155,18 +151,21 @@ describe("native hero preview", () => {
       />,
     )
     const hero = screen.getByRole("button", { name: "Your Heroes99 character" })
+    const defaultSize = 160
+    const frameWidth = strip.width * (defaultSize / strip.idleBounds.width)
+    expect(hero).toHaveStyle({ width: defaultSize, height: defaultSize })
     await fireEvent(image(), "load")
     await fireEvent(hero, "hoverIn")
     await act(async () => {
       jest.advanceTimersByTime(40)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -1020 }],
+      transform: [{ translateX: -6 * frameWidth }],
     })
     await fireEvent(hero, "hoverOut")
     await fireEvent.press(hero)
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -1020 }],
+      transform: [{ translateX: -6 * frameWidth }],
     })
     await act(async () => {
       jest.advanceTimersByTime(800)
@@ -176,7 +175,7 @@ describe("native hero preview", () => {
       jest.advanceTimersByTime(40)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -2040 }],
+      transform: [{ translateX: -12 * frameWidth }],
     })
     await act(async () => {
       jest.advanceTimersByTime(800)
@@ -186,14 +185,16 @@ describe("native hero preview", () => {
       jest.advanceTimersByTime(40)
     })
     expect(getAnimatedStyle(animation())).toMatchObject({
-      transform: [{ translateX: -3060 }],
+      transform: [{ translateX: -18 * frameWidth }],
     })
     await rerender(
       <NativeHeroes99Hero
         appearance={DEFAULT_HEROES99_APPEARANCE}
+        sizeClassName="h-24"
         shouldReduceMotion
       />,
     )
+    expect(hero).toHaveStyle({ width: 96, height: 96 })
     await fireEvent.press(hero)
     await act(async () => {
       jest.advanceTimersByTime(40)
@@ -204,15 +205,17 @@ describe("native hero preview", () => {
   })
 
   it("waits for the image, projects the complete poleaxe swing from the idle footing, and pauses in the background", async () => {
+    const bounds = { width: 90, height: 160 }
     const { unmount, rerender } = await render(
       <NativeHeroes99Hero
+        bounds={bounds}
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion={false}
       />,
     )
     expect(
       screen.getByRole("button", { name: "Your Heroes99 character" }),
-    ).toHaveStyle({ width: 90, height: 160 })
+    ).toHaveStyle(bounds)
     expect(image()).toHaveStyle({ width: 3740, height: 62 })
     expect(screen.getByTestId("heroes99-frame-viewport", hidden)).toHaveStyle({
       left: -28,
@@ -248,6 +251,7 @@ describe("native hero preview", () => {
     })
     await rerender(
       <NativeHeroes99Hero
+        bounds={bounds}
         appearance={DEFAULT_HEROES99_APPEARANCE}
         shouldReduceMotion
       />,
