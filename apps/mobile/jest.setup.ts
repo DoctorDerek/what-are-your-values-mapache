@@ -19,8 +19,5 @@ jest.mock(
     >("react-native-safe-area-context/jest/mock").default,
 )
 
-jest.mock("uniwind", () => ({
-  withUniwind: <ComponentType>(Component: ComponentType) => Component,
-}))
-
+jest.requireActual("./global.css")
 setUpTests()
