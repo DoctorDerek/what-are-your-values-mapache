@@ -17,6 +17,6 @@ concurrency:
 
 jobs:
   lighthouse:
-    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/lighthouse.yml@451abd174a5fb67b534e424cb3ffc337705e4200
+    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/lighthouse.yml@bd5c5d40a2c0f056d47e61e9f04d50ce13871ad0
     with:
       production-url: https://whatareyourvaluesmapache.com/
