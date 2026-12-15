@@ -46,20 +46,6 @@ jest.mock("expo-image", () => ({
   Image:
     jest.requireActual<typeof import("react-native")>("react-native").Image,
 }))
-jest.mock("uniwind", () => ({
-  withUniwind: <T,>(component: T) => component,
-  useResolveClassNames: () => ({ width: 80, height: 80 }),
-  useCSSVariable: () => [
-    "#009dae",
-    "#71dfe7",
-    "#c2fff9",
-    "#ffe652",
-    "#18233e",
-    "#384873",
-    "#1e1e1e",
-    "#ffffff",
-  ],
-}))
 const prepare = jest.mocked(prepareNativeValuesCard)
 const model: ValuesCardModel<number> = {
   title: "My Top Five Values",
@@ -103,10 +89,11 @@ it("previews GIF on native, changes content, saves and closes without committing
       onClose={close}
     />,
   )
-  expect(await screen.findByLabelText("My Top Five Values: Fun")).toHaveProp(
-    "source",
-    { uri: file.previewUri },
-  )
+  const preview = await screen.findByLabelText("My Top Five Values: Fun")
+  expect(preview).toHaveProp("source", { uri: file.previewUri })
+  expect(preview).toHaveStyle({ width: "100%", height: "100%" })
+  const palette = prepare.mock.calls[0]![1]
+  expect(preview.parent).toHaveStyle({ backgroundColor: palette.background })
   expect(
     screen.getByRole("checkbox", { name: "Include levels", checked: true }),
   ).toBeOnTheScreen()
