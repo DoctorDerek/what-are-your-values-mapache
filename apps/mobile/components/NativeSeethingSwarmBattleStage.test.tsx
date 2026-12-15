@@ -21,11 +21,12 @@ import {
   within,
 } from "@testing-library/react-native"
 import type { ComponentProps } from "react"
-import { AppState, Pressable, View, type AppStateStatus } from "react-native"
+import { AppState, Pressable, type AppStateStatus } from "react-native"
 import { getAnimatedStyle } from "react-native-reanimated"
 import NativeSeethingSwarmAssetPreparation from "@/components/NativeSeethingSwarmAssetPreparation"
 import NativeSeethingSwarmBattleStage from "@/components/NativeSeethingSwarmBattleStage"
 import NativeSeethingSwarmBattleVariation from "@/components/NativeSeethingSwarmBattleVariation"
+import mockBattleMeasurements from "@/test/mockBattleMeasurements"
 
 const pair = [
   createCanonicalValueId("pvcs-2011:mastery"),
@@ -131,17 +132,7 @@ let removeAppState: ReturnType<typeof jest.fn>
 beforeEach(() => {
   jest.useFakeTimers()
   AppState.currentState = "active"
-  jest.spyOn(View.prototype, "measureInWindow").mockImplementation(function (
-    this: View,
-    callback,
-  ) {
-    callback(
-      this.props.testID === "battle-combatant-first" ? 0 : 200,
-      0,
-      112,
-      112,
-    )
-  })
+  mockBattleMeasurements("horizontal")
   removeAppState = jest.fn()
   jest
     .spyOn(AppState, "addEventListener")
