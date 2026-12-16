@@ -4,7 +4,7 @@ import { getRenderedTextLines } from "./visible-text-bounds"
 
 test.use({
   viewport: { width: 320, height: 640 },
-  reducedMotion: "no-preference",
+  contextOptions: { reducedMotion: "no-preference" },
 })
 
 function setResultsPlayerId() {
@@ -260,10 +260,9 @@ test("battle results show committed progress without delaying either exit", asyn
   await page.getByRole("button", { name: /Stop/ }).click()
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible()
 
-  const row = page
-    .getByRole("list", { name: "Your value results" })
-    .getByRole("listitem")
-    .first()
+  const roster = page.getByRole("list", { name: "Your value results" })
+  const rows = roster.getByRole("listitem")
+  const row = rows.first()
   await expect(row.locator(".sr-only")).toContainText("Wealth")
   const counter = row.locator("span.absolute").filter({ hasText: /^#\d+$/ })
   const profile = page.getByRole("region", { name: "Profile progress" })
@@ -274,6 +273,9 @@ test("battle results show committed progress without delaying either exit", asyn
     )
   const startRank = await rank()
   const startWidth = await rankWidth()
+  const entryTop = (await row.boundingBox())!.y
+  const destinationTop = (await rows.nth(1).boundingBox())!.y
+  expect(entryTop).toBeGreaterThan(destinationTop)
   const startTravel = await row.evaluate((element: HTMLElement) =>
     element.style.getPropertyValue("--results-travel"),
   )
@@ -306,11 +308,16 @@ test("battle results show committed progress without delaying either exit", asyn
   await page.clock.runFor(3_150)
   await expect(counter).toHaveText("#1")
   expect(await rankWidth()).toBe(startWidth)
-  await expect(
-    page
-      .getByRole("list", { name: "Your value results" })
-      .getByRole("listitem"),
-  ).toHaveCount(103)
+  await expect(rows).toHaveCount(103)
+  await expect
+    .poll(async () => Math.abs((await row.boundingBox())!.y - destinationTop))
+    .toBeLessThan(1)
+  await expect(rows.nth(2)).toBeInViewport({ ratio: 1 })
+  expect(
+    await rows.evaluateAll((items) =>
+      items.every((item) => item.scrollWidth <= item.clientWidth),
+    ),
+  ).toBe(true)
   await expect(
     page.getByRole("region", { name: "Profile progress" }),
   ).toContainText("Profile XP 4")
