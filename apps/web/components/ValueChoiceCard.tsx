@@ -177,7 +177,7 @@ export const ValueChoiceCard = forwardRef<
                   ? localizedCopy.metadata.languageTag
                   : undefined
               }
-              className="col-start-1 row-start-2 mx-auto flow-root w-full max-w-full min-w-[min(100%,12rem)] pt-[clamp(0px,calc(100dvh-430px),0.5rem)] pr-[0.5ch] leading-tight font-black break-words hyphens-auto text-white drop-shadow-[4px_4px_0px_#000000] [hyphenate-limit-chars:6_3_3] xl:w-max xl:pt-0 xl:pr-0 xl:drop-shadow-[6px_6px_0px_#000000]"
+              className="col-start-1 row-start-2 mx-auto flow-root w-full max-w-full min-w-[min(100%,12rem)] py-(--battle-space) pr-[0.5ch] leading-tight font-black break-words hyphens-auto text-white drop-shadow-[4px_4px_0px_#000000] [hyphenate-limit-chars:6_3_3] xl:w-max xl:py-0 xl:pr-0 xl:drop-shadow-[6px_6px_0px_#000000]"
             >
               {getWrappableValueDisplayName(
                 value,
@@ -192,7 +192,7 @@ export const ValueChoiceCard = forwardRef<
           tabIndex={0}
           data-controller-scroll
           onKeyDown={handleBattleReadingKeyDown}
-          className="row-start-4 mx-auto mt-[clamp(4px,calc(100dvh-430px),0.5rem)] max-h-full min-h-0 w-full max-w-2xl self-start overflow-y-auto overscroll-contain border-2 border-white/20 bg-black/40 px-[min(0.75rem,3%)] py-[clamp(4px,calc(100dvh-430px),0.5rem)] text-(length:--battle-definition-font-size) leading-snug font-bold [overflow-wrap:anywhere] break-words hyphens-auto whitespace-pre-wrap text-white drop-shadow-[2px_2px_0px_#000000] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white xl:mt-0 xl:p-6 xl:leading-relaxed"
+          className="row-start-4 mx-auto max-h-full min-h-0 w-full max-w-2xl self-start overflow-y-auto overscroll-contain border-2 border-white/20 bg-black/40 px-[min(0.75rem,3%)] py-[max(4px,var(--battle-space))] text-(length:--battle-definition-font-size) leading-snug font-bold [overflow-wrap:anywhere] break-words hyphens-auto whitespace-pre-wrap text-white drop-shadow-[2px_2px_0px_#000000] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white xl:p-6 xl:leading-relaxed"
         >
           “{getValueDisplayDefinition(value, localizedCopy.values)}”
         </p>
