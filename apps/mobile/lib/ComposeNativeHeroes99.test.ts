@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { composeNativeHeroes99 } from "./ComposeNativeHeroes99"
 
 const renderer = vi.hoisted(() => {
-  const readPixels = vi.fn<() => Uint8Array>()
+  const readPixels = vi.fn<() => Uint8Array | null>()
   const createImage = () => ({
     dispose: vi.fn(),
     encodeToBase64: vi.fn(() => "synthetic-preview"),
@@ -122,7 +122,7 @@ describe("Heroes99 native composition lifecycle", () => {
     renderer.readPixels.mockReturnValue(new Uint8Array(800 * 680 * 4))
   })
 
-  it("uses one authored-art crop for idle and all three Home flourishes", async () => {
+  it("composes idle and all three Home flourishes with only the native aborted flag", async () => {
     const pixels = new Uint8Array(800 * 680 * 4)
     pixels[(6 * 800 + 40) * 4 + 3] = 255
     pixels[((7 * 40 + 30) * 800 + 72) * 4 + 3] = 255
@@ -130,7 +130,7 @@ describe("Heroes99 native composition lifecycle", () => {
     const result = await composeNativeHeroes99(
       DEFAULT_HEROES99_APPEARANCE,
       assets,
-      new AbortController().signal,
+      { aborted: false },
       "home",
     )
     expect(result).toMatchObject({ width: 33, height: 25 })
@@ -195,18 +195,46 @@ describe("Heroes99 native composition lifecycle", () => {
       expect(resource.dispose).toHaveBeenCalledOnce()
   })
 
-  it("retains no loaded data or surface when cancellation arrives during asset loading", async () => {
+  it("preserves the caller's reason when cancelled before loading any artwork", async () => {
     const controller = new AbortController()
-    renderer.state.onLoad = () => controller.abort()
+    const reason = new Error("Outfit changed")
+    controller.abort(reason)
     await expect(
       composeNativeHeroes99(
         DEFAULT_HEROES99_APPEARANCE,
         assets,
         controller.signal,
       ),
+    ).rejects.toBe(reason)
+    expect(renderer.fromURI).not.toHaveBeenCalled()
+    expect(renderer.state.surfaces[0]!.dispose).toHaveBeenCalledOnce()
+  })
+
+  it("releases the first layer and stops decoding when the native signal changes during loading", async () => {
+    const signal = { aborted: false }
+    renderer.state.onLoad = () => {
+      signal.aborted = true
+    }
+    await expect(
+      composeNativeHeroes99(DEFAULT_HEROES99_APPEARANCE, assets, signal),
     ).rejects.toMatchObject({ name: "AbortError" })
+    expect(renderer.fromURI).toHaveBeenCalledOnce()
     expect(renderer.state.images).toEqual([])
     expect(renderer.state.data[0]!.dispose).toHaveBeenCalledOnce()
+    expect(renderer.state.surfaces[0]!.dispose).toHaveBeenCalledOnce()
+  })
+
+  it("releases the sheet without creating a preview when Skia cannot read the pixels", async () => {
+    renderer.readPixels.mockReturnValueOnce(null)
+    await expect(
+      composeNativeHeroes99(
+        DEFAULT_HEROES99_APPEARANCE,
+        assets,
+        { aborted: false },
+        "home",
+      ),
+    ).rejects.toThrow("Hero pixels could not be read")
+    expect(renderer.state.surfaces).toHaveLength(1)
     expect(renderer.state.surfaces[0]!.dispose).toHaveBeenCalledOnce()
   })
 

@@ -22,10 +22,22 @@ import {
 } from "@shopify/react-native-skia"
 import { Image } from "react-native"
 
+type HeroCompositionSignal = Readonly<{
+  aborted: boolean
+  reason?: unknown
+}>
+
+function throwIfAborted(signal: HeroCompositionSignal) {
+  if (signal.aborted)
+    throw "reason" in signal
+      ? signal.reason
+      : new DOMException("Hero composition aborted", "AbortError")
+}
+
 export async function composeNativeHeroes99(
   appearance: Heroes99Appearance,
   assets: Heroes99RuntimeAssets<number>,
-  signal: AbortSignal,
+  signal: HeroCompositionSignal,
   mode: Heroes99PresentationMode = "idle",
 ) {
   const layers = getHeroes99LayerPaths(appearance).map((path) => {
@@ -44,12 +56,12 @@ export async function composeNativeHeroes99(
     const canvas = sheet.getCanvas()
     canvas.clear(Skia.Color("transparent"))
     for (const layer of layers) {
-      signal.throwIfAborted()
+      throwIfAborted(signal)
       const data = await Skia.Data.fromURI(
         Image.resolveAssetSource(layer.source).uri,
       )
       try {
-        signal.throwIfAborted()
+        throwIfAborted(signal)
         const image = Skia.Image.MakeImageFromEncoded(data)
         if (!image) throw new Error("Hero layer could not be decoded")
         try {
@@ -101,7 +113,7 @@ export async function composeNativeHeroes99(
         strip.flush()
         const preview = strip.makeImageSnapshot()
         try {
-          signal.throwIfAborted()
+          throwIfAborted(signal)
           return {
             bounds,
             idleBounds,
