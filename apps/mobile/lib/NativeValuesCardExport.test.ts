@@ -4,16 +4,23 @@ import {
   readValuesCardPalette,
   type ValuesCardModel,
 } from "@game/data/src/ValuesCard"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { valuesCardShareMachine } from "@game/machines/src/ValuesCardShareMachine"
+import { encodeGif } from "@game/utils/src/EncodeGif"
+import sharp from "sharp"
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest"
+import { createActor, waitFor } from "xstate"
 import { prepareNativeValuesCard } from "./NativeValuesCardExport"
 
 const native = vi.hoisted(() => {
   const dispose = vi.fn()
   const paragraphs: { value: string; dispose: ReturnType<typeof vi.fn> }[] = []
+  const sample = { width: 2, height: 1 }
   const canvas = {
     drawRect: vi.fn(),
     drawImageRectOptions: vi.fn(),
-    readPixels: vi.fn(() => new Uint8Array(8)),
+    readPixels: vi.fn<() => Uint8Array | null>(
+      () => new Uint8Array(sample.width * sample.height * 4),
+    ),
   }
   const snapshot = {
     encodeToBytes: vi.fn(() => new Uint8Array([137, 80, 78, 71])),
@@ -102,13 +109,8 @@ const native = vi.hoisted(() => {
     width: 20,
     height: 30,
   }))
-  const encode = vi.fn(
-    async ({ render }: { render: (frame: number) => Uint8Array }) => {
-      render(1)
-      return new Uint8Array([71, 73, 70])
-    },
-  )
   return {
+    sample,
     canvas,
     snapshot,
     surface,
@@ -126,7 +128,6 @@ const native = vi.hoisted(() => {
     share,
     available,
     compose,
-    encode,
   }
 })
 
@@ -154,7 +155,15 @@ vi.mock("@/lib/FluentMedalArtwork", () => ({
 vi.mock("./ComposeNativeHeroes99", () => ({
   composeNativeHeroes99: native.compose,
 }))
-vi.mock("@game/utils/src/EncodeGif", () => ({ encodeGif: native.encode }))
+vi.mock("@game/utils/src/EncodeGif", async (importOriginal) => {
+  const codec =
+    await importOriginal<typeof import("@game/utils/src/EncodeGif")>()
+  return {
+    encodeGif: vi.fn((options: Parameters<typeof codec.encodeGif>[0]) =>
+      codec.encodeGif({ ...options, ...native.sample }),
+    ),
+  }
+})
 vi.mock("@shopify/react-native-skia", () => ({
   AlphaType: { Unpremul: 0 },
   ColorType: { RGBA_8888: 0 },
@@ -227,7 +236,27 @@ const prepare = (
     signal,
   })
 
+function startCardShare() {
+  return createActor(valuesCardShareMachine, {
+    input: {
+      prepare: (options) => prepareNativeValuesCard(model, palette, options),
+    },
+  }).start()
+}
+
 beforeEach(() => {
+  vi.stubGlobal(
+    "AbortController",
+    class extends AbortController {
+      constructor() {
+        super()
+        Object.defineProperties(this.signal, {
+          throwIfAborted: { value: undefined },
+          reason: { value: undefined },
+        })
+      }
+    },
+  )
   vi.clearAllMocks()
   native.files.clear()
   native.directories.clear()
@@ -238,7 +267,79 @@ beforeEach(() => {
   })
 })
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe("native values-card files", () => {
+  it("prepares PNG through the share machine when a pending GIF is replaced on Android", async () => {
+    const loading = Promise.withResolvers<void>()
+    const release = vi.fn()
+    native.fromURI.mockImplementationOnce(async () => {
+      await loading.promise
+      return { dispose: release }
+    })
+    const actor = startCardShare()
+    expect(native.fromURI).toHaveBeenCalledWith("asset:1")
+    actor.send({ type: "CARD_SHARE.FORMAT", format: "png" })
+    const ready = await waitFor(actor, (state) => state.matches("Ready"))
+    const card = ready.context.artifact
+    assert.isNotNull(card)
+    expect(card.format).toBe("png")
+    expect(native.files.get(card.previewUri)).toEqual(
+      new Uint8Array([137, 80, 78, 71]),
+    )
+    loading.resolve()
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
+    expect(native.canvas.readPixels).not.toHaveBeenCalled()
+    expect(actor.getSnapshot().context.artifact).toBe(card)
+    expect(native.copy).not.toHaveBeenCalled()
+    expect(native.share).not.toHaveBeenCalled()
+    actor.send({ type: "CARD_SHARE.CLOSE" })
+    expect(native.directories.size).toBe(0)
+  })
+
+  it("stops before creating a file when PNG preparation is cancelled", async () => {
+    const controller = new AbortController()
+    native.snapshot.encodeToBytes.mockImplementationOnce(() => {
+      controller.abort()
+      return new Uint8Array()
+    })
+    await expect(
+      prepare(false, "png", controller.signal),
+    ).rejects.toMatchObject({
+      name: "AbortError",
+    })
+    expect(native.available).not.toHaveBeenCalled()
+    expect(native.files.size).toBe(0)
+    expect(native.directories.size).toBe(0)
+  })
+
+  it("reports a GIF read failure without staging a partial file", async () => {
+    native.canvas.readPixels.mockReturnValueOnce(null)
+    const actor = startCardShare()
+    const failed = await waitFor(actor, (state) => state.matches("Failed"))
+    expect(failed.context.error).toBe("Card pixels could not be read")
+    expect(failed.context.artifact).toBeNull()
+    expect(native.files.size).toBe(0)
+    expect(native.surface.dispose).toHaveBeenCalledOnce()
+    actor.send({ type: "CARD_SHARE.CLOSE" })
+  })
+
+  it("discards the temporary PNG if cancelled while checking share availability", async () => {
+    const controller = new AbortController()
+    native.available.mockImplementationOnce(async () => {
+      expect(native.files.size).toBe(1)
+      controller.abort()
+      return true
+    })
+    await expect(
+      prepare(false, "png", controller.signal),
+    ).rejects.toMatchObject({
+      name: "AbortError",
+    })
+    expect(native.files.size).toBe(0)
+    expect(native.directories.size).toBe(0)
+  })
+
   it("omits level text without mutating saved content or blocking file delivery", async () => {
     const original = structuredClone(model.values)
     const card = await prepare(
@@ -323,13 +424,17 @@ describe("native values-card files", () => {
   })
 
   it("uses the shared GIF loop and keeps its native still preview until sharing has finished", async () => {
-    const card = await prepare(true, "gif")
+    const actor = startCardShare()
+    const ready = await waitFor(actor, (state) => state.matches("Ready"))
+    const card = ready.context.artifact
+    assert.isNotNull(card)
+    expect(card.format).toBe("gif")
     expect(native.compose).toHaveBeenCalledWith(
       model.appearance,
       expect.anything(),
       expect.any(AbortSignal),
     )
-    expect(native.encode).toHaveBeenCalledWith(
+    expect(encodeGif).toHaveBeenCalledWith(
       expect.objectContaining({
         width: 1600,
         height: 900,
@@ -337,6 +442,16 @@ describe("native values-card files", () => {
         frameDurationMs: 160,
       }),
     )
+    const metadata = await sharp(native.files.get(card.previewUri), {
+      animated: true,
+    }).metadata()
+    expect(metadata).toMatchObject({
+      format: "gif",
+      width: native.sample.width,
+      pageHeight: native.sample.height,
+      pages: 24,
+      delay: Array(24).fill(160),
+    })
     expect(card.previewUri).not.toBe(card.stillPreviewUri)
     let complete: () => void = () => undefined
     native.share.mockImplementationOnce(
@@ -346,7 +461,7 @@ describe("native values-card files", () => {
         }),
     )
     const delivery = card.share()
-    card.dispose()
+    actor.send({ type: "CARD_SHARE.CLOSE" })
     expect(native.files.has(card.previewUri)).toBe(true)
     complete()
     expect(await delivery).toBe("handed-off")
