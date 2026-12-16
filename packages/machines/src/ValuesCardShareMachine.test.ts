@@ -155,26 +155,41 @@ describe("values-card share lifecycle", () => {
     actor.send({ type: "CARD_SHARE.CLOSE" })
   })
 
-  it("times out an unresponsive renderer and disposes its late result", async () => {
-    vi.useFakeTimers()
-    let complete: (file: PreparedValuesCard) => void = () => undefined
-    const file = artifact()
-    const actor = createActor(valuesCardShareMachine, {
-      input: {
-        prepare: () =>
-          new Promise((resolve) => {
-            complete = resolve
-          }),
-      },
-    }).start()
-    await vi.advanceTimersByTimeAsync(VALUES_CARD_PREPARATION_TIMEOUT_MS)
-    expect(actor.getSnapshot().matches("Failed")).toBe(true)
-    expect(actor.getSnapshot().context.error).toContain("too long")
-    complete(file)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(file.dispose).toHaveBeenCalledOnce()
-    actor.stop()
-  })
+  it.each(["retained", "dropped"])(
+    "reports the deadline when the controller's reason is %s and rejects a late file after retry",
+    async (reason) => {
+      vi.useFakeTimers()
+      const late = Promise.withResolvers<PreparedValuesCard>()
+      const discarded = artifact()
+      const kept = artifact()
+      const prepare = vi
+        .fn<PrepareValuesCard>()
+        .mockImplementationOnce(({ signal }) => {
+          if (reason === "dropped")
+            Object.defineProperty(signal, "reason", { value: undefined })
+          return late.promise
+        })
+        .mockResolvedValueOnce(kept)
+      const actor = createActor(valuesCardShareMachine, {
+        input: { prepare },
+      }).start()
+      await vi.advanceTimersByTimeAsync(VALUES_CARD_PREPARATION_TIMEOUT_MS)
+      expect(prepare.mock.calls[0][0].signal.aborted).toBe(true)
+      expect(actor.getSnapshot().matches("Failed")).toBe(true)
+      expect(actor.getSnapshot().context.error).toBe(
+        "Card preparation took too long. Please retry.",
+      )
+      actor.send({ type: "CARD_SHARE.RETRY" })
+      await waitFor(actor, (state) => state.matches("Ready"))
+      late.resolve(discarded)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(discarded.dispose).toHaveBeenCalledOnce()
+      expect(actor.getSnapshot().context.artifact).toBe(kept)
+      expect(actor.getSnapshot().context.error).toBeNull()
+      actor.send({ type: "CARD_SHARE.CLOSE" })
+      expect(kept.dispose).toHaveBeenCalledOnce()
+    },
+  )
 
   it("aborts obsolete preparation without adopting its late file", async () => {
     let complete: (file: PreparedValuesCard) => void = () => undefined
