@@ -32,16 +32,18 @@ import RankMedal from "@/components/RankMedal"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
+import createResultsRoster, { type ResultsCard } from "@/lib/ResultsRoster"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
-import resolveValuePortrait from "@/lib/ValuePortrait"
 
 function ResultsValueRow({
   frameValue,
+  card,
   runtimeClipCatalog,
   shouldReduceMotion,
   areRowPositionsSettled,
 }: {
   frameValue: BattleExitResultsFrameValue
+  card: ResultsCard
   runtimeClipCatalog: SeethingSwarmRuntimeClipCatalog<StaticImageData>
   shouldReduceMotion: boolean
   areRowPositionsSettled: boolean
@@ -62,16 +64,22 @@ function ResultsValueRow({
   const finalLevel = getLevelProgressFromXP(value.exitProgress.totalXp).level
   const rowStyle: CSSProperties & {
     "--results-row-stacking-order": number
-    "--results-entry-slot": number
-    "--results-final-slot": number
+    "--results-entry-index": number
+    "--results-final-index": number
+    "--results-entry-track": number
+    "--results-final-track": number
+    "--results-span": number
     "--results-travel": number
     "--results-lateral": string
     "--results-scale": number
     "--results-tick-duration": string
   } = {
     "--results-row-stacking-order": frameValue.stackingOrder,
-    "--results-entry-slot": value.entryRank - 1,
-    "--results-final-slot": value.exitRank - 1,
+    "--results-entry-index": value.entryRank - 1,
+    "--results-final-index": value.exitRank - 1,
+    "--results-entry-track": card.entryTrack,
+    "--results-final-track": card.finalTrack,
+    "--results-span": card.span,
     "--results-travel": frameValue.motion.travel,
     "--results-lateral": `${frameValue.motion.lateralPercentage}%`,
     "--results-scale": frameValue.motion.scale,
@@ -86,7 +94,7 @@ function ResultsValueRow({
       data-results-promoted={value.exitRank < value.entryRank || undefined}
       data-results-settled={areRowPositionsSettled || undefined}
       className={cx(
-        "results-card-motion relative z-(--results-row-stacking-order) [grid-row:calc(var(--results-final-slot)+1)] min-w-0 xl:min-h-28 content-center border-2 border-black bg-white p-1 shadow-[3px_3px_0_#000]",
+        "results-card-motion relative z-(--results-row-stacking-order) min-w-0 content-center border-2 border-black bg-white p-1 shadow-[3px_3px_0_#000] max-xl:row-span-(--results-span) xl:min-h-28",
         value.exitRank <= 5 &&
           "border-l-mapache-vivid-secondary-gold border-l-8",
       )}
@@ -113,13 +121,20 @@ function ResultsValueRow({
           catalog={runtimeClipCatalog}
           isAttended={isAttended}
           tapRequest={tapRequest}
-          portrait={resolveValuePortrait(value.definition, runtimeClipCatalog)}
+          portrait={card.portrait}
           shouldReduceMotion={shouldReduceMotion}
         />
-        <div className="flex min-w-0 flex-1 basis-14 flex-wrap items-center justify-between gap-x-1 [overflow-wrap:anywhere] xl:contents">
+        <div
+          className={cx(
+            "flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-1 [overflow-wrap:anywhere] xl:contents",
+            card.nameSpan > 1 ? "basis-auto" : "basis-14",
+          )}
+        >
           <span className="flex max-w-full flex-wrap items-center gap-x-0.5 xl:order-first xl:shrink-0 xl:flex-col xl:gap-y-0.5">
             <span className="text-mapache-vivid-dark relative text-center font-mono font-black tabular-nums xl:text-lg">
-              <span className="invisible">{frameValue.rankLabelPlaceholder}</span>
+              <span className="invisible">
+                {frameValue.rankLabelPlaceholder}
+              </span>
               <span className="absolute inset-0">#{rank}</span>
             </span>
             <span
@@ -240,6 +255,10 @@ export default function Results({
     results.presentationDurationMs,
   ])
 
+  const roster = useMemo(
+    () => createResultsRoster(results.values, runtimeClipCatalog),
+    [results.values, runtimeClipCatalog],
+  )
   const frame = useMemo(
     () =>
       projectBattleExitResultsFrame(
@@ -364,10 +383,11 @@ export default function Results({
               aria-label={RESULTS_COPY.rosterLabel}
               className="mx-[6%] my-2 grid auto-rows-fr grid-cols-1 gap-y-1"
             >
-              {frame.values.map((frameValue) => (
+              {frame.values.map((frameValue, index) => (
                 <ResultsValueRow
                   key={frameValue.value.definition.id}
                   frameValue={frameValue}
+                  card={roster[index]}
                   runtimeClipCatalog={runtimeClipCatalog}
                   shouldReduceMotion={shouldReduceMotion}
                   areRowPositionsSettled={

@@ -52,7 +52,13 @@
 }
 
 @utility results-card-motion {
-  --results-row-pitch: calc(100% + 0.25rem);
+  --results-row-pitch: calc(100% + --spacing(1));
+  --results-entry-slot: calc(var(--results-entry-track) / var(--results-span));
+  --results-final-slot: calc(var(--results-final-track) / var(--results-span));
+  @variant xl {
+    --results-entry-slot: var(--results-entry-index);
+    --results-final-slot: var(--results-final-index);
+  }
   --results-start-offset: calc(
     (var(--results-entry-slot) - var(--results-final-slot)) *
       var(--results-row-pitch)

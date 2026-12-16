@@ -1,9 +1,18 @@
+import { countGraphemes } from "unicode-segmenter/grapheme"
 import {
   getValueDisplayName,
   type ActiveValueDefinition,
   type CanonicalValueId,
   type LocalizedValueCopy,
 } from "./Value"
+
+const RESULTS_NAME_GRAPHEMES_PER_TRACK = 20
+
+export function getResultsNameTrackSpan(value: ActiveValueDefinition) {
+  return value.kind === "custom"
+    ? Math.ceil(countGraphemes(value.name) / RESULTS_NAME_GRAPHEMES_PER_TRACK)
+    : 1
+}
 
 const ENGLISH_VALUE_NAME_WORD_BREAKS: ReadonlyMap<string, string> = new Map([
   ["Acceptance", "Accep\u00adtance"],
