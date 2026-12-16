@@ -1,5 +1,6 @@
 /// <reference path="./gifenc.d.ts" />
 import { applyPalette, GIFEncoder, quantize } from "gifenc"
+import { throwIfAborted, type CancellationSignal } from "./ThrowIfAborted"
 
 const GIF_PALETTE_SAMPLE_BUDGET = 262_144
 
@@ -16,7 +17,7 @@ export async function encodeGif({
   readonly frameCount: number
   readonly frameDurationMs: number
   readonly render: (frame: number) => Uint8Array | Uint8ClampedArray
-  readonly signal: AbortSignal
+  readonly signal: CancellationSignal
 }): Promise<Uint8Array<ArrayBuffer>> {
   const encoder = GIFEncoder()
   const pixelsPerFrame = width * height
@@ -27,7 +28,7 @@ export async function encodeGif({
   const samples = new Uint8Array(samplesPerFrame * frameCount * 4)
   for (let frame = 0; frame < frameCount; frame++) {
     await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    signal.throwIfAborted()
+    throwIfAborted(signal)
     const pixels = render(frame)
     for (let sample = 0; sample < samplesPerFrame; sample++) {
       const source = Math.floor((sample * pixelsPerFrame) / samplesPerFrame) * 4
@@ -40,7 +41,7 @@ export async function encodeGif({
   const palette = quantize(samples, 256)
   for (let frame = 0; frame < frameCount; frame++) {
     await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    signal.throwIfAborted()
+    throwIfAborted(signal)
     const pixels = render(frame)
     encoder.writeFrame(applyPalette(pixels, palette), width, height, {
       palette,
@@ -48,7 +49,7 @@ export async function encodeGif({
       repeat: 0,
     })
   }
-  signal.throwIfAborted()
+  throwIfAborted(signal)
   encoder.finish()
   return encoder.bytes()
 }

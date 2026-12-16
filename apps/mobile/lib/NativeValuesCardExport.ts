@@ -16,6 +16,7 @@ import {
   type ValuesCardPainter,
 } from "@game/data/src/ValuesCardScene"
 import { encodeGif } from "@game/utils/src/EncodeGif"
+import { throwIfAborted } from "@game/utils/src/ThrowIfAborted"
 import {
   AlphaType,
   ColorType,
@@ -36,7 +37,7 @@ import { FLUENT_MEDAL_ARTWORK } from "@/lib/FluentMedalArtwork"
 async function loadImage(uri: string, signal: AbortSignal) {
   const data = await Skia.Data.fromURI(uri)
   try {
-    signal.throwIfAborted()
+    throwIfAborted(signal)
     const image = Skia.Image.MakeImageFromEncoded(data)
     if (!image) throw new Error("Card artwork could not be decoded")
     return image
@@ -198,14 +199,14 @@ export async function prepareNativeValuesCard(
               return pixels
             },
           })
-    signal.throwIfAborted()
+    throwIfAborted(signal)
     cache.create()
     const file = new File(cache, `my-values-card.${format}`)
     file.write(bytes)
     const still = format === "png" ? file : new File(cache, "preview.png")
     if (format === "gif") still.write(png)
     const canShare = await isAvailableAsync()
-    signal.throwIfAborted()
+    throwIfAborted(signal)
     let pendingDelivery = 0
     let disposed = false
     const removeCache = () => {

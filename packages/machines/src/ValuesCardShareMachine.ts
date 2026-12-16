@@ -6,6 +6,7 @@ import {
   type ValuesCardPreview,
 } from "@game/data/src/ValuesCard"
 import { getErrorMessage } from "@game/utils/src/Errors"
+import { throwIfAborted } from "@game/utils/src/ThrowIfAborted"
 import { assign, fromPromise, setup } from "xstate"
 
 export const VALUES_CARD_PREPARATION_TIMEOUT_MS = 30_000
@@ -35,23 +36,21 @@ type PreparationInput = ShareContext & {
 
 const prepare = fromPromise<PreparedValuesCard, PreparationInput>(
   async ({ input, signal }) => {
+    throwIfAborted(signal)
     const controller = new AbortController()
     const abort = () => controller.abort(signal.reason)
     signal.addEventListener("abort", abort, { once: true })
-    const timeout = setTimeout(
-      () =>
-        controller.abort(
-          new Error("Card preparation took too long. Please retry."),
-        ),
-      VALUES_CARD_PREPARATION_TIMEOUT_MS,
-    )
+    let timeoutError: Error | undefined
+    const timeout = setTimeout(() => {
+      timeoutError = new Error("Card preparation took too long. Please retry.")
+      controller.abort(timeoutError)
+    }, VALUES_CARD_PREPARATION_TIMEOUT_MS)
     let rejectAborted: () => void = () => undefined
     const aborted = new Promise<never>((_, reject) => {
-      rejectAborted = () => reject(controller.signal.reason)
+      rejectAborted = () => reject(timeoutError ?? controller.signal.reason)
       controller.signal.addEventListener("abort", rejectAborted, { once: true })
     })
     try {
-      signal.throwIfAborted()
       return await Promise.race([
         aborted,
         input
@@ -68,7 +67,7 @@ const prepare = fromPromise<PreparedValuesCard, PreparationInput>(
           .then((artifact) => {
             if (controller.signal.aborted) {
               artifact.dispose()
-              controller.signal.throwIfAborted()
+              throwIfAborted(controller.signal)
             }
             return artifact
           }),
