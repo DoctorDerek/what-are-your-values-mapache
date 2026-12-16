@@ -3,19 +3,76 @@
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import {
   getValueDisplayDefinition,
-  getValueDisplayName,
   type ActiveValueDefinition,
   type ValueId,
 } from "@game/data/src/Value"
-import { getWrappableValueDisplayName } from "@game/data/src/ValueNameTypography"
 import { getValueChoiceAccessibilityLabel } from "@game/machines/src/BattleAccessibilityPresentation"
 import type { BattleRewardPresentation } from "@game/machines/src/BattleRewardPresentation"
+import type { ValueChoicePosition } from "@game/machines/src/PlayerSettingsPresentation"
+import BattleChoiceHeading, {
+  type BattleChoiceHeadingParts,
+} from "@game/ui/src/BattleChoiceHeading"
 import { cx } from "classix"
 import { forwardRef, useId, type ReactNode } from "react"
 import { handleBattleReadingKeyDown } from "@/lib/BattleReadingInput"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
-export type ValueChoicePosition = "first" | "second"
+const headingParts: BattleChoiceHeadingParts = {
+  Badges: ({ hint, level }) => (
+    <span className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-start justify-between gap-x-2 xl:contents">
+      {hint ? (
+        <span
+          aria-hidden="true"
+          className="max-w-full min-w-0 xl:float-left xl:grid xl:w-(--choice-side-width) xl:max-w-none"
+        >
+          <span className="xl:col-start-1 xl:row-start-1">{hint}</span>
+          <span className="hidden xl:invisible xl:col-start-1 xl:row-start-1 xl:block">
+            {level}
+          </span>
+        </span>
+      ) : null}
+      <span
+        className={
+          hint
+            ? "ml-auto max-w-full xl:float-right xl:ml-0 xl:grid xl:w-(--choice-side-width) xl:max-w-none"
+            : "block w-full xl:float-left"
+        }
+      >
+        {hint ? (
+          <span
+            aria-hidden="true"
+            className="hidden xl:invisible xl:col-start-1 xl:row-start-1 xl:block"
+          >
+            {hint}
+          </span>
+        ) : null}
+        <span className="xl:col-start-1 xl:row-start-1">{level}</span>
+      </span>
+    </span>
+  ),
+  Badge: ({ children, className, hintSide }) => (
+    <span
+      className={cx(
+        "block [overflow-wrap:anywhere]",
+        !hintSide && "w-fit",
+        hintSide === "first" && "drop-shadow-[1px_1px_0px_#ffffff]",
+        hintSide === "second" && "drop-shadow-[1px_1px_0px_#000000]",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  ),
+  Name: ({ label, language, children }) => (
+    <h2
+      aria-label={label}
+      lang={language}
+      className="col-start-1 row-start-2 mx-auto flow-root w-full max-w-full min-w-[min(100%,12rem)] py-(--battle-space) pr-[0.5ch] leading-tight font-black break-words hyphens-auto text-white drop-shadow-[4px_4px_0px_#000000] [hyphenate-limit-chars:6_3_3] xl:w-max xl:py-0 xl:pr-0 xl:drop-shadow-[6px_6px_0px_#000000]"
+    >
+      {children}
+    </h2>
+  ),
+}
 
 type ValueChoiceCardProps = {
   position: ValueChoicePosition
@@ -54,36 +111,12 @@ export const ValueChoiceCard = forwardRef<
   const isFirst = position === "first"
   const { isAttended, attentionHandlers, acceptsClick } =
     useAnimalAttentionInput()
-  const displayName = getValueDisplayName(value, localizedCopy.values)
   const isWinner = isAnimating && winnerId === value.id
   const positionClasses = isFirst
     ? "bg-mapache-vivid-primary-cyan col-start-1 border-r-8 border-black"
     : "bg-mapache-vivid-primary-raspberry col-start-2"
-  const controlHintContrastClasses = isFirst
-    ? "text-black drop-shadow-[1px_1px_0px_#ffffff]"
-    : "text-white drop-shadow-[1px_1px_0px_#000000]"
   const accessibleDefinitionId = useId()
   const choiceId = useId()
-  const levelBadge = (
-    <span
-      className={cx(
-        "block w-fit max-w-full min-w-0 border-2 border-black bg-white px-2 py-1 text-sm font-black [overflow-wrap:anywhere] text-black shadow-[3px_3px_0px_0px_#000000] xl:border-4 xl:px-4 xl:py-2 xl:text-2xl xl:shadow-[6px_6px_0px_0px_#000000]",
-        controlHint ? "ml-auto" : "mx-auto",
-      )}
-    >
-      {localizedCopy.interfaceCopy.screen.valueLevel(String(level))}
-    </span>
-  )
-  const hintLabel = (
-    <span
-      className={cx(
-        "block min-w-0 border-2 border-transparent py-1 pr-2 text-center text-sm font-black [overflow-wrap:anywhere] uppercase xl:border-4 xl:py-2 xl:pr-0 xl:text-left xl:text-2xl",
-        controlHintContrastClasses,
-      )}
-    >
-      {controlHint}
-    </span>
-  )
 
   return (
     <div
@@ -136,55 +169,13 @@ export const ValueChoiceCard = forwardRef<
             )}
           />
           <div className="contents w-full min-w-0 xl:col-start-1 xl:row-start-1 xl:flow-root">
-            <span className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-start justify-between gap-x-2 xl:contents">
-              {controlHint ? (
-                <span
-                  aria-hidden="true"
-                  className="max-w-full min-w-0 xl:float-left xl:grid xl:w-(--choice-side-width) xl:max-w-none"
-                >
-                  <span className="xl:col-start-1 xl:row-start-1">
-                    {hintLabel}
-                  </span>
-                  <span className="hidden xl:invisible xl:col-start-1 xl:row-start-1 xl:block">
-                    {levelBadge}
-                  </span>
-                </span>
-              ) : null}
-              <span
-                className={
-                  controlHint
-                    ? "ml-auto max-w-full xl:float-right xl:ml-0 xl:grid xl:w-(--choice-side-width) xl:max-w-none"
-                    : "block w-full xl:float-left"
-                }
-              >
-                {controlHint ? (
-                  <span
-                    aria-hidden="true"
-                    className="hidden xl:invisible xl:col-start-1 xl:row-start-1 xl:block"
-                  >
-                    {hintLabel}
-                  </span>
-                ) : null}
-                <span className="xl:col-start-1 xl:row-start-1">
-                  {levelBadge}
-                </span>
-              </span>
-            </span>
-            <h2
-              aria-label={displayName}
-              lang={
-                value.kind === "canonical"
-                  ? localizedCopy.metadata.languageTag
-                  : undefined
-              }
-              className="col-start-1 row-start-2 mx-auto flow-root w-full max-w-full min-w-[min(100%,12rem)] py-(--battle-space) pr-[0.5ch] leading-tight font-black break-words hyphens-auto text-white drop-shadow-[4px_4px_0px_#000000] [hyphenate-limit-chars:6_3_3] xl:w-max xl:py-0 xl:pr-0 xl:drop-shadow-[6px_6px_0px_#000000]"
-            >
-              {getWrappableValueDisplayName(
-                value,
-                localizedCopy.values,
-                localizedCopy.metadata.languageTag,
-              )}
-            </h2>
+            <BattleChoiceHeading
+              value={value}
+              level={level}
+              controlHint={controlHint}
+              position={position}
+              parts={headingParts}
+            />
           </div>
         </button>
         <p

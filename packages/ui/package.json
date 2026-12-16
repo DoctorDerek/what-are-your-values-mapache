@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
+    "./src/BattleChoiceHeading": "./src/BattleChoiceHeading.tsx",
     "./src/ButtonAppearance": "./src/ButtonAppearance.ts",
     "./src/HubActions": "./src/HubActions.tsx",
     "./src/TextFieldAppearance": "./src/TextFieldAppearance.ts",
