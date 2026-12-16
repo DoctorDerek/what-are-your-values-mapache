@@ -21,7 +21,7 @@ import {
 } from "@game/machines/src/SeethingSwarmBattleExchange"
 import type { SeethingSwarmVariedRole } from "@game/machines/src/SeethingSwarmBattleVariation"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { AppState, View } from "react-native"
+import { AppState, ScrollView, View } from "react-native"
 import { usePreparedNativeSeethingSwarmBattle } from "@/components/NativeSeethingSwarmAssetPreparation"
 import NativeSeethingSwarmBattleTraveler from "@/components/NativeSeethingSwarmBattleTraveler"
 import { useNativeSeethingSwarmActiveBattle } from "@/components/NativeSeethingSwarmBattleVariation"
@@ -46,7 +46,6 @@ function NativeBattlePlayback({
   onResultComplete: () => void
   onRoleEntered: (animalId: ZooAnimalId, role: SeethingSwarmVariedRole) => void
   children: (combatants: {
-    height: number
     first: (isAttended: boolean, reward?: ReactNode) => ReactNode
     second: (isAttended: boolean, reward?: ReactNode) => ReactNode
   }) => ReactNode
@@ -208,7 +207,7 @@ function NativeBattlePlayback({
               onTravelComplete={handleTravelComplete}
             >
               {reward ? (
-                <View className="absolute bottom-full left-0 z-10 w-full pb-1">
+                <View className="absolute top-full left-0 z-10 w-full items-center pt-1">
                   {reward}
                 </View>
               ) : null}
@@ -251,17 +250,18 @@ function NativeBattlePlayback({
       },
   )
   return (
-    <View
+    <ScrollView
       testID="seething-swarm-battle-stage"
+      contentContainerClassName="grow"
+      removeClippedSubviews={false}
       onLayout={() => setLayoutRevision((revision) => revision + 1)}
-      className="relative mx-3 mt-3 min-h-0 flex-1 flex-row"
+      className="min-h-0 flex-1"
     >
       {children({
         first: combatants[0],
         second: combatants[1],
-        height: stageGeometry.height,
       })}
-    </View>
+    </ScrollView>
   )
 }
 
@@ -287,7 +287,6 @@ export default function NativeSeethingSwarmBattleStage({
   shouldReduceMotion: boolean
   onResultComplete: () => void
   children: (combatants: {
-    height: number
     first: (isAttended: boolean, reward?: ReactNode) => ReactNode
     second: (isAttended: boolean, reward?: ReactNode) => ReactNode
   }) => ReactNode

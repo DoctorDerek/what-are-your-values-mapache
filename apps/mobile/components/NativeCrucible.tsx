@@ -26,9 +26,9 @@ import { AccessibilityInfo, View } from "react-native"
 import MapacheScreen from "@/components/MapacheScreen"
 import NativeAchievementBanner from "@/components/NativeAchievementBanner"
 import NativeBattleActionBar from "@/components/NativeBattleActionBar"
+import NativeBattleChoices from "@/components/NativeBattleChoices"
 import { usePreparedNativeSeethingSwarmBattle } from "@/components/NativeSeethingSwarmAssetPreparation"
 import NativeSeethingSwarmBattleStage from "@/components/NativeSeethingSwarmBattleStage"
-import NativeValueChoiceCard from "@/components/NativeValueChoiceCard"
 
 const NATIVE_CONTROL_HINT_INPUT_MODALITY = "touch-pointer" as const
 
@@ -219,7 +219,7 @@ export default function NativeCrucible({
       accessibilityLabel={localizedCopy.interfaceCopy.screen.battle}
       accessibilityState={{ busy: isPersistencePending }}
     >
-      <View className="relative min-h-0 flex-1">
+      <View className="relative mx-1 mt-1 min-h-0 flex-1">
         <NativeSeethingSwarmBattleStage
           animationSpeed={state.context.activeAnimationSpeed}
           shouldSkipAnimation={state.context.shouldSkipCurrentAnimation}
@@ -232,37 +232,27 @@ export default function NativeCrucible({
           onResultComplete={handleAnimationComplete}
         >
           {(combatants) => (
-            <>
-              <NativeValueChoiceCard
-                ref={firstChoiceRef}
-                key={`first:${firstValueId}:${secondValueId}`}
-                position="first"
-                value={firstValue}
-                level={getLevelFromXP(firstProgress.totalXp)}
-                controlHint={firstControlHint}
-                winnerId={state.context.winnerId}
-                isEnabled={isInteractive}
-                isAnimating={isAnimating}
-                combatant={combatants.first}
-                combatantHeight={combatants.height}
-                reward={reward?.valueId === firstValueId ? reward : null}
-                onActivate={handleSelect}
-              />
-              <NativeValueChoiceCard
-                key={`second:${secondValueId}:${firstValueId}`}
-                position="second"
-                value={secondValue}
-                level={getLevelFromXP(secondProgress.totalXp)}
-                controlHint={secondControlHint}
-                winnerId={state.context.winnerId}
-                isEnabled={isInteractive}
-                isAnimating={isAnimating}
-                combatant={combatants.second}
-                combatantHeight={combatants.height}
-                reward={reward?.valueId === secondValueId ? reward : null}
-                onActivate={handleSelect}
-              />
-            </>
+            <NativeBattleChoices
+              key={`${firstValueId}:${secondValueId}`}
+              firstChoiceRef={firstChoiceRef}
+              first={{
+                value: firstValue,
+                level: getLevelFromXP(firstProgress.totalXp),
+                controlHint: firstControlHint,
+                combatant: combatants.first,
+              }}
+              second={{
+                value: secondValue,
+                level: getLevelFromXP(secondProgress.totalXp),
+                controlHint: secondControlHint,
+                combatant: combatants.second,
+              }}
+              winnerId={state.context.winnerId}
+              isEnabled={isInteractive}
+              isAnimating={isAnimating}
+              reward={reward}
+              onActivate={handleSelect}
+            />
           )}
         </NativeSeethingSwarmBattleStage>
         <NativeAchievementBanner

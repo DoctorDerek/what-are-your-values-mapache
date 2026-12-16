@@ -200,7 +200,7 @@ describe("NativeCrucible", () => {
     expect(
       screen.getByText(`“${getValueDisplayDefinition(secondValue)}”`),
     ).toBeOnTheScreen()
-    expect(screen.getAllByText("LVL 1")).toHaveLength(2)
+    expect(screen.getAllByText("Level 1")).toHaveLength(2)
     expect(screen.queryByText("Tap")).toBeNull()
 
     await user.press(firstChoice)
@@ -229,9 +229,8 @@ describe("NativeCrucible", () => {
     expect(tapHints).toHaveLength(2)
     for (const tapHint of tapHints) {
       expect(tapHint).toHaveProp("aria-hidden", true)
-      expect(tapHint.props.className).toContain("w-12")
-      expect(tapHint.props.className).toContain("xl:w-24")
-      expect(tapHint.props.className).not.toContain("opacity-0")
+      expect(tapHint).toHaveStyle({ textTransform: "uppercase" })
+      expect(tapHint).not.toHaveStyle({ opacity: 0 })
     }
 
     await rerender(<NativeCrucible {...props} controlHintPreference="off" />)
