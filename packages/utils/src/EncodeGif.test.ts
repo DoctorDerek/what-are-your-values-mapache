@@ -27,7 +27,34 @@ describe("portable GIF encoding", () => {
     expect(pixels[0]).toBeLessThan(pixels[8])
     expect(pixels[8]).toBeLessThan(pixels[16])
   })
-  it("honors cancellation between frames", async () => {
+  it.each([
+    ["palette sampling", 1],
+    ["frame writing", 3],
+    ["finalization", 4],
+  ] as const)(
+    "stops during %s with only a live aborted flag",
+    async (_, stopAfter) => {
+      const signal = { aborted: false }
+      let rendered = 0
+      await expect(
+        encodeGif({
+          width: 1,
+          height: 1,
+          frameCount: 2,
+          frameDurationMs: 160,
+          signal,
+          render: () => {
+            rendered++
+            if (rendered === stopAfter) signal.aborted = true
+            return new Uint8Array([0, 0, 0, 255])
+          },
+        }),
+      ).rejects.toMatchObject({ name: "AbortError" })
+      expect(rendered).toBe(stopAfter)
+    },
+  )
+
+  it("preserves the caller's cancellation reason before sampling", async () => {
     const controller = new AbortController()
     controller.abort(new Error("Cancelled"))
     await expect(
