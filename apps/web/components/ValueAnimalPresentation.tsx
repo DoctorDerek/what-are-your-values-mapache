@@ -27,9 +27,7 @@ export default function ValueAnimalPresentation({
 }) {
   const { ref: portraitRef, near: isNearViewport } = useAnimalViewport()
   const imagePath =
-    portrait.kind === "animal"
-      ? portrait.clip.relativePath
-      : null
+    portrait.kind === "animal" ? portrait.clip.relativePath : null
   const preparedStatus = useSeethingSwarmAssetStatus(imagePath ?? "")
   const [failedImagePath, setFailedImagePath] = useState<string | null>(null)
   const hasImageFailed =

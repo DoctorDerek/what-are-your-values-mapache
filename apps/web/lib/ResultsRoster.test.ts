@@ -40,7 +40,9 @@ function promoteCustomValue(name: string) {
 }
 
 it("moves each displaced card by the promoted card’s full span with or without portraits", () => {
-  const values = promoteCustomValue("🦝".repeat(CUSTOM_VALUE_NAME_MAX_GRAPHEMES))
+  const values = promoteCustomValue(
+    "🦝".repeat(CUSTOM_VALUE_NAME_MAX_GRAPHEMES),
+  )
   for (const catalog of [
     createSeethingSwarmTypographyOnlyRuntimeClipCatalog(),
     createSeethingSwarmTestCatalogForAnimals(ZOO_ANIMALS.map(({ id }) => id)),
