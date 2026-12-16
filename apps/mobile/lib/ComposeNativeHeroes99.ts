@@ -15,6 +15,10 @@ import {
 } from "@game/data/src/Heroes99RuntimeAssets"
 import { HEROES99_SPATIAL_ARCHITECTURE } from "@game/data/src/Heroes99SpatialArchitecture"
 import {
+  throwIfAborted,
+  type CancellationSignal,
+} from "@game/utils/src/ThrowIfAborted"
+import {
   AlphaType,
   ColorType,
   ImageFormat,
@@ -22,22 +26,10 @@ import {
 } from "@shopify/react-native-skia"
 import { Image } from "react-native"
 
-type HeroCompositionSignal = Readonly<{
-  aborted: boolean
-  reason?: unknown
-}>
-
-function throwIfAborted(signal: HeroCompositionSignal) {
-  if (signal.aborted)
-    throw "reason" in signal
-      ? signal.reason
-      : new DOMException("Hero composition aborted", "AbortError")
-}
-
 export async function composeNativeHeroes99(
   appearance: Heroes99Appearance,
   assets: Heroes99RuntimeAssets<number>,
-  signal: HeroCompositionSignal,
+  signal: CancellationSignal,
   mode: Heroes99PresentationMode = "idle",
 ) {
   const layers = getHeroes99LayerPaths(appearance).map((path) => {
