@@ -6,6 +6,7 @@ import {
   createInitialBattleCycle,
 } from "@game/machines/src/BattleCycle"
 import { projectBattlePair } from "@game/machines/src/BattleScheduler"
+import LocaleProvider from "@game/utils/src/LocaleContext"
 import { describe, expect, it, jest } from "@jest/globals"
 import {
   act,
@@ -14,7 +15,7 @@ import {
   screen,
   userEvent,
 } from "@testing-library/react-native"
-import { AccessibilityInfo, AppState } from "react-native"
+import { AccessibilityInfo, AppState, StyleSheet } from "react-native"
 import NativeCrucible from "@/components/NativeCrucible"
 import mockBattleMeasurements from "@/test/mockBattleMeasurements"
 
@@ -212,6 +213,61 @@ describe("NativeCrucible", () => {
       battleCycle.scheduler,
     )
   })
+
+  it.each(["first", "second"] as const)(
+    "keeps the Spanish comparison complete and accepts the %s animal as its choice",
+    async (side) => {
+      const props = createCrucibleProps(false)
+      const cycle = createInitialBattleCycle(
+        "00000000-0000-4000-8000-000000012944",
+      )
+      const pair = projectBattlePair(cycle.activeDeck, cycle.scheduler)
+      await render(
+        <LocaleProvider locale="es-MX">
+          <NativeCrucible
+            {...props}
+            activeDeck={cycle.activeDeck}
+            progressById={cycle.progressById}
+            battle={{ pair, scheduler: cycle.scheduler }}
+          />
+        </LocaleProvider>,
+      )
+
+      const choices = await screen.findAllByRole("button", { name: /^Elegir / })
+      expect(choices).toHaveLength(2)
+      expect(screen.getByLabelText("Cooperación")).toHaveStyle({
+        textShadowOffset: { width: 4, height: 4 },
+      })
+      expect(screen.getByLabelText("Independencia")).toBeOnTheScreen()
+      const levels = screen.getAllByText("Nivel 1")
+      expect(levels).toHaveLength(2)
+      for (const badge of levels) {
+        expect(badge).toHaveStyle({ marginLeft: "auto", marginRight: "auto" })
+      }
+      for (const definition of [
+        "trabajar en colaboración con otras personas",
+        "no depender de otras personas",
+      ]) {
+        const paragraph = screen.getByText(`“${definition}”`)
+        expect(StyleSheet.flatten(paragraph.props.style)).toMatchObject({
+          fontSize: 16,
+          lineHeight: expect.closeTo(22, 0),
+        })
+        expect(paragraph.props.numberOfLines).toBeUndefined()
+        expect(paragraph.props.allowFontScaling).not.toBe(false)
+      }
+      await fireEvent.press(
+        screen.getByTestId(`battle-combatant-${side}`, {
+          includeHiddenElements: true,
+        }),
+      )
+      expect(props.onWinnerSelected).toHaveBeenCalledTimes(1)
+      expect(props.onWinnerSelected).toHaveBeenCalledWith(
+        pair[side === "first" ? 0 : 1],
+        cycle.scheduler,
+      )
+    },
+  )
 
   it("shows touch hints only when Always is selected without changing card semantics", async () => {
     const props = createCrucibleProps(false)
