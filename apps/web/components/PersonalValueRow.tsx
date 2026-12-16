@@ -1,6 +1,5 @@
 "use client"
 
-import { resolveValueAnimalPresentation } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
 import ValueSummaryRow, {
@@ -11,6 +10,7 @@ import type { StaticImageData } from "next/image"
 import RankMedal from "@/components/RankMedal"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
+import resolveValuePortrait from "@/lib/ValuePortrait"
 
 const Group: ValueSummaryRowParts["Group"] = ({ children, className }) => (
   <div className={className}>{children}</div>
@@ -66,15 +66,11 @@ export default function PersonalValueRow({
         renderAnimal={(size) => (
           <span className="block" id={`${rowId}-presentation`}>
             <ValueAnimalPresentation
-              size={size}
               surface="card"
               catalog={catalog}
               isAttended={isAttended}
               tapRequest={tapRequest}
-              valuePresentation={resolveValueAnimalPresentation(
-                value.definition,
-                catalog,
-              )}
+              portrait={resolveValuePortrait(value.definition, catalog, size)}
               shouldReduceMotion={shouldReduceMotion}
             />
           </span>

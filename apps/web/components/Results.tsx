@@ -1,7 +1,6 @@
 "use client"
 
 import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
-import { resolveValueAnimalPresentation } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { getValueDisplayName } from "@game/data/src/Value"
@@ -33,6 +32,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
+import resolveValuePortrait from "@/lib/ValuePortrait"
 
 function ResultsValueRow({
   frameValue,
@@ -124,10 +124,7 @@ function ResultsValueRow({
           catalog={runtimeClipCatalog}
           isAttended={isAttended}
           tapRequest={tapRequest}
-          valuePresentation={resolveValueAnimalPresentation(
-            value.definition,
-            runtimeClipCatalog,
-          )}
+          portrait={resolveValuePortrait(value.definition, runtimeClipCatalog)}
           shouldReduceMotion={shouldReduceMotion}
         />
         <div className="min-w-0 flex-1 basis-24 [overflow-wrap:anywhere]">

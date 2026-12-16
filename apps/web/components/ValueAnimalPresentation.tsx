@@ -1,41 +1,34 @@
 "use client"
 
-import {
-  SEETHING_SWARM_ANIMAL_PRESENTATION_SIZES,
-  type SeethingSwarmAnimalPresentationSize,
-  type ValueAnimalPresentation as ValueAnimalPresentationData,
-} from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import { needsSeethingSwarmFallback } from "@game/machines/src/SeethingSwarmAssetPreparation"
-import { createSeethingSwarmSurfaceGeometry } from "@game/machines/src/SeethingSwarmBattleChoreography"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
 import { useState, type CSSProperties } from "react"
 import { useAnimalViewport } from "@/components/AnimalViewport"
 import { useSeethingSwarmAssetStatus } from "@/components/SeethingSwarmAssetPreparation"
 import SeethingSwarmHubAnimal from "@/components/SeethingSwarmHubAnimal"
+import type { ValuePortrait } from "@/lib/ValuePortrait"
 
 export default function ValueAnimalPresentation({
   catalog,
   isAttended,
   tapRequest = 0,
-  valuePresentation,
+  portrait,
   shouldReduceMotion,
   surface = "tile",
-  size = "standard",
 }: {
   catalog: SeethingSwarmRuntimeClipCatalog<StaticImageData>
   isAttended: boolean
   tapRequest?: number
-  valuePresentation: ValueAnimalPresentationData<StaticImageData>
+  portrait: ValuePortrait
   shouldReduceMotion: boolean
   surface?: "tile" | "card" | "catalog"
-  size?: SeethingSwarmAnimalPresentationSize
 }) {
   const { ref: portraitRef, near: isNearViewport } = useAnimalViewport()
   const imagePath =
-    valuePresentation.kind === "animal"
-      ? valuePresentation.clip.relativePath
+    portrait.kind === "animal"
+      ? portrait.clip.relativePath
       : null
   const preparedStatus = useSeethingSwarmAssetStatus(imagePath ?? "")
   const [failedImagePath, setFailedImagePath] = useState<string | null>(null)
@@ -43,13 +36,8 @@ export default function ValueAnimalPresentation({
     imagePath !== null &&
     (needsSeethingSwarmFallback(preparedStatus) ||
       failedImagePath === imagePath)
-  if (valuePresentation.kind === "typography-only") return null
-  const geometry = createSeethingSwarmSurfaceGeometry(
-    valuePresentation.animal,
-    "portrait",
-    size,
-  )
-  const { minimumSize } = SEETHING_SWARM_ANIMAL_PRESENTATION_SIZES[size]
+  if (portrait.kind === "typography-only") return null
+  const { geometry } = portrait
   const portraitStyle: CSSProperties & {
     "--animal-width": string
     "--animal-height": string
@@ -58,15 +46,15 @@ export default function ValueAnimalPresentation({
   } = {
     "--animal-width": `${geometry.width}px`,
     "--animal-height": `${geometry.height}px`,
-    "--portrait-width": `${Math.max(minimumSize, geometry.width)}px`,
-    "--portrait-height": `${Math.max(minimumSize, geometry.height)}px`,
+    "--portrait-width": `${portrait.width}px`,
+    "--portrait-height": `${portrait.height}px`,
   }
 
   return (
     <span
       ref={portraitRef}
       aria-hidden="true"
-      data-value-presentation={valuePresentation.kind}
+      data-value-presentation={portrait.kind}
       className={cx(
         "relative flex flex-none items-center",
         surface === "tile" && "bg-white shadow-[inset_0_0_0_4px_#000000]",
@@ -84,7 +72,7 @@ export default function ValueAnimalPresentation({
         {(isNearViewport || isAttended) && !hasImageFailed ? (
           <span className="h-(--animal-height) w-(--animal-width)">
             <SeethingSwarmHubAnimal
-              calmClip={valuePresentation.clip}
+              calmClip={portrait.clip}
               geometry={geometry}
               catalog={catalog}
               isAttended={isAttended}
