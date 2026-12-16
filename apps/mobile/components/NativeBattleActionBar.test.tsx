@@ -35,6 +35,8 @@ describe("NativeBattleActionBar", () => {
       "Stop",
     ])
     for (const actionName of ["Menu", "Undo", "Redo", "Stop"]) {
+      const action = screen.getByRole("button", { name: actionName })
+      expect(action).toHaveStyle({ minHeight: 48, minWidth: 44 })
       const label = screen.getByText(actionName)
 
       expect(label.props.adjustsFontSizeToFit).toBeUndefined()

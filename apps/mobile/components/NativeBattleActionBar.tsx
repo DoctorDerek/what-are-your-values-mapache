@@ -1,6 +1,6 @@
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import type { BattleAnimationSpeed } from "@game/machines/src/BattleAnimationSpeed"
-import { View } from "react-native"
+import { ScrollView, View } from "react-native"
 import NativeBattleSpeedControl from "@/components/NativeBattleSpeedControl"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
@@ -33,24 +33,23 @@ export default function NativeBattleActionBar({
   const localizedCopy = useLocaleCatalog()
 
   return (
-    <View
+    <ScrollView
       accessibilityLabel={localizedCopy.interfaceCopy.screen.battleActions}
-      className="w-full max-w-3xl shrink-0 gap-[min(8px,max(4px,calc(100vh-440px)))] self-center px-3 pt-[min(12px,max(4px,calc(100vh-440px)))] pb-[min(24px,max(12px,calc(100vh-440px)))] xl:gap-4 xl:px-6"
+      className="max-h-[60vh] w-full max-w-3xl shrink-0 grow-0 self-center"
+      contentContainerClassName="gap-[min(8px,max(4px,calc(100vh-440px)))] px-3 pt-(--battle-action-inset) pb-[calc(var(--battle-action-inset)+16px)] [--battle-action-inset:min(12px,max(4px,calc(10vh-50px)))] xl:gap-4 xl:px-6 xl:pt-3 xl:pb-7"
     >
       <View className="min-w-0 flex-row flex-wrap gap-2 xl:gap-4">
         <Button
           accessibilityLabel={localizedCopy.interfaceCopy.controlActions.menu}
-          className="grow basis-auto"
           disabled={!canOpenMenu}
           size="battle"
-          variant="secondary"
+          variant="outline"
           onPress={onOpenMenu}
         >
           <Text>{localizedCopy.interfaceCopy.controlActions.menu}</Text>
         </Button>
         <Button
           accessibilityLabel={localizedCopy.interfaceCopy.controlActions.redo}
-          className="grow basis-auto"
           disabled={!canRedo}
           size="battle"
           variant="outline"
@@ -60,7 +59,6 @@ export default function NativeBattleActionBar({
         </Button>
         <Button
           accessibilityLabel={localizedCopy.interfaceCopy.controlActions.undo}
-          className="grow basis-auto"
           disabled={!canUndo}
           size="battle"
           variant="outline"
@@ -77,7 +75,6 @@ export default function NativeBattleActionBar({
         />
         <Button
           accessibilityLabel={localizedCopy.interfaceCopy.controlActions.stop}
-          className="grow basis-auto"
           disabled={!canStop}
           size="battle"
           variant="destructive"
@@ -86,6 +83,6 @@ export default function NativeBattleActionBar({
           <Text>{localizedCopy.interfaceCopy.controlActions.stop}</Text>
         </Button>
       </View>
-    </View>
+    </ScrollView>
   )
 }
