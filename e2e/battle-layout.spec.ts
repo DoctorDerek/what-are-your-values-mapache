@@ -10,7 +10,11 @@ import { test } from "./fixtures"
 import { installPaintedAnimalBounds } from "./painted-animal-bounds"
 import { getRenderedTextLines } from "./visible-text-bounds"
 
-test.use({ serviceWorkers: "block", reducedMotion: "reduce", hasTouch: true })
+test.use({
+  serviceWorkers: "block",
+  contextOptions: { reducedMotion: "reduce" },
+  hasTouch: true,
+})
 
 const battleViewports: {
   width: number
@@ -91,7 +95,7 @@ for (const viewport of battleViewports) {
         animal.locator('[data-battle-active-clip="true"] img'),
       ).toBeVisible()
     const geometry = await battle.evaluate((element) => {
-      const rect = (target: Element) => {
+      const rect = (target: Element | Range) => {
         const { top, bottom, left, right, width, height } =
           target.getBoundingClientRect()
         return { top, bottom, left, right, width, height }
@@ -103,7 +107,24 @@ for (const viewport of battleViewports) {
         scrollHeight: region.scrollHeight,
         clientHeight: region.clientHeight,
         definitions: [...element.querySelectorAll("[data-value-card] p")].map(
-          rect,
+          (paragraph) => {
+            const box = rect(paragraph)
+            const range = document.createRange()
+            range.selectNodeContents(paragraph)
+            const top = box.top + paragraph.clientTop
+            const left = box.left + paragraph.clientLeft
+            return {
+              bottom: box.bottom,
+              text: rect(range),
+              visible: {
+                top,
+                left,
+                bottom: top + paragraph.clientHeight,
+                right: left + paragraph.clientWidth,
+              },
+              overflow: paragraph.scrollHeight - paragraph.clientHeight,
+            }
+          },
         ),
         animals: [...element.querySelectorAll("[data-combatant-side]")].map(
           rect,
@@ -128,6 +149,14 @@ for (const viewport of battleViewports) {
     } else {
       expect(topSpace).toBeGreaterThanOrEqual(7)
       expect(topSpace).toBeLessThanOrEqual(25)
+      for (const { text, visible, overflow } of geometry.definitions) {
+        expect(text.height).toBeGreaterThan(0)
+        expect(overflow).toBeLessThanOrEqual(1)
+        expect(text.top).toBeGreaterThanOrEqual(visible.top - 1)
+        expect(text.bottom).toBeLessThanOrEqual(visible.bottom + 1)
+        expect(text.left).toBeGreaterThanOrEqual(visible.left - 1)
+        expect(text.right).toBeLessThanOrEqual(visible.right + 1)
+      }
     }
     const [menu, redo, undo, ...speedAndStop] = geometry.actions
     const stop = speedAndStop.at(-1)!
