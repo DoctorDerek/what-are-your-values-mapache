@@ -4,6 +4,7 @@ import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { getValueDisplayName } from "@game/data/src/Value"
+import { getWrappableValueDisplayName } from "@game/data/src/ValueNameTypography"
 import {
   BATTLE_RESULTS_PRESENTATION_TICK_MS,
   projectBattleExitResultsFrame,
@@ -85,7 +86,7 @@ function ResultsValueRow({
       data-results-promoted={value.exitRank < value.entryRank || undefined}
       data-results-settled={areRowPositionsSettled || undefined}
       className={cx(
-        "results-card-motion relative z-(--results-row-stacking-order) [grid-row:calc(var(--results-final-slot)+1)] min-h-28 min-w-0 content-center border-2 border-black bg-white p-1 shadow-[3px_3px_0_#000]",
+        "results-card-motion relative z-(--results-row-stacking-order) [grid-row:calc(var(--results-final-slot)+1)] min-w-0 xl:min-h-28 content-center border-2 border-black bg-white p-1 shadow-[3px_3px_0_#000]",
         value.exitRank <= 5 &&
           "border-l-mapache-vivid-secondary-gold border-l-8",
       )}
@@ -106,20 +107,8 @@ function ResultsValueRow({
       </span>
       <div
         aria-hidden="true"
-        className="flex min-w-0 flex-wrap items-center gap-2"
+        className="flex min-w-0 flex-wrap items-center gap-1 xl:gap-2"
       >
-        <span className="flex shrink-0 flex-col items-center gap-0.5">
-          <span className="text-mapache-vivid-dark relative text-center font-mono text-lg font-black tabular-nums">
-            <span className="invisible">{frameValue.rankLabelPlaceholder}</span>
-            <span className="absolute inset-0">#{rank}</span>
-          </span>
-          <span
-            className="size-6"
-            data-results-medal={frameValue.medal ?? "none"}
-          >
-            {frameValue.medal && <RankMedal color={frameValue.medal} />}
-          </span>
-        </span>
         <ValueAnimalPresentation
           catalog={runtimeClipCatalog}
           isAttended={isAttended}
@@ -127,31 +116,49 @@ function ResultsValueRow({
           portrait={resolveValuePortrait(value.definition, runtimeClipCatalog)}
           shouldReduceMotion={shouldReduceMotion}
         />
-        <div className="min-w-0 flex-1 basis-24 [overflow-wrap:anywhere]">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <span className="text-mapache-vivid-dark min-w-0 font-black">
-              {getValueDisplayName(value.definition, localizedCopy.values)}
+        <div className="flex min-w-0 flex-1 basis-14 flex-wrap items-center justify-between gap-x-1 [overflow-wrap:anywhere] xl:contents">
+          <span className="flex max-w-full flex-wrap items-center gap-x-0.5 xl:order-first xl:shrink-0 xl:flex-col xl:gap-y-0.5">
+            <span className="text-mapache-vivid-dark relative text-center font-mono font-black tabular-nums xl:text-lg">
+              <span className="invisible">{frameValue.rankLabelPlaceholder}</span>
+              <span className="absolute inset-0">#{rank}</span>
             </span>
-            <span className="text-mapache-vivid-dark text-sm font-bold">
-              {localizedCopy.interfaceCopy.screen.valueLevel(integer(level))}
+            <span
+              className="size-6"
+              data-results-medal={frameValue.medal ?? "none"}
+            >
+              {frameValue.medal && <RankMedal color={frameValue.medal} />}
+            </span>
+          </span>
+          <div className="min-w-0 flex-1 basis-24 max-xl:contents">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 max-xl:contents">
+              <span className="text-mapache-vivid-dark min-w-0 font-black max-xl:order-first max-xl:mb-0.5 max-xl:w-full max-xl:leading-tight">
+                {getWrappableValueDisplayName(
+                  value.definition,
+                  localizedCopy.values,
+                  localizedCopy.metadata.languageTag,
+                )}
+              </span>
+              <span className="text-mapache-vivid-dark text-sm font-bold">
+                {localizedCopy.interfaceCopy.screen.valueLevel(integer(level))}
+              </span>
+            </div>
+            <Progress
+              value={frameValue.levelBarPercentage}
+              className="mt-1 h-2 border border-black bg-white"
+              indicatorClassName={cx(
+                "bg-mapache-vivid-primary-raspberry",
+                frameValue.didCrossLevel
+                  ? "transition-none"
+                  : "transition-transform duration-75",
+              )}
+            />
+            <span className="text-mapache-vivid-dark text-xs">
+              {localizedCopy.interfaceCopy.screen.xpFraction(
+                integer(earnedXpTowardNextLevel),
+                integer(requiredXpForNextLevel),
+              )}
             </span>
           </div>
-          <Progress
-            value={frameValue.levelBarPercentage}
-            className="mt-1 h-2 border border-black bg-white"
-            indicatorClassName={cx(
-              "bg-mapache-vivid-primary-raspberry",
-              frameValue.didCrossLevel
-                ? "transition-none"
-                : "transition-transform duration-75",
-            )}
-          />
-          <span className="text-mapache-vivid-dark text-xs">
-            {localizedCopy.interfaceCopy.screen.xpFraction(
-              integer(earnedXpTowardNextLevel),
-              integer(requiredXpForNextLevel),
-            )}
-          </span>
         </div>
       </div>
     </li>
