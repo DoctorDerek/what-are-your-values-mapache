@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { composeNativeHeroes99 } from "./ComposeNativeHeroes99"
 
 const renderer = vi.hoisted(() => {
-  const readPixels = vi.fn<() => Uint8Array>()
+  const readPixels = vi.fn<() => Uint8Array | null>()
   const createImage = () => ({
     dispose: vi.fn(),
     encodeToBase64: vi.fn(() => "synthetic-preview"),
@@ -221,6 +221,20 @@ describe("Heroes99 native composition lifecycle", () => {
     expect(renderer.fromURI).toHaveBeenCalledOnce()
     expect(renderer.state.images).toEqual([])
     expect(renderer.state.data[0]!.dispose).toHaveBeenCalledOnce()
+    expect(renderer.state.surfaces[0]!.dispose).toHaveBeenCalledOnce()
+  })
+
+  it("releases the sheet without creating a preview when Skia cannot read the pixels", async () => {
+    renderer.readPixels.mockReturnValueOnce(null)
+    await expect(
+      composeNativeHeroes99(
+        DEFAULT_HEROES99_APPEARANCE,
+        assets,
+        { aborted: false },
+        "home",
+      ),
+    ).rejects.toThrow("Hero pixels could not be read")
+    expect(renderer.state.surfaces).toHaveLength(1)
     expect(renderer.state.surfaces[0]!.dispose).toHaveBeenCalledOnce()
   })
 
