@@ -158,7 +158,7 @@ export default function NativeResults({
 
   const header = (
     <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
-      <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2">
+      <View className="min-w-0 shrink grow basis-36 flex-row flex-wrap items-center gap-x-2">
         <Text
           accessibilityRole="header"
           className="text-mapache-vivid-primary-cyan text-2xl font-black"
@@ -166,6 +166,7 @@ export default function NativeResults({
           {RESULTS_COPY.heading}
         </Text>
         <Animated.View
+          className="max-w-full"
           style={saveConfirmationStyle}
           pointerEvents="none"
           accessibilityElementsHidden={!isSaveConfirmationVisible}
@@ -216,27 +217,28 @@ export default function NativeResults({
       <View className="max-h-[65%] min-h-0 shrink-0 flex-col">
         <ScrollView
           className="max-h-[40vh] shrink-0 grow-0"
-          contentContainerClassName="flex-row flex-wrap gap-2 pt-2 pb-2"
+          contentContainerClassName="flex-row flex-wrap gap-2 py-2 pr-2"
+          onScrollBeginDrag={settleRowPositions}
         >
           <Button
             size="compact"
-            className="basis-readable-action min-w-0 flex-1"
+            className="basis-readable-action min-w-0 shrink grow px-0.5"
             onPress={onSeeValues}
             onFocus={settleRowPositions}
           >
-            <Text>{RESULTS_COPY.seeValuesAction}</Text>
+            <Text className="text-center text-base font-black text-black">{RESULTS_COPY.seeValuesAction}</Text>
           </Button>
           <Button
             size="compact"
             variant="outline"
-            className="basis-readable-action min-w-0 flex-1"
+            className="basis-readable-action min-w-0 shrink grow px-0.5"
             onPress={onKeepBattling}
             onFocus={settleRowPositions}
           >
-            <Text>{RESULTS_COPY.keepBattlingAction}</Text>
+            <Text className="text-center text-base font-black text-black">{RESULTS_COPY.keepBattlingAction}</Text>
           </Button>
         </ScrollView>
-        <ScrollView className="max-h-[25vh] min-h-0 shrink grow-0">
+        <ScrollView className="max-h-[25vh] min-h-0 shrink grow-0" onScrollBeginDrag={settleRowPositions}>
           <View
             accessible
             accessibilityLabel={localizedCopy.interfaceCopy.screen.resultSummary(
@@ -247,13 +249,13 @@ export default function NativeResults({
             )}
             className="border-2 border-black bg-white p-2"
           >
-            <View className="flex-row flex-wrap justify-between gap-x-3">
+            <View className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <Text className="text-lg font-black text-black">
                 {RESULTS_COPY.profileLevel(integer(profileProgress.level))}
               </Text>
-              <Text className="text-base font-semibold text-black">
+              <Text className="text-sm font-semibold text-black">
                 {RESULTS_COPY.profileXp(integer(frame.profileXp))} ·{" "}
-                {changeLabel}
+                <Text className="text-mapache-vivid-primary-raspberry font-black">{changeLabel}</Text>
               </Text>
             </View>
             <NativeResultsProgress
