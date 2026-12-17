@@ -31,6 +31,7 @@ import Animated, {
 } from "react-native-reanimated"
 import MapacheScreen from "@/components/MapacheScreen"
 import NativeRankMedal from "@/components/NativeRankMedal"
+import NativeResultsProgress from "@/components/NativeResultsProgress"
 import NativeResultsValueCell from "@/components/NativeResultsValueCell"
 import NativeSeethingSwarmHubAnimal from "@/components/NativeSeethingSwarmHubAnimal"
 import { Button } from "@/components/ui/button"
@@ -123,13 +124,10 @@ function NativeResultsValueRow({
             {localizedCopy.interfaceCopy.screen.valueLevel(integer(level))}
           </Text>
         </View>
-        <View className="mt-1 h-2 flex-row overflow-hidden border border-black bg-white">
-          <View
-            className="bg-mapache-vivid-primary-raspberry"
-            style={{ flex: frameValue.levelBarPercentage }}
-          />
-          <View style={{ flex: 100 - frameValue.levelBarPercentage }} />
-        </View>
+        <NativeResultsProgress
+          percentage={frameValue.levelBarPercentage}
+          surface="value"
+        />
         <Text className="text-xs text-black">
           {localizedCopy.interfaceCopy.screen.xpFraction(
             integer(earnedXpTowardNextLevel),
@@ -371,13 +369,10 @@ export default function NativeResults({
                 {changeLabel}
               </Text>
             </View>
-            <View className="mt-1 h-3 flex-row overflow-hidden border border-black">
-              <View
-                className="bg-mapache-vivid-primary-raspberry"
-                style={{ flex: frame.profileLevelBarPercentage }}
-              />
-              <View style={{ flex: 100 - frame.profileLevelBarPercentage }} />
-            </View>
+            <NativeResultsProgress
+              percentage={frame.profileLevelBarPercentage}
+              surface="profile"
+            />
           </View>
         </ScrollView>
       </View>
