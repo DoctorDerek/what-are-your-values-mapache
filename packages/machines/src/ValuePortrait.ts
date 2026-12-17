@@ -5,22 +5,22 @@ import {
 } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { ActiveValueDefinition } from "@game/data/src/Value"
-import { createSeethingSwarmSurfaceGeometry } from "@game/machines/src/SeethingSwarmBattleChoreography"
-import type { StaticImageData } from "next/image"
+import { createSeethingSwarmSurfaceGeometry } from "./SeethingSwarmBattleChoreography"
 
-export default function resolveValuePortrait(
+export default function resolveValuePortrait<PlatformAsset>(
   definition: ActiveValueDefinition,
-  catalog: SeethingSwarmRuntimeClipCatalog<StaticImageData>,
+  catalog: SeethingSwarmRuntimeClipCatalog<PlatformAsset>,
   size: SeethingSwarmAnimalPresentationSize = "standard",
 ) {
   const presentation = resolveValueAnimalPresentation(definition, catalog)
-  if (presentation.kind === "typography-only") return presentation
+  const { minimumSize } = SEETHING_SWARM_ANIMAL_PRESENTATION_SIZES[size]
+  if (presentation.kind === "typography-only")
+    return { ...presentation, width: minimumSize, height: minimumSize }
   const geometry = createSeethingSwarmSurfaceGeometry(
     presentation.animal,
     "portrait",
     size,
   )
-  const { minimumSize } = SEETHING_SWARM_ANIMAL_PRESENTATION_SIZES[size]
   return {
     ...presentation,
     geometry,
@@ -29,4 +29,6 @@ export default function resolveValuePortrait(
   }
 }
 
-export type ValuePortrait = ReturnType<typeof resolveValuePortrait>
+export type ValuePortrait<PlatformAsset> = ReturnType<
+  typeof resolveValuePortrait<PlatformAsset>
+>
