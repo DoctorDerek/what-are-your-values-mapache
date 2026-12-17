@@ -15,6 +15,7 @@ import {
   RESULTS_SAVE_CONFIRMATION_FADE_MS,
 } from "@game/machines/src/ResultsSaveStatus"
 import ResultsValueFeedback, {
+  RESULTS_TRAVEL_INSET,
   type ResultsValueFeedbackParts,
 } from "@game/ui/src/ResultsValueFeedback"
 import usePresentationElapsedTime from "@game/utils/src/usePresentationElapsedTime"
@@ -378,7 +379,10 @@ export default function Results({
           >
             <ol
               aria-label={RESULTS_COPY.rosterLabel}
-              className="mx-[6%] my-2 grid auto-rows-fr grid-cols-1 gap-y-1"
+              className={cx(
+                RESULTS_TRAVEL_INSET,
+                "my-2 grid auto-rows-fr grid-cols-1 gap-y-1",
+              )}
             >
               {frame.values.map((frameValue, index) => (
                 <ResultsValueRow

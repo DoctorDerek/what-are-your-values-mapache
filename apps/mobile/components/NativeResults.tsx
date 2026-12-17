@@ -1,28 +1,18 @@
 import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
-import {
-  resolveValueAnimalPresentation,
-  SEETHING_SWARM_HUB_TILE_SIZE,
-} from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import { getValueDisplayName } from "@game/data/src/Value"
-import { getResultsValueAccessibilityLabel } from "@game/machines/src/BattleAccessibilityPresentation"
 import {
   BATTLE_RESULTS_PRESENTATION_TICK_MS,
   projectBattleExitResultsFrame,
   type BattleExitResults,
-  type BattleExitResultsFrameValue,
 } from "@game/machines/src/BattleExitResults"
 import {
   getResultsSaveConfirmationRemainingMs,
   RESULTS_SAVE_CONFIRMATION_FADE_MS,
 } from "@game/machines/src/ResultsSaveStatus"
-import { createSeethingSwarmSurfaceGeometry } from "@game/machines/src/SeethingSwarmBattleChoreography"
-import { getLevelProgressFromXP } from "@game/utils/src/LevelMath"
 import usePresentationElapsedTime from "@game/utils/src/usePresentationElapsedTime"
-import { cx } from "classix"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { FlatList, Pressable, ScrollView, View } from "react-native"
+import { FlatList, ScrollView, View } from "react-native"
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -30,114 +20,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated"
 import MapacheScreen from "@/components/MapacheScreen"
-import NativeRankMedal from "@/components/NativeRankMedal"
 import NativeResultsProgress from "@/components/NativeResultsProgress"
 import NativeResultsValueCell from "@/components/NativeResultsValueCell"
-import NativeSeethingSwarmHubAnimal from "@/components/NativeSeethingSwarmHubAnimal"
+import NativeResultsValueRow from "@/components/NativeResultsValueRow"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
-import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
-
-function NativeResultsValueRow({
-  frameValue,
-  runtimeClipCatalog,
-  shouldReduceMotion,
-  onFocus,
-}: {
-  frameValue: BattleExitResultsFrameValue
-  runtimeClipCatalog: SeethingSwarmRuntimeClipCatalog<number>
-  shouldReduceMotion: boolean
-  onFocus: () => void
-}) {
-  const localizedCopy = useLocaleCatalog()
-  const { integer } = useMemo(
-    () => createLocaleFormatters(localizedCopy.metadata.languageTag),
-    [localizedCopy.metadata.languageTag],
-  )
-
-  const { value, rank, totalXp } = frameValue
-  const { isAttended, attentionHandlers, tapRequest } =
-    useAnimalAttentionInput()
-  const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
-    getLevelProgressFromXP(totalXp)
-  const valuePresentation = resolveValueAnimalPresentation(
-    value.definition,
-    runtimeClipCatalog,
-  )
-  const geometry =
-    valuePresentation.kind === "animal"
-      ? createSeethingSwarmSurfaceGeometry(valuePresentation.animal, "portrait")
-      : null
-
-  return (
-    <Pressable
-      accessible
-      {...attentionHandlers}
-      accessibilityLabel={getResultsValueAccessibilityLabel(frameValue, localizedCopy, integer)}
-      onFocus={onFocus}
-      className={cx(
-        "mb-1 flex-row flex-wrap items-center gap-2 border-2 border-black bg-white p-1 shadow-[3px_3px_0px_0px_#000000]",
-        value.exitRank <= 5 &&
-          "border-l-mapache-vivid-secondary-gold border-l-8",
-      )}
-    >
-      <View className="shrink-0 items-center gap-0.5">
-        <View className="relative">
-          <Text className="invisible font-mono text-lg font-black text-black">
-            {frameValue.rankLabelPlaceholder}
-          </Text>
-          <Text className="absolute inset-0 text-center font-mono text-lg font-black text-black">
-            #{rank}
-          </Text>
-        </View>
-        <View className="size-6">
-          {frameValue.medal && <NativeRankMedal color={frameValue.medal} />}
-        </View>
-      </View>
-      {valuePresentation.kind === "animal" && geometry ? (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-          className="items-center justify-center bg-white"
-          style={{
-            width: Math.max(SEETHING_SWARM_HUB_TILE_SIZE, geometry.width),
-            height: Math.max(SEETHING_SWARM_HUB_TILE_SIZE, geometry.height),
-          }}
-        >
-          <NativeSeethingSwarmHubAnimal
-            tapRequest={tapRequest}
-            calmClip={valuePresentation.clip}
-            catalog={runtimeClipCatalog}
-            isAttended={isAttended}
-            geometry={geometry}
-            shouldReduceMotion={shouldReduceMotion}
-          />
-        </View>
-      ) : null}
-      <View className="min-w-0 flex-1 basis-24">
-        <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
-          <Text className="min-w-0 flex-1 text-base font-black text-black">
-            {getValueDisplayName(value.definition, localizedCopy.values)}
-          </Text>
-          <Text className="text-sm font-bold text-black">
-            {localizedCopy.interfaceCopy.screen.valueLevel(integer(level))}
-          </Text>
-        </View>
-        <NativeResultsProgress
-          percentage={frameValue.levelBarPercentage}
-          surface="value"
-        />
-        <Text className="text-xs text-black">
-          {localizedCopy.interfaceCopy.screen.xpFraction(
-            integer(earnedXpTowardNextLevel),
-            integer(requiredXpForNextLevel),
-          )}
-        </Text>
-      </View>
-    </Pressable>
-  )
-}
 
 export default function NativeResults({
   results,

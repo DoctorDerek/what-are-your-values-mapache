@@ -5,6 +5,8 @@ import type { ValueRankMedalColor } from "@game/data/src/ValueRankMedal"
 import { getLevelProgressFromXP } from "@game/utils/src/LevelMath"
 import type { ComponentType, ReactNode } from "react"
 
+export const RESULTS_TRAVEL_INSET = "mx-[6%]"
+
 type FeedbackPart = ComponentType<{ className: string; children: ReactNode }>
 export type ResultsValueFeedbackParts = {
   Layout: ComponentType<{
