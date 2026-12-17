@@ -1,6 +1,5 @@
 "use client"
 
-import { resolveValueAnimalPresentation } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
@@ -12,6 +11,7 @@ import RankMedal from "@/components/RankMedal"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import ValueLevelProgress from "@/components/ValueLevelProgress"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
+import resolveValuePortrait from "@/lib/ValuePortrait"
 
 export default function AllValuesValueRow({
   rankedValue,
@@ -82,10 +82,7 @@ export default function AllValuesValueRow({
           catalog={runtimeClipCatalog}
           isAttended={isAttended}
           tapRequest={tapRequest}
-          valuePresentation={resolveValueAnimalPresentation(
-            definition,
-            runtimeClipCatalog,
-          )}
+          portrait={resolveValuePortrait(definition, runtimeClipCatalog)}
           shouldReduceMotion={shouldReduceMotion}
         />
         <ValueLevelProgress totalXp={rankedValue.progress.totalXp} />
