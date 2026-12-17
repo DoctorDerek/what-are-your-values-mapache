@@ -47,7 +47,7 @@ const layoutValues: Parameters<LayoutAnimationFunction>[0] = {
 }
 
 describe("Native Results card travel", () => {
-  it("stages a displaced card when resuming a visit already in motion", async () => {
+  it("stages a displaced card on resume then uses the actual distance past a taller portrait", async () => {
     jest.useFakeTimers()
     try {
       const item = createFrame(900, false, 1)
@@ -80,10 +80,21 @@ describe("Native Results card travel", () => {
           { scale: item.motion.scale },
         ],
       })
+      const displacement = 174
+      await act(async () => cell.props.layout({
+        ...layoutValues,
+        currentOriginY: 0,
+        targetOriginY: displacement,
+      }))
+      await act(async () => jest.advanceTimersByTime(50))
+      expect(getAnimatedStyle(cell)).toMatchObject({
+        transform: [{ translateY: expect.closeTo(-displacement, 3) }, {}, {}],
+      })
     } finally {
       jest.useRealTimers()
     }
   })
+
   it("interpolates the final natural frame instead of jumping to rest", async () => {
     jest.useFakeTimers()
     try {

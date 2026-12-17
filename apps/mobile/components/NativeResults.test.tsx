@@ -1,9 +1,12 @@
+import { CUSTOM_VALUE_NAME_MAX_GRAPHEMES } from "@game/data/src/CustomValueValidation"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import { createSeethingSwarmTypographyOnlyRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
-import { getValueDisplayName } from "@game/data/src/Value"
+import { createCustomValueId, getValueDisplayName } from "@game/data/src/Value"
+import { resolveValueAnimalId } from "@game/data/src/ValueAnimalAssociation"
 import { createBattleExitResults } from "@game/machines/src/BattleExitResults"
 import {
   applyBattleChoice,
+  applyDeckRevision,
   createInitialBattleProfile,
 } from "@game/machines/src/BattleProfile"
 import { projectBattlePair } from "@game/machines/src/BattleScheduler"
@@ -15,12 +18,14 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from "@testing-library/react-native"
 import { useState, type ComponentProps } from "react"
-import { StyleSheet } from "react-native"
+import { PixelRatio, StyleSheet } from "react-native"
 import NativeResultsPresentation from "@/components/NativeResults"
 import { Text } from "@/components/ui/text"
 import { FLUENT_MEDAL_ARTWORK } from "@/lib/FluentMedalArtwork"
+import licensedRuntimeClipCatalog from "@/test/NativeValueAnimalCatalog"
 
 function NativeResults(
   props: Omit<
@@ -44,9 +49,10 @@ function NativeResults(
   )
 }
 
-function createResults() {
-  const entry = createInitialBattleProfile("native-results-test-seed")
-  const [winnerId] = projectBattlePair(entry.activeDeck, entry.scheduler)
+function createResults(
+  entry = createInitialBattleProfile("native-results-test-seed"),
+  winnerId = projectBattlePair(entry.activeDeck, entry.scheduler)[0],
+) {
   const committed = applyBattleChoice({
     profile: entry,
     winnerId,
@@ -114,6 +120,11 @@ describe("Native Battle-exit Results", () => {
         ),
       )
       expect(row).toBeOnTheScreen()
+      const acceptance = screen.getByLabelText(/, (Acceptance|Aceptación),/)
+      const wrappedName = locale === "en" ? "Accep\u00adtance" : "Acep\u00adta\u00adción"
+      const visibleName = within(acceptance).getByText(wrappedName)
+      expect(visibleName).toBeOnTheScreen()
+      expect(visibleName.parent).toHaveStyle({ flexBasis: 56 * PixelRatio.getFontScale(), flexShrink: 0 })
       const medals = row.queryAll(
         (element) => element.props.source === FLUENT_MEDAL_ARTWORK.gold,
       )
@@ -124,6 +135,72 @@ describe("Native Battle-exit Results", () => {
       expect(screen.queryAllByRole("image")).toHaveLength(0)
     },
   )
+
+  it("keeps a long custom name and its portrait together while rank settles before XP", async () => {
+    jest.useFakeTimers()
+    try {
+      const name = "🦝".repeat(CUSTOM_VALUE_NAME_MAX_GRAPHEMES)
+      const id = createCustomValueId("custom:00000000-0000-4000-8000-000000000001")
+      const { profile } = applyDeckRevision({
+        profile: createInitialBattleProfile("results-roster"),
+        revisedCustomValues: [{
+          kind: "custom",
+          id,
+          name,
+          definition: "A player-defined value.",
+          creationOrdinal: 1,
+          createdAt: "2026-07-24T00:00:00.000Z",
+          updatedAt: "2026-07-24T00:00:00.000Z",
+        }],
+      })
+      const results = createResults(profile, id)
+      const onKeepBattling = jest.fn()
+      await render(
+        <NativeResults
+          results={results}
+          runtimeClipCatalog={licensedRuntimeClipCatalog}
+          shouldReduceMotion={false}
+          onOpenMenu={jest.fn()}
+          onSeeValues={jest.fn()}
+          onKeepBattling={onKeepBattling}
+        />,
+      )
+
+      await act(async () => jest.advanceTimersByTime(900))
+      const summary = `Rank 1, gold medal, ${name}, Level 3, 4 total XP.`
+      const row = screen.getByLabelText(summary)
+      const card = within(row)
+      const animal = card.getByTestId(
+        `seething-swarm-animal-${resolveValueAnimalId(id)}-image`,
+        { includeHiddenElements: true },
+      )
+      await fireEvent(animal, "load")
+      expect(card.getByText(name)).toBeOnTheScreen()
+      expect(card.getByText(name).parent).toHaveStyle({ flexBasis: "100%", flexShrink: 0 })
+      const placeholder = card.getByText(`#${results.values.length}`, { includeHiddenElements: true })
+      expect(placeholder).toHaveStyle({ opacity: 0 })
+      expect(placeholder).not.toHaveStyle({ display: "none" })
+      const counting = card.getByText(/^#\d+$/)
+      expect(counting).toHaveStyle({ fontVariant: ["tabular-nums"] })
+      expect(counting).not.toHaveTextContent(/^#1$/)
+      await fireEvent.press(row)
+      expect(counting).not.toHaveTextContent(/^#1$/)
+      await fireEvent(row, "focus")
+      expect(card.getByText("#1")).toBeOnTheScreen()
+      expect(card.getByText("1/2 XP")).toBeOnTheScreen()
+      expect(screen.getByText("Profile Level 1")).toBeOnTheScreen()
+      await fireEvent.press(screen.getByRole("button", { name: "Keep battling" }))
+      expect(onKeepBattling).toHaveBeenCalledTimes(1)
+      await act(async () => jest.advanceTimersByTime(results.presentationDurationMs))
+      expect(card.getByText("Level 3")).toBeOnTheScreen()
+      expect(card.getByText("0/2 XP")).toBeOnTheScreen()
+      expect(screen.getByText("Profile Level 3")).toBeOnTheScreen()
+      expect(screen.getByLabelText(summary)).toBe(row)
+      expect(animal).toBeOnTheScreen()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
 
   it("expires Saved locally without removing its reserved content or restarting on remount", async () => {
     jest.useFakeTimers()
