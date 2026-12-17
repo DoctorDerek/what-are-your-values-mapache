@@ -102,7 +102,7 @@ export default function NativeResultsValueRow({
           />
         </View>
       )}
-      <View className={cx("min-w-0 shrink grow", needsFullWidth ? "basis-full" : "basis-14")}>
+      <View className={cx("max-w-full shrink-0 grow", needsFullWidth ? "basis-full" : "basis-[fontScale(56)]")}>
         <ResultsValueFeedback
           definition={definition}
           rank={frameValue.rank}
