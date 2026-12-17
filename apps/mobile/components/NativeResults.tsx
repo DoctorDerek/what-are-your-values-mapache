@@ -226,7 +226,9 @@ export default function NativeResults({
             onPress={onSeeValues}
             onFocus={settleRowPositions}
           >
-            <Text className="text-center text-base font-black text-black">{RESULTS_COPY.seeValuesAction}</Text>
+            <Text className="text-center text-base font-black text-black">
+              {RESULTS_COPY.seeValuesAction}
+            </Text>
           </Button>
           <Button
             size="compact"
@@ -235,10 +237,15 @@ export default function NativeResults({
             onPress={onKeepBattling}
             onFocus={settleRowPositions}
           >
-            <Text className="text-center text-base font-black text-black">{RESULTS_COPY.keepBattlingAction}</Text>
+            <Text className="text-center text-base font-black text-black">
+              {RESULTS_COPY.keepBattlingAction}
+            </Text>
           </Button>
         </ScrollView>
-        <ScrollView className="max-h-[25vh] min-h-0 shrink grow-0" onScrollBeginDrag={settleRowPositions}>
+        <ScrollView
+          className="max-h-[25vh] min-h-0 shrink grow-0"
+          onScrollBeginDrag={settleRowPositions}
+        >
           <View
             accessible
             accessibilityLabel={localizedCopy.interfaceCopy.screen.resultSummary(
@@ -255,7 +262,9 @@ export default function NativeResults({
               </Text>
               <Text className="text-sm font-semibold text-black">
                 {RESULTS_COPY.profileXp(integer(frame.profileXp))} ·{" "}
-                <Text className="text-mapache-vivid-primary-raspberry font-black">{changeLabel}</Text>
+                <Text className="text-mapache-vivid-primary-raspberry font-black">
+                  {changeLabel}
+                </Text>
               </Text>
             </View>
             <NativeResultsProgress

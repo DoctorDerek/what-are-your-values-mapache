@@ -26,8 +26,7 @@ export default function NativeValueAnimal({
     () => resolveValuePortrait(definition, runtimeClipCatalog, size),
     [definition, runtimeClipCatalog, size],
   )
-  const imagePath =
-    portrait.kind === "animal" ? portrait.clip.relativePath : ""
+  const imagePath = portrait.kind === "animal" ? portrait.clip.relativePath : ""
   const status = useNativeSeethingSwarmAssetStatus(imagePath)
   const [failedPath, setFailedPath] = useState<string | null>(null)
   const { isAttended, tapRequest } = attention

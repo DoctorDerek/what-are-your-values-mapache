@@ -2,7 +2,9 @@ import { SEETHING_SWARM_HUB_TILE_SIZE } from "@game/data/src/SeethingSwarmAnimal
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import { getResultsNameTrackSpan } from "@game/data/src/ValueNameTypography"
 import type { BattleExitResultsValue } from "@game/machines/src/BattleExitResults"
-import resolveValuePortrait, { type ValuePortrait } from "@game/machines/src/ValuePortrait"
+import resolveValuePortrait, {
+  type ValuePortrait,
+} from "@game/machines/src/ValuePortrait"
 import type { StaticImageData } from "next/image"
 
 function portraitTrackSpan(portrait: ValuePortrait<StaticImageData>) {

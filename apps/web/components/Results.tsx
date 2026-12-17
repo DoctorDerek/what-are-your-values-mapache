@@ -37,9 +37,10 @@ import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import createResultsRoster, { type ResultsCard } from "@/lib/ResultsRoster"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
-const FeedbackSpan: ResultsValueFeedbackParts["Text"] = ({ className, children }) => (
-  <span className={className}>{children}</span>
-)
+const FeedbackSpan: ResultsValueFeedbackParts["Text"] = ({
+  className,
+  children,
+}) => <span className={className}>{children}</span>
 
 const feedbackParts: ResultsValueFeedbackParts = {
   Group: FeedbackSpan,

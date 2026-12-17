@@ -46,7 +46,11 @@ export default function ResultsValueFeedback({
 
   return (
     <Layout
-      name={getWrappableValueDisplayName(definition, values, metadata.languageTag)}
+      name={getWrappableValueDisplayName(
+        definition,
+        values,
+        metadata.languageTag,
+      )}
       standing={
         <Group className="flex max-w-full flex-row flex-wrap items-center gap-x-0.5 xl:order-first xl:shrink-0 xl:flex-col xl:gap-y-0.5">
           <Counter rank={rank} placeholder={rankLabelPlaceholder} />

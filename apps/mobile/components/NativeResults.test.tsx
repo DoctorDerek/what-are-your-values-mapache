@@ -121,10 +121,14 @@ describe("Native Battle-exit Results", () => {
       )
       expect(row).toBeOnTheScreen()
       const acceptance = screen.getByLabelText(/, (Acceptance|Aceptación),/)
-      const wrappedName = locale === "en" ? "Accep\u00adtance" : "Acep\u00adta\u00adción"
+      const wrappedName =
+        locale === "en" ? "Accep\u00adtance" : "Acep\u00adta\u00adción"
       const visibleName = within(acceptance).getByText(wrappedName)
       expect(visibleName).toBeOnTheScreen()
-      expect(visibleName.parent).toHaveStyle({ flexBasis: 56 * PixelRatio.getFontScale(), flexShrink: 0 })
+      expect(visibleName.parent).toHaveStyle({
+        flexBasis: 56 * PixelRatio.getFontScale(),
+        flexShrink: 0,
+      })
       const medals = row.queryAll(
         (element) => element.props.source === FLUENT_MEDAL_ARTWORK.gold,
       )
@@ -140,18 +144,22 @@ describe("Native Battle-exit Results", () => {
     jest.useFakeTimers()
     try {
       const name = "🦝".repeat(CUSTOM_VALUE_NAME_MAX_GRAPHEMES)
-      const id = createCustomValueId("custom:00000000-0000-4000-8000-000000000001")
+      const id = createCustomValueId(
+        "custom:00000000-0000-4000-8000-000000000001",
+      )
       const { profile } = applyDeckRevision({
         profile: createInitialBattleProfile("results-roster"),
-        revisedCustomValues: [{
-          kind: "custom",
-          id,
-          name,
-          definition: "A player-defined value.",
-          creationOrdinal: 1,
-          createdAt: "2026-07-24T00:00:00.000Z",
-          updatedAt: "2026-07-24T00:00:00.000Z",
-        }],
+        revisedCustomValues: [
+          {
+            kind: "custom",
+            id,
+            name,
+            definition: "A player-defined value.",
+            creationOrdinal: 1,
+            createdAt: "2026-07-24T00:00:00.000Z",
+            updatedAt: "2026-07-24T00:00:00.000Z",
+          },
+        ],
       })
       const results = createResults(profile, id)
       const onKeepBattling = jest.fn()
@@ -176,8 +184,13 @@ describe("Native Battle-exit Results", () => {
       )
       await fireEvent(animal, "load")
       expect(card.getByText(name)).toBeOnTheScreen()
-      expect(card.getByText(name).parent).toHaveStyle({ flexBasis: "100%", flexShrink: 0 })
-      const placeholder = card.getByText(`#${results.values.length}`, { includeHiddenElements: true })
+      expect(card.getByText(name).parent).toHaveStyle({
+        flexBasis: "100%",
+        flexShrink: 0,
+      })
+      const placeholder = card.getByText(`#${results.values.length}`, {
+        includeHiddenElements: true,
+      })
       expect(placeholder).toHaveStyle({ opacity: 0 })
       expect(placeholder).not.toHaveStyle({ display: "none" })
       const counting = card.getByText(/^#\d+$/)
@@ -189,9 +202,13 @@ describe("Native Battle-exit Results", () => {
       expect(card.getByText("#1")).toBeOnTheScreen()
       expect(card.getByText("1/2 XP")).toBeOnTheScreen()
       expect(screen.getByText("Profile Level 1")).toBeOnTheScreen()
-      await fireEvent.press(screen.getByRole("button", { name: "Keep battling" }))
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Keep battling" }),
+      )
       expect(onKeepBattling).toHaveBeenCalledTimes(1)
-      await act(async () => jest.advanceTimersByTime(results.presentationDurationMs))
+      await act(async () =>
+        jest.advanceTimersByTime(results.presentationDurationMs),
+      )
       expect(card.getByText("Level 3")).toBeOnTheScreen()
       expect(card.getByText("0/2 XP")).toBeOnTheScreen()
       expect(screen.getByText("Profile Level 3")).toBeOnTheScreen()

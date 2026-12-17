@@ -17,10 +17,13 @@ import NativeValueAnimal from "@/components/NativeValueAnimal"
 import { Text } from "@/components/ui/text"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
-const rankTypography = "text-mapache-vivid-dark text-center text-base font-black tabular-nums xl:text-lg"
+const rankTypography =
+  "text-mapache-vivid-dark text-center text-base font-black tabular-nums xl:text-lg"
 
 const feedbackParts: ResultsValueFeedbackParts = {
-  Group: ({ className, children }) => <View className={className}>{children}</View>,
+  Group: ({ className, children }) => (
+    <View className={className}>{children}</View>
+  ),
   Text,
   Counter: ({ placeholder, rank }) => (
     <View className="relative">
@@ -31,9 +34,7 @@ const feedbackParts: ResultsValueFeedbackParts = {
     </View>
   ),
   Medal: ({ color }) => (
-    <View className="size-6">
-      {color && <NativeRankMedal color={color} />}
-    </View>
+    <View className="size-6">{color && <NativeRankMedal color={color} />}</View>
   ),
   Layout: ({ name, standing, level, children }) => (
     <>
@@ -80,7 +81,11 @@ export default function NativeResultsValueRow({
     <Pressable
       accessible
       {...attention.attentionHandlers}
-      accessibilityLabel={getResultsValueAccessibilityLabel(frameValue, localizedCopy, integer)}
+      accessibilityLabel={getResultsValueAccessibilityLabel(
+        frameValue,
+        localizedCopy,
+        integer,
+      )}
       onFocus={() => {
         attention.attentionHandlers.onFocus()
         onFocus()
@@ -88,12 +93,14 @@ export default function NativeResultsValueRow({
       className={cx(
         RESULTS_TRAVEL_INSET,
         "mb-1 flex-row flex-wrap items-center gap-1 border-2 border-black bg-white p-1 shadow-[3px_3px_0px_0px_#000000]",
-        exitRank <= 5 &&
-          "border-l-mapache-vivid-secondary-gold border-l-8",
+        exitRank <= 5 && "border-l-mapache-vivid-secondary-gold border-l-8",
       )}
     >
       {runtimeClipCatalog.mode === "licensed" && (
-        <View pointerEvents="none" className="shrink-0 border-4 border-black bg-white">
+        <View
+          pointerEvents="none"
+          className="shrink-0 border-4 border-black bg-white"
+        >
           <NativeValueAnimal
             attention={attention}
             definition={definition}
@@ -102,7 +109,12 @@ export default function NativeResultsValueRow({
           />
         </View>
       )}
-      <View className={cx("max-w-full shrink-0 grow", needsFullWidth ? "basis-full" : "basis-[fontScale(56)]")}>
+      <View
+        className={cx(
+          "max-w-full shrink-0 grow",
+          needsFullWidth ? "basis-full" : "basis-[fontScale(56)]",
+        )}
+      >
         <ResultsValueFeedback
           definition={definition}
           rank={frameValue.rank}

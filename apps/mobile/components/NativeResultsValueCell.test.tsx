@@ -81,11 +81,13 @@ describe("Native Results card travel", () => {
         ],
       })
       const displacement = 174
-      await act(async () => cell.props.layout({
-        ...layoutValues,
-        currentOriginY: 0,
-        targetOriginY: displacement,
-      }))
+      await act(async () =>
+        cell.props.layout({
+          ...layoutValues,
+          currentOriginY: 0,
+          targetOriginY: displacement,
+        }),
+      )
       await act(async () => jest.advanceTimersByTime(50))
       expect(getAnimatedStyle(cell)).toMatchObject({
         transform: [{ translateY: expect.closeTo(-displacement, 3) }, {}, {}],
