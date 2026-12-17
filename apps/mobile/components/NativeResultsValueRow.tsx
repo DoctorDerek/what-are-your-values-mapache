@@ -20,7 +20,7 @@ import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 const rankTypography = "text-mapache-vivid-dark text-center text-base font-black tabular-nums xl:text-lg"
 
 const feedbackParts: ResultsValueFeedbackParts = {
-  Group: View,
+  Group: ({ className, children }) => <View className={className}>{children}</View>,
   Text,
   Counter: ({ placeholder, rank }) => (
     <View className="relative">
