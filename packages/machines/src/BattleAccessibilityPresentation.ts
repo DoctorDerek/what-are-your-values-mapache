@@ -11,6 +11,8 @@ import {
   type ValuePair,
 } from "@game/data/src/Value"
 import type { ValueProgressById } from "@game/data/src/ValueProgress"
+import { getLevelFromXP } from "@game/utils/src/LevelMath"
+import type { BattleExitResultsFrameValue } from "./BattleExitResults"
 import type { ValueChoicePosition } from "./PlayerSettingsPresentation"
 
 export const BATTLE_ACCESSIBILITY_ACTION_KINDS = Object.freeze([
@@ -41,6 +43,23 @@ export type PendingBattleAccessibilityAction =
       kind: "undo" | "redo"
       priorTotalXpById: ReadonlyMap<ValueId, number>
     }>
+
+export function getResultsValueAccessibilityLabel(
+  { value, finalMedal }: BattleExitResultsFrameValue,
+  { interfaceCopy, values }: LocalizationCatalog,
+  integer: ReturnType<typeof createLocaleFormatters>["integer"],
+) {
+  const { exitRank, exitProgress, definition } = value
+  return interfaceCopy.screen.valueResult(
+    integer(exitRank),
+    getValueDisplayName(definition, values),
+    integer(getLevelFromXP(exitProgress.totalXp)),
+    integer(exitProgress.totalXp),
+    finalMedal
+      ? interfaceCopy.rank.medal(exitRank, interfaceCopy.rank[finalMedal])
+      : undefined,
+  )
+}
 
 export function getValueChoiceAccessibilityLabel({
   position,

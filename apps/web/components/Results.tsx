@@ -3,8 +3,8 @@
 import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import { getValueDisplayName } from "@game/data/src/Value"
 import { getWrappableValueDisplayName } from "@game/data/src/ValueNameTypography"
+import { getResultsValueAccessibilityLabel } from "@game/machines/src/BattleAccessibilityPresentation"
 import {
   BATTLE_RESULTS_PRESENTATION_TICK_MS,
   projectBattleExitResultsFrame,
@@ -61,7 +61,6 @@ function ResultsValueRow({
   const { value, rank, totalXp } = frameValue
   const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
     getLevelProgressFromXP(totalXp)
-  const finalLevel = getLevelProgressFromXP(value.exitProgress.totalXp).level
   const rowStyle: CSSProperties & {
     "--results-row-stacking-order": number
     "--results-entry-index": number
@@ -100,18 +99,7 @@ function ResultsValueRow({
       )}
     >
       <span className="sr-only">
-        {localizedCopy.interfaceCopy.screen.valueResult(
-          integer(value.exitRank),
-          getValueDisplayName(value.definition, localizedCopy.values),
-          integer(finalLevel),
-          integer(value.exitProgress.totalXp),
-          frameValue.finalMedal
-            ? localizedCopy.interfaceCopy.rank.medal(
-                value.exitRank,
-                localizedCopy.interfaceCopy.rank[frameValue.finalMedal],
-              )
-            : undefined,
-        )}
+        {getResultsValueAccessibilityLabel(frameValue, localizedCopy, integer)}
       </span>
       <div
         aria-hidden="true"

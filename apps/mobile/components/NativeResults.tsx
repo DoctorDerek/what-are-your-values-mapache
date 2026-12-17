@@ -6,6 +6,7 @@ import {
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { getValueDisplayName } from "@game/data/src/Value"
+import { getResultsValueAccessibilityLabel } from "@game/machines/src/BattleAccessibilityPresentation"
 import {
   BATTLE_RESULTS_PRESENTATION_TICK_MS,
   projectBattleExitResultsFrame,
@@ -58,7 +59,6 @@ function NativeResultsValueRow({
     useAnimalAttentionInput()
   const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
     getLevelProgressFromXP(totalXp)
-  const finalLevel = getLevelProgressFromXP(value.exitProgress.totalXp).level
   const valuePresentation = resolveValueAnimalPresentation(
     value.definition,
     runtimeClipCatalog,
@@ -72,18 +72,7 @@ function NativeResultsValueRow({
     <Pressable
       accessible
       {...attentionHandlers}
-      accessibilityLabel={localizedCopy.interfaceCopy.screen.valueResult(
-        integer(value.exitRank),
-        getValueDisplayName(value.definition, localizedCopy.values),
-        integer(finalLevel),
-        integer(value.exitProgress.totalXp),
-        frameValue.finalMedal
-          ? localizedCopy.interfaceCopy.rank.medal(
-              value.exitRank,
-              localizedCopy.interfaceCopy.rank[frameValue.finalMedal],
-            )
-          : undefined,
-      )}
+      accessibilityLabel={getResultsValueAccessibilityLabel(frameValue, localizedCopy, integer)}
       onFocus={onFocus}
       className={cx(
         "mb-1 flex-row flex-wrap items-center gap-2 border-2 border-black bg-white p-1 shadow-[3px_3px_0px_0px_#000000]",
