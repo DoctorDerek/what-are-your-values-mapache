@@ -124,8 +124,8 @@ export default function AllValues({
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [isMenuOpen, isNavigationBlocked, onClose])
 
-  const renderRows = (values: readonly RankedValue[]) =>
-    values.map((rankedValue) => {
+  const renderList = (values: readonly RankedValue[]) => {
+    const rows = values.map((rankedValue) => {
       const { definition } = rankedValue
       const displayName = getValueDisplayName(definition, localization.values)
       const customValueId = definition.kind === "custom" ? definition.id : null
@@ -147,7 +147,7 @@ export default function AllValues({
                     ? localization.metadata.languageTag
                     : undefined
                 }
-                className="min-w-0 text-3xl font-black break-words hyphens-auto uppercase [hyphenate-limit-chars:6_3_3] xl:text-4xl"
+                className="min-w-0 text-lg font-black wrap-anywhere hyphens-auto [hyphenate-limit-chars:6_3_3] max-xl:leading-tight xl:text-4xl xl:uppercase"
               >
                 {getWrappableValueDisplayName(
                   definition,
@@ -157,7 +157,7 @@ export default function AllValues({
                 )}
               </h3>
               {customValueId ? (
-                <span className="bg-mapache-vivid-primary-cyan border-4 border-black px-3 py-2 text-lg font-black text-black uppercase">
+                <span className="bg-mapache-vivid-primary-cyan border-2 border-black px-1 text-sm font-black text-black uppercase xl:border-4 xl:px-3 xl:py-2 xl:text-lg">
                   {localizedCopy.interfaceCopy.screen.yours}
                 </span>
               ) : null}
@@ -194,12 +194,15 @@ export default function AllValues({
             ) : null
           }
         >
-          <p className="border-t-4 border-black pt-[0.6em] text-xl leading-relaxed font-bold [overflow-wrap:anywhere] whitespace-pre-wrap xl:mt-5">
+          <p className="mt-1 border-t-2 border-black pt-1 text-base leading-snug font-bold wrap-anywhere whitespace-pre-wrap xl:mt-5 xl:border-t-4 xl:pt-[0.6em] xl:text-xl xl:leading-relaxed">
             “{getValueDisplayDefinition(definition, localization.values)}”
           </p>
         </AllValuesValueRow>
       )
     })
+
+    return <ol className="flex flex-col gap-4 xl:gap-5">{rows}</ol>
+  }
 
   if (activeTask !== null) {
     return (
@@ -276,7 +279,7 @@ export default function AllValues({
         aria-label={localizedCopy.interfaceCopy.screen.values}
         tabIndex={0}
         data-controller-scroll
-        className="mx-auto min-h-0 w-full max-w-6xl overflow-y-auto overscroll-contain px-[min(--spacing(4),2.5%)] py-4 xl:px-8"
+        className="mx-auto min-h-0 w-full max-w-6xl overflow-y-auto overscroll-contain px-[min(--spacing(4),2.5%)] pt-2 pb-4 xl:px-8 xl:pt-4"
       >
         {persistenceIssue ? (
           <div
@@ -300,26 +303,22 @@ export default function AllValues({
           >
             <h2
               id="all-values-top-five-heading"
-              className="border-b-4 border-black py-2 text-lg font-black uppercase"
+              className="mb-3 border-b-4 border-black pb-1 text-lg font-black uppercase xl:mb-5 xl:py-2"
             >
               {localizedCopy.interfaceCopy.screen.topFive}
             </h2>
-            <ol className="mt-5 flex flex-col gap-5">
-              {renderRows(visibleValues.filter(({ rank }) => rank <= 5))}
-            </ol>
+            {renderList(visibleValues.filter(({ rank }) => rank <= 5))}
           </section>
         ) : null}
         {hasComparisons && visibleValues.some(({ rank }) => rank > 5) ? (
           <section aria-labelledby="all-values-other-heading" className="mt-8">
             <h2
               id="all-values-other-heading"
-              className="border-b-4 border-black py-2 text-lg font-black uppercase"
+              className="mb-3 border-b-4 border-black pb-1 text-lg font-black uppercase xl:mb-5 xl:py-2"
             >
               {localizedCopy.interfaceCopy.screen.remainingValues}
             </h2>
-            <ol className="mt-5 flex flex-col gap-5">
-              {renderRows(visibleValues.filter(({ rank }) => rank > 5))}
-            </ol>
+            {renderList(visibleValues.filter(({ rank }) => rank > 5))}
           </section>
         ) : null}
         {!hasComparisons ? (
@@ -327,7 +326,7 @@ export default function AllValues({
             <h2 id="included-values-heading" className="sr-only">
               {localizedCopy.interfaceCopy.screen.includedValues}
             </h2>
-            <ol className="flex flex-col gap-5">{renderRows(visibleValues)}</ol>
+            {renderList(visibleValues)}
           </section>
         ) : null}
         {visibleValues.length === 0 ? (
