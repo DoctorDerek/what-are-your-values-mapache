@@ -12,6 +12,7 @@
     "./src/CustomValueDraftEditorView": "./src/CustomValueDraftEditorView.tsx",
     "./src/CustomValueInvitationView": "./src/CustomValueInvitationView.tsx",
     "./src/CustomValueMatches": "./src/CustomValueMatches.tsx",
+    "./src/CatalogValueContent": "./src/CatalogValueContent.tsx",
     "./src/ResultsValueFeedback": "./src/ResultsValueFeedback.tsx",
     "./src/ValueSummaryRow": "./src/ValueSummaryRow.tsx"
   },
