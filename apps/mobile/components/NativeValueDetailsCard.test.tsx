@@ -2,6 +2,7 @@ import { createActiveDeck } from "@game/data/src/ActiveDeck"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import { createSeethingSwarmTypographyOnlyRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import {
+  createCanonicalValueId,
   createCustomValueId,
   type CustomValueDefinition,
 } from "@game/data/src/Value"
@@ -37,8 +38,9 @@ describe("NativeValueDetailsCard", () => {
   it.each(["en", "es-MX"] as const)(
     "keeps the wide portrait, earned medal, partial XP and full %s definition together",
     async (locale) => {
+      const fitnessId = createCanonicalValueId("pvcs-2011:fitness")
       const fitness = createRankedValues([]).find(
-        ({ definition }) => definition.id === "pvcs-2011:fitness",
+        ({ definition }) => definition.id === fitnessId,
       )
       if (!fitness) throw new Error("Expected Fitness")
       const english = locale === "en"

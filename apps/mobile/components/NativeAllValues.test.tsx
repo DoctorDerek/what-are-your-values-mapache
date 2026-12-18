@@ -2,6 +2,7 @@ import { createActiveDeck, type ActiveDeck } from "@game/data/src/ActiveDeck"
 import { getLocaleCatalog } from "@game/data/src/LocalizationCatalog"
 import { createSeethingSwarmTypographyOnlyRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import {
+  createCanonicalValueId,
   createCustomValueId,
   type CustomValueDefinition,
 } from "@game/data/src/Value"
@@ -82,7 +83,9 @@ describe("NativeAllValues", () => {
     "shows the full %s meaning and initial XP without a rank or empty portrait",
     async (locale) => {
       const english = locale === "en"
-      const id = english ? "pvcs-2011:dependability" : "pvcs-2011:self-esteem"
+      const id = createCanonicalValueId(
+        english ? "pvcs-2011:dependability" : "pvcs-2011:self-esteem",
+      )
       const values = createRankedValues(createActiveDeck([])).filter(
         ({ definition }) => definition.id === id,
       )
