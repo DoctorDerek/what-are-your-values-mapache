@@ -13,7 +13,7 @@ import { useMemo } from "react"
 import { Pressable, View } from "react-native"
 import NativeRankMedal from "@/components/NativeRankMedal"
 import NativeResultsProgress from "@/components/NativeResultsProgress"
-import NativeValueAnimal from "@/components/NativeValueAnimal"
+import { NativeFramedValueAnimal } from "@/components/NativeValueAnimal"
 import { Text } from "@/components/ui/text"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
@@ -96,19 +96,12 @@ export default function NativeResultsValueRow({
         exitRank <= 5 && "border-l-mapache-vivid-secondary-gold border-l-8",
       )}
     >
-      {runtimeClipCatalog.mode === "licensed" && (
-        <View
-          pointerEvents="none"
-          className="shrink-0 border-4 border-black bg-white"
-        >
-          <NativeValueAnimal
-            attention={attention}
-            definition={definition}
-            runtimeClipCatalog={runtimeClipCatalog}
-            shouldReduceMotion={shouldReduceMotion}
-          />
-        </View>
-      )}
+      <NativeFramedValueAnimal
+        attention={attention}
+        definition={definition}
+        runtimeClipCatalog={runtimeClipCatalog}
+        shouldReduceMotion={shouldReduceMotion}
+      />
       <View
         className={cx(
           "max-w-full shrink-0 grow",
