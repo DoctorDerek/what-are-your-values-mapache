@@ -1,9 +1,39 @@
 import { expect } from "@playwright/test"
+import { CANONICAL_VALUES } from "#game/data/src/CanonicalValues"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
+import { getValueDisplayDefinition } from "#game/data/src/Value"
 import { test } from "./fixtures"
 import { getRenderedTextLines } from "./visible-text-bounds"
 
-test.use({ serviceWorkers: "block", reducedMotion: "reduce" })
+test.use({
+  serviceWorkers: "block",
+  contextOptions: { reducedMotion: "reduce" },
+})
+
+function measureCatalogCard(row: Element) {
+  const bounds = (target: Element | Range) => {
+    const { left, right, top, bottom, width, height } =
+      target.getBoundingClientRect()
+    return { left, right, top, bottom, width, height }
+  }
+  const art = row.querySelector("[data-value-presentation]")
+  const bar = row.querySelector('[role="progressbar"]')!
+  const level = bar.previousElementSibling!
+  const levelText = document.createRange()
+  levelText.selectNodeContents(level)
+  return {
+    row: bounds(row),
+    name: bounds(row.querySelector("h3")!),
+    art: art && bounds(art),
+    box: bounds(bar.parentElement!),
+    level: bounds(level),
+    levelText: bounds(levelText),
+    bar: bounds(bar),
+    xp: bounds(bar.nextElementSibling!),
+    definition: bounds(row.querySelector("p")!),
+    overflow: row.scrollWidth - row.clientWidth,
+  }
+}
 
 for (const locale of ["en", "es-MX"] as const) {
   const copy = getLocaleCatalog(locale)
@@ -52,26 +82,9 @@ for (const locale of ["en", "es-MX"] as const) {
           document.documentElement.style.fontSize = `${scale * 100}%`
         }, scale)
         await row.scrollIntoViewIfNeeded()
-        const geometry = await row.evaluate((row) => {
-          const name = row.querySelector("h3")!
-          const bar = row.querySelector('[role="progressbar"]')!
-          const box = bar.parentElement!
-          const level = box.firstElementChild!
-          const xp = box.lastElementChild!
-          const levelText = document.createRange()
-          levelText.selectNodeContents(level)
-          return {
-            name: name.getBoundingClientRect().toJSON(),
-            box: box.getBoundingClientRect().toJSON(),
-            level: level.getBoundingClientRect().toJSON(),
-            bar: bar.getBoundingClientRect().toJSON(),
-            xp: xp.getBoundingClientRect().toJSON(),
-            levelText: levelText.getBoundingClientRect().toJSON(),
-            overflow: row.scrollWidth - row.clientWidth,
-          }
-        })
+        const geometry = await row.evaluate(measureCatalogCard)
         expect(geometry.overflow).toBeLessThanOrEqual(1)
-        if (scale === 2) {
+        if (width === 1280 && scale === 2) {
           expect(geometry.xp.top).toBeGreaterThanOrEqual(geometry.level.bottom)
           expect(geometry.xp.left).toBeGreaterThanOrEqual(geometry.bar.right)
         } else {
@@ -82,13 +95,10 @@ for (const locale of ["en", "es-MX"] as const) {
           ).toBeLessThanOrEqual(1)
         }
         if (width === 390) {
-          const edge = scale === 1 ? "right" : "left"
+          expect(geometry.name.bottom).toBeLessThanOrEqual(geometry.level.top)
           expect(
-            Math.abs(geometry.levelText[edge] - geometry.bar[edge]),
+            Math.abs(geometry.levelText.left - geometry.bar.left),
           ).toBeLessThanOrEqual(1)
-        }
-        if (width < 1280) {
-          expect(geometry.name.bottom).toBeLessThanOrEqual(geometry.box.top)
         } else if (scale === 1) {
           expect(geometry.name.right).toBeLessThan(geometry.box.left)
           expect(geometry.name.top).toBeLessThan(geometry.box.bottom)
@@ -165,6 +175,12 @@ for (const locale of ["en", "es-MX"] as const) {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true })
     await button(copy.introduction.startAction).click()
+    const definitions = Object.fromEntries<string>(
+      CANONICAL_VALUES.map((value) => [
+        `all-values-row-${value.id}`,
+        `“${getValueDisplayDefinition(value, copy.values)}”`,
+      ]),
+    )
     for (const ranked of [false, true]) {
       if (ranked) {
         await button(copy.hub.battle).click()
@@ -180,8 +196,9 @@ for (const locale of ["en", "es-MX"] as const) {
       }
       await button(copy.hub.browse).click()
       const rows = page.locator("[data-value-row]")
-      await expect(rows).toHaveCount(103)
+      await expect(rows).toHaveCount(CANONICAL_VALUES.length)
       for (const [width, scale] of [
+        [320, 1],
         [390, 1],
         [320, 2],
       ] as const) {
@@ -192,12 +209,38 @@ for (const locale of ["en", "es-MX"] as const) {
           },
           scale * 100 + "%",
         )
-        const overflow = await rows.evaluateAll((elements) =>
-          elements
-            .filter((el) => el.scrollWidth > el.clientWidth + 1)
-            .map((el) => el.id),
+        if (width === 320 && scale === 1) {
+          await expect(rows.nth(1)).toBeInViewport({ ratio: 0.999 })
+        }
+        const clippedOrIncomplete = await rows.evaluateAll(
+          (elements, expected) =>
+            elements
+              .filter((el) => {
+                const definition = el.querySelector("p")!
+                const text = document.createRange()
+                text.selectNodeContents(definition)
+                const ink = text.getBoundingClientRect()
+                const bounds = definition.getBoundingClientRect()
+                const card = el.getBoundingClientRect()
+                return (
+                  el.scrollWidth > el.clientWidth + 1 ||
+                  definition.scrollWidth > definition.clientWidth + 1 ||
+                  definition.textContent !== expected[el.id] ||
+                  !definition.checkVisibility({
+                    opacityProperty: true,
+                    visibilityProperty: true,
+                  }) ||
+                  ink.width === 0 ||
+                  ink.left < card.left - 1 ||
+                  ink.right > card.right + 1 ||
+                  ink.top < bounds.top - 1 ||
+                  ink.bottom > bounds.bottom + 1
+                )
+              })
+              .map((el) => el.id),
+          definitions,
         )
-        expect(overflow).toEqual([])
+        expect(clippedOrIncomplete).toEqual([])
         for (const [id, name, expectedRank] of [
           ["fitness", locale === "en" ? "Fitness" : "Condición física", 1],
           ["order", locale === "en" ? "Order" : "Orden", 70],
@@ -205,13 +248,22 @@ for (const locale of ["en", "es-MX"] as const) {
           const row = page.locator(`[id="all-values-row-pvcs-2011:${id}"]`)
           const heading = row.getByRole("heading", { name, exact: true })
           await expect(heading).toBeVisible()
+          const level = ranked && id === "fitness" ? 3 : 1
           await expect(
-            row.getByText(
-              copy.interfaceCopy.screen.valueLevel(
-                ranked && id === "fitness" ? "3" : "1",
-              ),
-              { exact: true },
-            ),
+            row.getByText(copy.interfaceCopy.screen.valueLevel(String(level)), {
+              exact: true,
+            }),
+          ).toBeVisible()
+          const progress = row.getByRole("progressbar", {
+            name: copy.interfaceCopy.screen.xpTowardLevel(String(level + 1)),
+            exact: true,
+          })
+          await expect(progress).toHaveAttribute("aria-valuenow", "0")
+          await expect(progress).toHaveAttribute("aria-valuemax", "2")
+          await expect(
+            row.getByText(copy.interfaceCopy.screen.xpFraction("0", "2"), {
+              exact: true,
+            }),
           ).toBeVisible()
           const standing = row.getByText("#" + expectedRank, { exact: true })
           await expect(standing).toHaveCount(ranked ? 1 : 0)
@@ -223,47 +275,37 @@ for (const locale of ["en", "es-MX"] as const) {
             "data-value-presentation",
             "animal",
           )
-          const layout = await row.evaluate((el) => {
-            const bounds = (selector: string) =>
-              el.querySelector(selector)!.getBoundingClientRect().toJSON()
-            return {
-              row: el.getBoundingClientRect().toJSON(),
-              heading: bounds("h3"),
-              art: bounds("[data-value-presentation]"),
-              progress: el
-                .querySelector('[role="progressbar"]')!
-                .parentElement!.getBoundingClientRect()
-                .toJSON(),
-              definition: bounds("p"),
-            }
-          })
-          expect(layout.heading.bottom).toBeLessThanOrEqual(layout.art.top)
+          const layout = await row.evaluate(measureCatalogCard)
+          const art = layout.art!
+          expect(layout.name.bottom).toBeLessThanOrEqual(layout.level.top)
+          expect(layout.level.bottom).toBeLessThanOrEqual(layout.bar.top)
+          expect(layout.bar.bottom).toBeLessThanOrEqual(layout.xp.top)
           expect(layout.definition.top).toBeGreaterThanOrEqual(
-            layout.progress.bottom,
+            Math.max(art.bottom, layout.xp.bottom),
           )
           for (const bounds of [
-            layout.heading,
-            layout.art,
-            layout.progress,
+            layout.name,
+            art,
+            layout.level,
+            layout.bar,
+            layout.xp,
             layout.definition,
           ]) {
             expect(bounds.left).toBeGreaterThanOrEqual(layout.row.left)
             expect(bounds.right).toBeLessThanOrEqual(layout.row.right)
           }
-          expect(layout.art.width).toBe(id === "fitness" ? 173 : 80)
-          if (scale === 1)
-            expect(layout.art.right).toBeLessThanOrEqual(layout.progress.left)
-          else
-            expect(layout.progress.top).toBeGreaterThanOrEqual(
-              layout.art.bottom,
-            )
+          expect(art.width).toBe(id === "fitness" ? 173 : 80)
+          if (scale === 1) {
+            expect(art.right).toBeLessThanOrEqual(layout.name.left)
+            expect(art.right).toBeLessThanOrEqual(layout.bar.left)
+          } else {
+            expect(layout.name.top).toBeGreaterThanOrEqual(art.bottom)
+          }
           if (ranked) {
             const rect = await standing.boundingBox()
-            if (scale === 1) expect(rect!.y).toBeLessThan(layout.art.top)
-            else {
-              expect(rect!.x).toBeGreaterThanOrEqual(layout.art.right)
-              expect(rect!.y).toBeLessThan(layout.art.bottom)
-            }
+            expect(rect!.y).toBeGreaterThanOrEqual(layout.name.bottom)
+            expect(rect!.y + rect!.height).toBeLessThanOrEqual(layout.bar.top)
+            if (scale === 1) expect(rect!.x).toBeGreaterThanOrEqual(art.right)
           }
           await heading.scrollIntoViewIfNeeded()
           await expect(heading).toBeInViewport()
@@ -284,7 +326,7 @@ for (const locale of ["en", "es-MX"] as const) {
           )
           await row.screenshot({
             path: testInfo.outputPath(
-              `${locale}-${width}-${ranked ? "ranked" : "unranked"}-${id}.png`,
+              `${locale}-${width}-${scale}x-${ranked ? "ranked" : "unranked"}-${id}.png`,
             ),
             animations: "disabled",
           })

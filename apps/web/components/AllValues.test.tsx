@@ -509,7 +509,7 @@ describe("All Values Component Integration", () => {
     }
   })
 
-  it("marks the earned Top Five once and closes without changing data", () => {
+  it("shows the earned Top Five and partial XP and closes without changing data", () => {
     const activeDeck = createActiveDeck([])
     const rankedValues = rankValues(
       activeDeck,
@@ -519,14 +519,14 @@ describe("All Values Component Integration", () => {
 
     renderAllValues(
       rankedValues.map((value, index) =>
-        index < 1
+        index === 0
           ? {
               ...value,
               progress: {
                 ...value.progress,
-                totalXp: value.progress.totalXp + 2,
-                profileComparisons: value.progress.profileComparisons + 2,
-                profileWins: value.progress.profileWins + 2,
+                totalXp: 16,
+                profileComparisons: 4,
+                profileWins: 4,
               },
             }
           : value,
@@ -535,6 +535,19 @@ describe("All Values Component Integration", () => {
     )
 
     expect(screen.getAllByText("Top Five Values")).toHaveLength(1)
+    const leader = within(screen.getByText("Rank 1, gold medal").closest("li")!)
+    expect(leader.getByText("Level 9")).toBeVisible()
+    expect(leader.getByText("1/2 XP")).toBeVisible()
+    const meter = leader.getByRole("progressbar", {
+      name: "XP toward Level 10",
+    })
+    expect(meter).toHaveAttribute("aria-valuenow", "1")
+    expect(meter).toHaveAttribute("aria-valuemax", "2")
+    expect(meter.querySelector('[data-slot="progress-indicator"]')).toHaveStyle(
+      {
+        "--progress-offset": "-50%",
+      },
+    )
     for (let rank = 1; rank <= 15; rank++) {
       const color = rank <= 5 ? "gold" : rank <= 10 ? "silver" : "bronze"
       const row = screen.getByText(`Rank ${rank}, ${color} medal`).closest("li")

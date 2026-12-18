@@ -54,29 +54,25 @@ export default function AllValuesValueRow({
         isHighlighted && "ring-mapache-vivid-primary-cyan ring-8",
       )}
     >
-      <div className="flow-root min-w-0 xl:flex xl:items-center xl:gap-5">
-        <div
-          className={cx(
-            "float-left mb-2 flex max-w-full flex-wrap items-baseline gap-2 xl:m-0 xl:min-w-0 xl:flex-1",
-            hasComparisons
-              ? "w-[min(100%,max(--spacing(56),calc(100%_-_--spacing(18))))]"
-              : "w-full",
-          )}
-        >
-          {heading}
-        </div>
-        {hasComparisons && (
-          <span className="float-right mb-2 flex shrink-0 items-center gap-0.5 xl:m-0">
-            <span className="sr-only">{accessibleLabel}</span>
-            <span
-              aria-hidden="true"
-              className="bg-mapache-vivid-secondary-purple px-0.5 py-1 text-sm leading-none font-black text-white tabular-nums"
-            >
-              #{rank}
+      <div className="flex min-w-0 flex-wrap items-center gap-2 xl:flex-nowrap xl:gap-5">
+        <div className="flex min-w-0 grow basis-24 flex-wrap items-center gap-x-2 gap-y-0.5 xl:contents">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 max-xl:w-full xl:flex-1 xl:gap-2">
+            {heading}
+          </div>
+          {hasComparisons && (
+            <span className="flex shrink-0 items-center gap-0.5">
+              <span className="sr-only">{accessibleLabel}</span>
+              <span
+                aria-hidden="true"
+                className="bg-mapache-vivid-secondary-purple px-0.5 py-1 text-sm leading-none font-black text-white tabular-nums"
+              >
+                #{rank}
+              </span>
+              {medal && <RankMedal color={medal.color} />}
             </span>
-            {medal && <RankMedal color={medal.color} />}
-          </span>
-        )}
+          )}
+          <ValueLevelProgress totalXp={rankedValue.progress.totalXp} />
+        </div>
         <ValueAnimalPresentation
           surface="catalog"
           catalog={runtimeClipCatalog}
@@ -85,7 +81,6 @@ export default function AllValuesValueRow({
           portrait={resolveValuePortrait(definition, runtimeClipCatalog)}
           shouldReduceMotion={shouldReduceMotion}
         />
-        <ValueLevelProgress totalXp={rankedValue.progress.totalXp} />
       </div>
       {actions}
       {children}
