@@ -172,10 +172,10 @@ export default function NativeAllValues({
     <MapacheScreen>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1 px-4 pb-4"
+        className="flex-1 pb-4"
       >
         <ScrollView
-          className="max-h-1/2 shrink-0 grow-0 border-b-4 border-black"
+          className="mx-4 max-h-1/2 shrink-0 grow-0 border-b-4 border-black"
           contentContainerClassName="gap-2 py-3"
           keyboardShouldPersistTaps="handled"
         >
@@ -231,7 +231,7 @@ export default function NativeAllValues({
         <FlatList
           ref={listRef}
           className="min-h-0 flex-1"
-          contentContainerClassName="gap-4 py-5"
+          contentContainerClassName="gap-4 px-2 pt-2 pb-4 xl:px-4 xl:py-5"
           data={visibleValues}
           keyboardShouldPersistTaps="handled"
           keyExtractor={({ definition }) => definition.id}
@@ -244,8 +244,7 @@ export default function NativeAllValues({
             </Text>
           }
           ListHeaderComponent={
-            <View className="gap-4">
-              {persistenceIssue ? (
+            persistenceIssue ? (
                 <View
                   accessibilityLabel={
                     localizedCopy.interfaceCopy.screen.customSaveFailed
@@ -260,8 +259,7 @@ export default function NativeAllValues({
                     {localizedCopy.interfaceCopy.screen.draftUnchanged}
                   </Text>
                 </View>
-              ) : null}
-            </View>
+            ) : null
           }
           onScrollToIndexFailed={({ averageItemLength, index }) =>
             listRef.current?.scrollToOffset({
@@ -279,27 +277,24 @@ export default function NativeAllValues({
               hasComparisons &&
               item.rank > 5 &&
               (!priorItem || priorItem.rank <= 5)
+            const sectionTitle = startsTopFive
+              ? localizedCopy.interfaceCopy.screen.topFive
+              : startsAllOtherValues
+                ? localizedCopy.interfaceCopy.screen.remainingValues
+                : null
             const customDefinition =
               item.definition.kind === "custom" ? item.definition : null
 
             return (
-              <View className="gap-4">
-                {startsTopFive ? (
+              <View className="gap-3 xl:gap-4">
+                {sectionTitle && (
                   <Text
                     accessibilityRole="header"
-                    className="border-b-4 border-black py-2 text-lg font-black text-white uppercase"
+                    className="border-b-4 border-black pb-1 text-lg font-black text-white uppercase xl:py-2"
                   >
-                    {localizedCopy.interfaceCopy.screen.topFive}
+                    {sectionTitle}
                   </Text>
-                ) : null}
-                {startsAllOtherValues ? (
-                  <Text
-                    accessibilityRole="header"
-                    className="border-b-4 border-black py-2 text-lg font-black text-white uppercase"
-                  >
-                    {localizedCopy.interfaceCopy.screen.remainingValues}
-                  </Text>
-                ) : null}
+                )}
                 <NativeValueDetailsCard
                   runtimeClipCatalog={runtimeClipCatalog}
                   shouldReduceMotion={shouldReduceMotion}
@@ -326,7 +321,7 @@ export default function NativeAllValues({
           }}
         />
         <ScrollView
-          className="max-h-1/3 shrink-0 grow-0 border-t-4 border-black"
+          className="mx-4 max-h-1/3 shrink-0 grow-0 border-t-4 border-black"
           contentContainerClassName="flex-row flex-wrap gap-3 pt-3 pb-2"
           keyboardShouldPersistTaps="handled"
         >
