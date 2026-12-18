@@ -2,7 +2,7 @@ import type { SeethingSwarmAnimalPresentationSize } from "@game/data/src/Seethin
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { ActiveValueDefinition } from "@game/data/src/Value"
 import resolveValuePortrait from "@game/machines/src/ValuePortrait"
-import { type ComponentProps, useMemo, useState } from "react"
+import { useMemo, useState, type ComponentProps } from "react"
 import { View } from "react-native"
 import { useNativeSeethingSwarmAssetStatus } from "@/components/NativeSeethingSwarmAssetPreparation"
 import NativeSeethingSwarmHubAnimal from "@/components/NativeSeethingSwarmHubAnimal"
@@ -57,11 +57,16 @@ export default function NativeValueAnimal({
   )
 }
 
-export function NativeFramedValueAnimal(props: ComponentProps<typeof NativeValueAnimal>) {
+export function NativeFramedValueAnimal(
+  props: ComponentProps<typeof NativeValueAnimal>,
+) {
   if (props.runtimeClipCatalog.mode !== "licensed") return null
 
   return (
-    <View pointerEvents="none" className="shrink-0 border-4 border-black bg-white">
+    <View
+      pointerEvents="none"
+      className="shrink-0 border-4 border-black bg-white"
+    >
       <NativeValueAnimal {...props} />
     </View>
   )

@@ -3,7 +3,9 @@ import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwa
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import { getValueDisplayName } from "@game/data/src/Value"
 import type { RankedValue } from "@game/data/src/ValueRanking"
-import CatalogValueContent, { type CatalogValueParts } from "@game/ui/src/CatalogValueContent"
+import CatalogValueContent, {
+  type CatalogValueParts,
+} from "@game/ui/src/CatalogValueContent"
 import { cx } from "classix"
 import { Pressable, View } from "react-native"
 import NativeRankMedal from "@/components/NativeRankMedal"
@@ -31,12 +33,17 @@ const parts: CatalogValueParts = {
       accessibilityLabel={label}
       android_hyphenationFrequency="normal"
       lineBreakStrategyIOS="standard"
-      className={cx(className, "text-mapache-vivid-dark max-w-full shrink leading-tight xl:text-2xl xl:uppercase")}
+      className={cx(
+        className,
+        "text-mapache-vivid-dark max-w-full shrink leading-tight xl:text-2xl xl:uppercase",
+      )}
     >
       {children}
     </Text>
   ),
-  Text: ({ className, children }) => <Text className={cx(className, "max-w-full")}>{children}</Text>,
+  Text: ({ className, children }) => (
+    <Text className={cx(className, "max-w-full")}>{children}</Text>
+  ),
   Standing: ({ label, rank, className, medal }) => (
     <View
       accessible
@@ -48,7 +55,12 @@ const parts: CatalogValueParts = {
     </View>
   ),
   Definition: ({ className, children }) => (
-    <Text className={cx(className, "text-mapache-vivid-dark xl:mt-4 xl:border-t-4 xl:pt-4 xl:text-lg xl:leading-7")}>
+    <Text
+      className={cx(
+        className,
+        "text-mapache-vivid-dark xl:mt-4 xl:border-t-4 xl:pt-4 xl:text-lg xl:leading-7",
+      )}
+    >
       {children}
     </Text>
   ),

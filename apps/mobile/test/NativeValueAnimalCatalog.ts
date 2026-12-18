@@ -6,7 +6,8 @@ const licensedRuntimeClipCatalog = Object.freeze({
   evidenceSnapshotId: "seethingswarm-animals:hub-integration-test",
   animals: Object.freeze(
     ZOO_ANIMALS.map(({ id }, index) => {
-      const { width, height } = id === "tigerpack" ? { width: 55, height: 29 } : { width: 1, height: 1 }
+      const { width, height } =
+        id === "tigerpack" ? { width: 55, height: 29 } : { width: 1, height: 1 }
       const bounds = Object.freeze({ left: 0, top: 0, width, height })
       return Object.freeze({
         animalId: id,

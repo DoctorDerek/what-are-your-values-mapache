@@ -6,7 +6,9 @@ import ValueLevelProgress from "@/components/ValueLevelProgress"
 
 describe("ValueLevelProgress Component Integration", () => {
   it("presents the current level and exact progress toward the next one", () => {
-    render(<ValueLevelProgress {...getCatalogProgress(4, getLocaleCatalog())} />)
+    render(
+      <ValueLevelProgress {...getCatalogProgress(4, getLocaleCatalog())} />,
+    )
 
     expect(
       screen.getByLabelText("Level 3: 0 of 2 XP toward Level 4"),
@@ -21,7 +23,9 @@ describe("ValueLevelProgress Component Integration", () => {
   })
 
   it("shows a new profile at the beginning of Level 1", () => {
-    render(<ValueLevelProgress {...getCatalogProgress(0, getLocaleCatalog())} />)
+    render(
+      <ValueLevelProgress {...getCatalogProgress(0, getLocaleCatalog())} />,
+    )
 
     const progress = screen.getByLabelText("Level 1: 0 of 2 XP toward Level 2")
 

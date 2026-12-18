@@ -101,8 +101,14 @@ describe("NativeAllValues", () => {
         english ? "De\u00adpend\u00adability" : "Au\u00adtoes\u00adti\u00adma",
       )
       expect(screen.queryByText("#1")).toBeNull()
-      expect(screen.queryByTestId(`all-values-animal-${id}`, { includeHiddenElements: true })).toBeNull()
-      expect(screen.getByText(english ? "Level 1" : "Nivel 1")).toBeOnTheScreen()
+      expect(
+        screen.queryByTestId(`all-values-animal-${id}`, {
+          includeHiddenElements: true,
+        }),
+      ).toBeNull()
+      expect(
+        screen.getByText(english ? "Level 1" : "Nivel 1"),
+      ).toBeOnTheScreen()
       expect(screen.getByText("0/2 XP")).toBeOnTheScreen()
       expect(
         screen.getByRole("progressbar", {
@@ -110,7 +116,11 @@ describe("NativeAllValues", () => {
         }),
       ).toHaveAccessibilityValue({ min: 0, now: 0, max: 2 })
       expect(
-        screen.getByText(english ? "“to be reliable and trustworthy”" : "“sentirme bien conmigo”"),
+        screen.getByText(
+          english
+            ? "“to be reliable and trustworthy”"
+            : "“sentirme bien conmigo”",
+        ),
       ).not.toHaveProp("numberOfLines")
     },
   )

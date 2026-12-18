@@ -2,7 +2,12 @@ import type { CatalogProgress } from "@game/ui/src/CatalogValueContent"
 import { Progress } from "@/components/ui/progress"
 
 export default function ValueLevelProgress({
-  level, fraction, description, earned, required, target,
+  level,
+  fraction,
+  description,
+  earned,
+  required,
+  target,
 }: CatalogProgress) {
   return (
     <div

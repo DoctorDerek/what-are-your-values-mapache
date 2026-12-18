@@ -3,8 +3,10 @@
 import type { LocalizationCatalog } from "@game/data/src/LocalizationCatalog"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
-import CatalogValueContent, { type CatalogValueParts } from "@game/ui/src/CatalogValueContent"
 import resolveValuePortrait from "@game/machines/src/ValuePortrait"
+import CatalogValueContent, {
+  type CatalogValueParts,
+} from "@game/ui/src/CatalogValueContent"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
 import type { ReactNode } from "react"
@@ -30,21 +32,33 @@ const parts: CatalogValueParts = {
     <h3
       aria-label={label}
       lang={language}
-      className={cx(className, "wrap-anywhere hyphens-auto [hyphenate-limit-chars:6_3_3] max-xl:leading-tight xl:text-4xl xl:uppercase")}
+      className={cx(
+        className,
+        "wrap-anywhere hyphens-auto [hyphenate-limit-chars:6_3_3] max-xl:leading-tight xl:text-4xl xl:uppercase",
+      )}
     >
       {children}
     </h3>
   ),
-  Text: ({ className, children }) => <span className={className}>{children}</span>,
+  Text: ({ className, children }) => (
+    <span className={className}>{children}</span>
+  ),
   Standing: ({ label, rank, className, medal }) => (
     <span className="flex shrink-0 items-center gap-0.5">
       <span className="sr-only">{label}</span>
-      <span aria-hidden="true" className={className}>#{rank}</span>
+      <span aria-hidden="true" className={className}>
+        #{rank}
+      </span>
       {medal && <RankMedal color={medal} />}
     </span>
   ),
   Definition: ({ className, children }) => (
-    <p className={cx(className, "wrap-anywhere whitespace-pre-wrap xl:mt-5 xl:border-t-4 xl:pt-[0.6em] xl:text-xl xl:leading-relaxed")}>
+    <p
+      className={cx(
+        className,
+        "wrap-anywhere whitespace-pre-wrap xl:mt-5 xl:border-t-4 xl:pt-[0.6em] xl:text-xl xl:leading-relaxed",
+      )}
+    >
       {children}
     </p>
   ),

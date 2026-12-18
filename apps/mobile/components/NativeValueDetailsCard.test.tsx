@@ -47,7 +47,12 @@ describe("NativeValueDetailsCard", () => {
           rankedValue={{
             ...fitness,
             rank: 1,
-            progress: { ...fitness.progress, totalXp: 16, profileWins: 4, profileComparisons: 4 },
+            progress: {
+              ...fitness.progress,
+              totalXp: 16,
+              profileWins: 4,
+              profileComparisons: 4,
+            },
           }}
           showRank
           runtimeClipCatalog={licensedRuntimeClipCatalog}
@@ -60,24 +65,41 @@ describe("NativeValueDetailsCard", () => {
         />,
       )
 
-      const heading = screen.getByRole("header", { name: english ? "Fitness" : "Condición física" })
+      const heading = screen.getByRole("header", {
+        name: english ? "Fitness" : "Condición física",
+      })
       expect(heading.parent?.parent).toHaveStyle({
         flexBasis: 96 * PixelRatio.getFontScale(),
         flexGrow: 1,
         flexShrink: 0,
       })
-      const animal = screen.getByTestId(`all-values-animal-${fitness.definition.id}`, { includeHiddenElements: true })
+      const animal = screen.getByTestId(
+        `all-values-animal-${fitness.definition.id}`,
+        { includeHiddenElements: true },
+      )
       expect(animal).toHaveStyle({ width: 165, height: 87 })
       expect(animal.parent).toHaveStyle({ borderWidth: 4, flexShrink: 0 })
-      expect(screen.getByLabelText(english ? "Rank 1, gold medal" : "Puesto 1, medalla de oro")).toBeOnTheScreen()
-      expect(screen.getByText(english ? "Level 9" : "Nivel 9")).toBeOnTheScreen()
+      expect(
+        screen.getByLabelText(
+          english ? "Rank 1, gold medal" : "Puesto 1, medalla de oro",
+        ),
+      ).toBeOnTheScreen()
+      expect(
+        screen.getByText(english ? "Level 9" : "Nivel 9"),
+      ).toBeOnTheScreen()
       expect(screen.getByText("1/2 XP")).toBeOnTheScreen()
       const meter = screen.getByRole("progressbar", {
         name: english ? "XP toward Level 10" : "XP para alcanzar el nivel 10",
       })
       expect(meter).toHaveAccessibilityValue({ min: 0, now: 1, max: 2 })
       expect(meter).toHaveStyle({ height: 8, borderWidth: 1 })
-      expect(screen.getByText(english ? "“to be physically fit and strong”" : "“tener buena condición física y fuerza”")).not.toHaveProp("numberOfLines")
+      expect(
+        screen.getByText(
+          english
+            ? "“to be physically fit and strong”"
+            : "“tener buena condición física y fuerza”",
+        ),
+      ).not.toHaveProp("numberOfLines")
     },
   )
 

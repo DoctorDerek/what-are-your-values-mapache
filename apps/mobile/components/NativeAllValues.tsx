@@ -245,20 +245,20 @@ export default function NativeAllValues({
           }
           ListHeaderComponent={
             persistenceIssue ? (
-                <View
-                  accessibilityLabel={
-                    localizedCopy.interfaceCopy.screen.customSaveFailed
-                  }
-                  accessibilityRole="alert"
-                  className="bg-mapache-vivid-primary-orange gap-2 border-4 border-black p-4"
-                >
-                  <Text className="text-2xl font-black text-black uppercase">
-                    {localizedCopy.interfaceCopy.screen.changeNotSaved}
-                  </Text>
-                  <Text className="text-base leading-6 font-bold text-black">
-                    {localizedCopy.interfaceCopy.screen.draftUnchanged}
-                  </Text>
-                </View>
+              <View
+                accessibilityLabel={
+                  localizedCopy.interfaceCopy.screen.customSaveFailed
+                }
+                accessibilityRole="alert"
+                className="bg-mapache-vivid-primary-orange gap-2 border-4 border-black p-4"
+              >
+                <Text className="text-2xl font-black text-black uppercase">
+                  {localizedCopy.interfaceCopy.screen.changeNotSaved}
+                </Text>
+                <Text className="text-base leading-6 font-bold text-black">
+                  {localizedCopy.interfaceCopy.screen.draftUnchanged}
+                </Text>
+              </View>
             ) : null
           }
           onScrollToIndexFailed={({ averageItemLength, index }) =>

@@ -12,10 +12,16 @@ import {
 import { getLevelProgressFromXP } from "@game/utils/src/LevelMath"
 import type { ComponentType, ReactNode } from "react"
 
-export function getCatalogProgress(totalXp: number, localization: LocalizationCatalog) {
+export function getCatalogProgress(
+  totalXp: number,
+  localization: LocalizationCatalog,
+) {
   const { screen } = localization.interfaceCopy
-  const { level, earnedXpTowardNextLevel: earned, requiredXpForNextLevel: required } =
-    getLevelProgressFromXP(totalXp)
+  const {
+    level,
+    earnedXpTowardNextLevel: earned,
+    requiredXpForNextLevel: required,
+  } = getLevelProgressFromXP(totalXp)
   const nextLevel = String(level + 1)
 
   return {
@@ -72,7 +78,10 @@ export default function CatalogValueContent({
 }) {
   const { definition, rank, progress } = value
   const { values, metadata, interfaceCopy } = localization
-  const { medal, accessibleLabel } = getValueRankPresentation(rank, interfaceCopy.rank)
+  const { medal, accessibleLabel } = getValueRankPresentation(
+    rank,
+    interfaceCopy.rank,
+  )
 
   return (
     <>
@@ -82,10 +91,19 @@ export default function CatalogValueContent({
           <>
             <Name
               label={getValueDisplayName(definition, values)}
-              language={definition.kind === "canonical" ? metadata.languageTag : undefined}
+              language={
+                definition.kind === "canonical"
+                  ? metadata.languageTag
+                  : undefined
+              }
               className="min-w-0 text-lg font-black"
             >
-              {getWrappableValueDisplayName(definition, values, metadata.languageTag, "catalog")}
+              {getWrappableValueDisplayName(
+                definition,
+                values,
+                metadata.languageTag,
+                "catalog",
+              )}
             </Name>
             {definition.kind === "custom" && (
               <Text className="bg-mapache-vivid-primary-cyan border-2 border-black px-1 text-sm font-black text-black uppercase xl:border-4 xl:px-3 xl:py-2 xl:text-lg">
@@ -94,14 +112,16 @@ export default function CatalogValueContent({
             )}
           </>
         }
-        standing={showRank && (
-          <Standing
-            label={accessibleLabel}
-            rank={rank}
-            medal={medal?.color}
-            className="bg-mapache-vivid-secondary-purple px-0.5 py-1 text-sm leading-none font-black text-white tabular-nums"
-          />
-        )}
+        standing={
+          showRank && (
+            <Standing
+              label={accessibleLabel}
+              rank={rank}
+              medal={medal?.color}
+              className="bg-mapache-vivid-secondary-purple px-0.5 py-1 text-sm leading-none font-black text-white tabular-nums"
+            />
+          )
+        }
         progress={getCatalogProgress(progress.totalXp, localization)}
       />
       {actions}

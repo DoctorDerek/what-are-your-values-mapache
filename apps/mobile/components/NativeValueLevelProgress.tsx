@@ -25,7 +25,10 @@ export default function NativeValueLevelProgress({
         accessibilityValue={{ min: 0, max: required, now: earned }}
         className="h-2 flex-row overflow-hidden border border-black bg-white xl:h-3 xl:border-2"
       >
-        <View className="bg-mapache-vivid-primary-raspberry" style={{ flex: earned }} />
+        <View
+          className="bg-mapache-vivid-primary-raspberry"
+          style={{ flex: earned }}
+        />
         <View style={{ flex: required - earned }} />
       </View>
       <Text className="text-mapache-vivid-primary-raspberry text-sm font-bold xl:font-black xl:uppercase">

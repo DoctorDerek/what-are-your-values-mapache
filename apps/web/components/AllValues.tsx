@@ -4,7 +4,11 @@ import { projectAllValues } from "@game/data/src/AllValuesProjection"
 import type { LocalizationCatalog } from "@game/data/src/LocalizationCatalog"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import type { CustomValueDefinition, CustomValueId, ValueId } from "@game/data/src/Value"
+import type {
+  CustomValueDefinition,
+  CustomValueId,
+  ValueId,
+} from "@game/data/src/Value"
 import type { RankedValue } from "@game/data/src/ValueRanking"
 import type { StaticImageData } from "next/image"
 import { useEffect, useMemo, useRef, useState } from "react"
