@@ -538,12 +538,16 @@ describe("All Values Component Integration", () => {
     const leader = within(screen.getByText("Rank 1, gold medal").closest("li")!)
     expect(leader.getByText("Level 9")).toBeVisible()
     expect(leader.getByText("1/2 XP")).toBeVisible()
-    const meter = leader.getByRole("progressbar", { name: "XP toward Level 10" })
+    const meter = leader.getByRole("progressbar", {
+      name: "XP toward Level 10",
+    })
     expect(meter).toHaveAttribute("aria-valuenow", "1")
     expect(meter).toHaveAttribute("aria-valuemax", "2")
-    expect(meter.querySelector('[data-slot="progress-indicator"]')).toHaveStyle({
-      "--progress-offset": "-50%",
-    })
+    expect(meter.querySelector('[data-slot="progress-indicator"]')).toHaveStyle(
+      {
+        "--progress-offset": "-50%",
+      },
+    )
     for (let rank = 1; rank <= 15; rank++) {
       const color = rank <= 5 ? "gold" : rank <= 10 ? "silver" : "bronze"
       const row = screen.getByText(`Rank ${rank}, ${color} medal`).closest("li")
