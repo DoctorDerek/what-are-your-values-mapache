@@ -3,8 +3,7 @@
 import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import { getValueDisplayName } from "@game/data/src/Value"
-import { getWrappableValueDisplayName } from "@game/data/src/ValueNameTypography"
+import { getResultsValueAccessibilityLabel } from "@game/machines/src/BattleAccessibilityPresentation"
 import {
   BATTLE_RESULTS_PRESENTATION_TICK_MS,
   projectBattleExitResultsFrame,
@@ -15,7 +14,10 @@ import {
   getResultsSaveConfirmationRemainingMs,
   RESULTS_SAVE_CONFIRMATION_FADE_MS,
 } from "@game/machines/src/ResultsSaveStatus"
-import { getLevelProgressFromXP } from "@game/utils/src/LevelMath"
+import ResultsValueFeedback, {
+  RESULTS_TRAVEL_INSET,
+  type ResultsValueFeedbackParts,
+} from "@game/ui/src/ResultsValueFeedback"
 import usePresentationElapsedTime from "@game/utils/src/usePresentationElapsedTime"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
@@ -34,6 +36,41 @@ import { Progress } from "@/components/ui/progress"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import createResultsRoster, { type ResultsCard } from "@/lib/ResultsRoster"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
+
+const FeedbackSpan: ResultsValueFeedbackParts["Text"] = ({
+  className,
+  children,
+}) => <span className={className}>{children}</span>
+
+const feedbackParts: ResultsValueFeedbackParts = {
+  Group: FeedbackSpan,
+  Text: FeedbackSpan,
+  Counter: ({ placeholder, rank }) => (
+    <span className="text-mapache-vivid-dark relative text-center font-mono font-black tabular-nums xl:text-lg">
+      <span className="invisible">{placeholder}</span>
+      <span className="absolute inset-0">#{rank}</span>
+    </span>
+  ),
+  Medal: ({ color }) => (
+    <span className="size-6" data-results-medal={color ?? "none"}>
+      {color && <RankMedal color={color} />}
+    </span>
+  ),
+  Layout: ({ name, standing, level, children }) => (
+    <>
+      {standing}
+      <div className="min-w-0 flex-1 basis-24 max-xl:contents">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 max-xl:contents">
+          <span className="text-mapache-vivid-dark min-w-0 font-black max-xl:order-first max-xl:mb-0.5 max-xl:w-full max-xl:leading-tight">
+            {name}
+          </span>
+          {level}
+        </div>
+        {children}
+      </div>
+    </>
+  ),
+}
 
 function ResultsValueRow({
   frameValue,
@@ -58,10 +95,7 @@ function ResultsValueRow({
     undefined,
     "row",
   )
-  const { value, rank, totalXp } = frameValue
-  const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
-    getLevelProgressFromXP(totalXp)
-  const finalLevel = getLevelProgressFromXP(value.exitProgress.totalXp).level
+  const { value } = frameValue
   const rowStyle: CSSProperties & {
     "--results-row-stacking-order": number
     "--results-entry-index": number
@@ -100,18 +134,7 @@ function ResultsValueRow({
       )}
     >
       <span className="sr-only">
-        {localizedCopy.interfaceCopy.screen.valueResult(
-          integer(value.exitRank),
-          getValueDisplayName(value.definition, localizedCopy.values),
-          integer(finalLevel),
-          integer(value.exitProgress.totalXp),
-          frameValue.finalMedal
-            ? localizedCopy.interfaceCopy.rank.medal(
-                value.exitRank,
-                localizedCopy.interfaceCopy.rank[frameValue.finalMedal],
-              )
-            : undefined,
-        )}
+        {getResultsValueAccessibilityLabel(frameValue, localizedCopy, integer)}
       </span>
       <div
         aria-hidden="true"
@@ -130,33 +153,15 @@ function ResultsValueRow({
             card.nameSpan > 1 ? "basis-auto" : "basis-14",
           )}
         >
-          <span className="flex max-w-full flex-wrap items-center gap-x-0.5 xl:order-first xl:shrink-0 xl:flex-col xl:gap-y-0.5">
-            <span className="text-mapache-vivid-dark relative text-center font-mono font-black tabular-nums xl:text-lg">
-              <span className="invisible">
-                {frameValue.rankLabelPlaceholder}
-              </span>
-              <span className="absolute inset-0">#{rank}</span>
-            </span>
-            <span
-              className="size-6"
-              data-results-medal={frameValue.medal ?? "none"}
-            >
-              {frameValue.medal && <RankMedal color={frameValue.medal} />}
-            </span>
-          </span>
-          <div className="min-w-0 flex-1 basis-24 max-xl:contents">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 max-xl:contents">
-              <span className="text-mapache-vivid-dark min-w-0 font-black max-xl:order-first max-xl:mb-0.5 max-xl:w-full max-xl:leading-tight">
-                {getWrappableValueDisplayName(
-                  value.definition,
-                  localizedCopy.values,
-                  localizedCopy.metadata.languageTag,
-                )}
-              </span>
-              <span className="text-mapache-vivid-dark text-sm font-bold">
-                {localizedCopy.interfaceCopy.screen.valueLevel(integer(level))}
-              </span>
-            </div>
+          <ResultsValueFeedback
+            definition={value.definition}
+            rank={frameValue.rank}
+            rankLabelPlaceholder={frameValue.rankLabelPlaceholder}
+            medal={frameValue.medal}
+            totalXp={frameValue.totalXp}
+            integer={integer}
+            parts={feedbackParts}
+          >
             <Progress
               value={frameValue.levelBarPercentage}
               className="mt-1 h-2 border border-black bg-white"
@@ -167,13 +172,7 @@ function ResultsValueRow({
                   : "transition-transform duration-75",
               )}
             />
-            <span className="text-mapache-vivid-dark text-xs">
-              {localizedCopy.interfaceCopy.screen.xpFraction(
-                integer(earnedXpTowardNextLevel),
-                integer(requiredXpForNextLevel),
-              )}
-            </span>
-          </div>
+          </ResultsValueFeedback>
         </div>
       </div>
     </li>
@@ -381,7 +380,10 @@ export default function Results({
           >
             <ol
               aria-label={RESULTS_COPY.rosterLabel}
-              className="mx-[6%] my-2 grid auto-rows-fr grid-cols-1 gap-y-1"
+              className={cx(
+                RESULTS_TRAVEL_INSET,
+                "my-2 grid auto-rows-fr grid-cols-1 gap-y-1",
+              )}
             >
               {frame.values.map((frameValue, index) => (
                 <ResultsValueRow

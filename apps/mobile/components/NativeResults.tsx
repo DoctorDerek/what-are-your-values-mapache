@@ -1,27 +1,18 @@
 import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
-import {
-  resolveValueAnimalPresentation,
-  SEETHING_SWARM_HUB_TILE_SIZE,
-} from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import { getValueDisplayName } from "@game/data/src/Value"
 import {
   BATTLE_RESULTS_PRESENTATION_TICK_MS,
   projectBattleExitResultsFrame,
   type BattleExitResults,
-  type BattleExitResultsFrameValue,
 } from "@game/machines/src/BattleExitResults"
 import {
   getResultsSaveConfirmationRemainingMs,
   RESULTS_SAVE_CONFIRMATION_FADE_MS,
 } from "@game/machines/src/ResultsSaveStatus"
-import { createSeethingSwarmSurfaceGeometry } from "@game/machines/src/SeethingSwarmBattleChoreography"
-import { getLevelProgressFromXP } from "@game/utils/src/LevelMath"
 import usePresentationElapsedTime from "@game/utils/src/usePresentationElapsedTime"
-import { cx } from "classix"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { FlatList, Pressable, ScrollView, View } from "react-native"
+import { FlatList, ScrollView, View } from "react-native"
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -29,128 +20,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated"
 import MapacheScreen from "@/components/MapacheScreen"
-import NativeRankMedal from "@/components/NativeRankMedal"
+import NativeResultsProgress from "@/components/NativeResultsProgress"
 import NativeResultsValueCell from "@/components/NativeResultsValueCell"
-import NativeSeethingSwarmHubAnimal from "@/components/NativeSeethingSwarmHubAnimal"
+import NativeResultsValueRow from "@/components/NativeResultsValueRow"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
-import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
-
-function NativeResultsValueRow({
-  frameValue,
-  runtimeClipCatalog,
-  shouldReduceMotion,
-  onFocus,
-}: {
-  frameValue: BattleExitResultsFrameValue
-  runtimeClipCatalog: SeethingSwarmRuntimeClipCatalog<number>
-  shouldReduceMotion: boolean
-  onFocus: () => void
-}) {
-  const localizedCopy = useLocaleCatalog()
-  const { integer } = useMemo(
-    () => createLocaleFormatters(localizedCopy.metadata.languageTag),
-    [localizedCopy.metadata.languageTag],
-  )
-
-  const { value, rank, totalXp } = frameValue
-  const { isAttended, attentionHandlers, tapRequest } =
-    useAnimalAttentionInput()
-  const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
-    getLevelProgressFromXP(totalXp)
-  const finalLevel = getLevelProgressFromXP(value.exitProgress.totalXp).level
-  const valuePresentation = resolveValueAnimalPresentation(
-    value.definition,
-    runtimeClipCatalog,
-  )
-  const geometry =
-    valuePresentation.kind === "animal"
-      ? createSeethingSwarmSurfaceGeometry(valuePresentation.animal, "portrait")
-      : null
-
-  return (
-    <Pressable
-      accessible
-      {...attentionHandlers}
-      accessibilityLabel={localizedCopy.interfaceCopy.screen.valueResult(
-        integer(value.exitRank),
-        getValueDisplayName(value.definition, localizedCopy.values),
-        integer(finalLevel),
-        integer(value.exitProgress.totalXp),
-        frameValue.finalMedal
-          ? localizedCopy.interfaceCopy.rank.medal(
-              value.exitRank,
-              localizedCopy.interfaceCopy.rank[frameValue.finalMedal],
-            )
-          : undefined,
-      )}
-      onFocus={onFocus}
-      className={cx(
-        "mb-1 flex-row flex-wrap items-center gap-2 border-2 border-black bg-white p-1 shadow-[3px_3px_0px_0px_#000000]",
-        value.exitRank <= 5 &&
-          "border-l-mapache-vivid-secondary-gold border-l-8",
-      )}
-    >
-      <View className="shrink-0 items-center gap-0.5">
-        <View className="relative">
-          <Text className="invisible font-mono text-lg font-black text-black">
-            {frameValue.rankLabelPlaceholder}
-          </Text>
-          <Text className="absolute inset-0 text-center font-mono text-lg font-black text-black">
-            #{rank}
-          </Text>
-        </View>
-        <View className="size-6">
-          {frameValue.medal && <NativeRankMedal color={frameValue.medal} />}
-        </View>
-      </View>
-      {valuePresentation.kind === "animal" && geometry ? (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-          className="items-center justify-center bg-white"
-          style={{
-            width: Math.max(SEETHING_SWARM_HUB_TILE_SIZE, geometry.width),
-            height: Math.max(SEETHING_SWARM_HUB_TILE_SIZE, geometry.height),
-          }}
-        >
-          <NativeSeethingSwarmHubAnimal
-            tapRequest={tapRequest}
-            calmClip={valuePresentation.clip}
-            catalog={runtimeClipCatalog}
-            isAttended={isAttended}
-            geometry={geometry}
-            shouldReduceMotion={shouldReduceMotion}
-          />
-        </View>
-      ) : null}
-      <View className="min-w-0 flex-1 basis-24">
-        <View className="flex-row flex-wrap items-baseline justify-between gap-x-2">
-          <Text className="min-w-0 flex-1 text-base font-black text-black">
-            {getValueDisplayName(value.definition, localizedCopy.values)}
-          </Text>
-          <Text className="text-sm font-bold text-black">
-            {localizedCopy.interfaceCopy.screen.valueLevel(integer(level))}
-          </Text>
-        </View>
-        <View className="mt-1 h-2 flex-row overflow-hidden border border-black bg-white">
-          <View
-            className="bg-mapache-vivid-primary-raspberry"
-            style={{ flex: frameValue.levelBarPercentage }}
-          />
-          <View style={{ flex: 100 - frameValue.levelBarPercentage }} />
-        </View>
-        <Text className="text-xs text-black">
-          {localizedCopy.interfaceCopy.screen.xpFraction(
-            integer(earnedXpTowardNextLevel),
-            integer(requiredXpForNextLevel),
-          )}
-        </Text>
-      </View>
-    </Pressable>
-  )
-}
 
 export default function NativeResults({
   results,
@@ -284,7 +158,7 @@ export default function NativeResults({
 
   const header = (
     <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
-      <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2">
+      <View className="min-w-0 shrink grow basis-36 flex-row flex-wrap items-center gap-x-2">
         <Text
           accessibilityRole="header"
           className="text-mapache-vivid-primary-cyan text-2xl font-black"
@@ -292,6 +166,7 @@ export default function NativeResults({
           {RESULTS_COPY.heading}
         </Text>
         <Animated.View
+          className="max-w-full"
           style={saveConfirmationStyle}
           pointerEvents="none"
           accessibilityElementsHidden={!isSaveConfirmationVisible}
@@ -342,27 +217,35 @@ export default function NativeResults({
       <View className="max-h-[65%] min-h-0 shrink-0 flex-col">
         <ScrollView
           className="max-h-[40vh] shrink-0 grow-0"
-          contentContainerClassName="flex-row flex-wrap gap-2 pt-2 pb-2"
+          contentContainerClassName="flex-row flex-wrap gap-2 py-2 pr-2"
+          onScrollBeginDrag={settleRowPositions}
         >
           <Button
             size="compact"
-            className="basis-readable-action min-w-0 flex-1"
+            className="basis-readable-action min-w-0 shrink grow px-0.5"
             onPress={onSeeValues}
             onFocus={settleRowPositions}
           >
-            <Text>{RESULTS_COPY.seeValuesAction}</Text>
+            <Text className="text-center text-base font-black text-black">
+              {RESULTS_COPY.seeValuesAction}
+            </Text>
           </Button>
           <Button
             size="compact"
             variant="outline"
-            className="basis-readable-action min-w-0 flex-1"
+            className="basis-readable-action min-w-0 shrink grow px-0.5"
             onPress={onKeepBattling}
             onFocus={settleRowPositions}
           >
-            <Text>{RESULTS_COPY.keepBattlingAction}</Text>
+            <Text className="text-center text-base font-black text-black">
+              {RESULTS_COPY.keepBattlingAction}
+            </Text>
           </Button>
         </ScrollView>
-        <ScrollView className="max-h-[25vh] min-h-0 shrink grow-0">
+        <ScrollView
+          className="max-h-[25vh] min-h-0 shrink grow-0"
+          onScrollBeginDrag={settleRowPositions}
+        >
           <View
             accessible
             accessibilityLabel={localizedCopy.interfaceCopy.screen.resultSummary(
@@ -373,22 +256,21 @@ export default function NativeResults({
             )}
             className="border-2 border-black bg-white p-2"
           >
-            <View className="flex-row flex-wrap justify-between gap-x-3">
+            <View className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <Text className="text-lg font-black text-black">
                 {RESULTS_COPY.profileLevel(integer(profileProgress.level))}
               </Text>
-              <Text className="text-base font-semibold text-black">
+              <Text className="text-sm font-semibold text-black">
                 {RESULTS_COPY.profileXp(integer(frame.profileXp))} ·{" "}
-                {changeLabel}
+                <Text className="text-mapache-vivid-primary-raspberry font-black">
+                  {changeLabel}
+                </Text>
               </Text>
             </View>
-            <View className="mt-1 h-3 flex-row overflow-hidden border border-black">
-              <View
-                className="bg-mapache-vivid-primary-raspberry"
-                style={{ flex: frame.profileLevelBarPercentage }}
-              />
-              <View style={{ flex: 100 - frame.profileLevelBarPercentage }} />
-            </View>
+            <NativeResultsProgress
+              percentage={frame.profileLevelBarPercentage}
+              surface="profile"
+            />
           </View>
         </ScrollView>
       </View>

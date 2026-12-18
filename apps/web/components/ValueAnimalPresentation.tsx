@@ -2,13 +2,13 @@
 
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import { needsSeethingSwarmFallback } from "@game/machines/src/SeethingSwarmAssetPreparation"
+import type { ValuePortrait } from "@game/machines/src/ValuePortrait"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
 import { useState, type CSSProperties } from "react"
 import { useAnimalViewport } from "@/components/AnimalViewport"
 import { useSeethingSwarmAssetStatus } from "@/components/SeethingSwarmAssetPreparation"
 import SeethingSwarmHubAnimal from "@/components/SeethingSwarmHubAnimal"
-import type { ValuePortrait } from "@/lib/ValuePortrait"
 
 export default function ValueAnimalPresentation({
   catalog,
@@ -21,7 +21,7 @@ export default function ValueAnimalPresentation({
   catalog: SeethingSwarmRuntimeClipCatalog<StaticImageData>
   isAttended: boolean
   tapRequest?: number
-  portrait: ValuePortrait
+  portrait: ValuePortrait<StaticImageData>
   shouldReduceMotion: boolean
   surface?: "tile" | "card" | "catalog"
 }) {

@@ -2,6 +2,7 @@
 
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
+import resolveValuePortrait from "@game/machines/src/ValuePortrait"
 import ValueSummaryRow, {
   type ValueSummaryPresentation,
   type ValueSummaryRowParts,
@@ -10,7 +11,6 @@ import type { StaticImageData } from "next/image"
 import RankMedal from "@/components/RankMedal"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
-import resolveValuePortrait from "@/lib/ValuePortrait"
 
 const Group: ValueSummaryRowParts["Group"] = ({ children, className }) => (
   <div className={className}>{children}</div>

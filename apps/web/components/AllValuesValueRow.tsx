@@ -4,6 +4,7 @@ import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwa
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
 import { getValueRankPresentation } from "@game/data/src/ValueRankMedal"
+import resolveValuePortrait from "@game/machines/src/ValuePortrait"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
 import type { ReactNode } from "react"
@@ -11,7 +12,6 @@ import RankMedal from "@/components/RankMedal"
 import ValueAnimalPresentation from "@/components/ValueAnimalPresentation"
 import ValueLevelProgress from "@/components/ValueLevelProgress"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
-import resolveValuePortrait from "@/lib/ValuePortrait"
 
 export default function AllValuesValueRow({
   rankedValue,

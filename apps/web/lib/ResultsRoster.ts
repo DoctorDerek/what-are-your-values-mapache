@@ -2,10 +2,12 @@ import { SEETHING_SWARM_HUB_TILE_SIZE } from "@game/data/src/SeethingSwarmAnimal
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import { getResultsNameTrackSpan } from "@game/data/src/ValueNameTypography"
 import type { BattleExitResultsValue } from "@game/machines/src/BattleExitResults"
+import resolveValuePortrait, {
+  type ValuePortrait,
+} from "@game/machines/src/ValuePortrait"
 import type { StaticImageData } from "next/image"
-import resolveValuePortrait, { type ValuePortrait } from "@/lib/ValuePortrait"
 
-function portraitTrackSpan(portrait: ValuePortrait) {
+function portraitTrackSpan(portrait: ValuePortrait<StaticImageData>) {
   if (portrait.kind === "typography-only") return 0
   const longestSide = Math.max(portrait.width, portrait.height)
   return Math.round(longestSide / SEETHING_SWARM_HUB_TILE_SIZE)

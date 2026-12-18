@@ -1,12 +1,8 @@
-import {
-  resolveValueAnimalPresentation,
-  SEETHING_SWARM_ANIMAL_PRESENTATION_SIZES,
-  type SeethingSwarmAnimalPresentationSize,
-} from "@game/data/src/SeethingSwarmAnimalPresentation"
+import type { SeethingSwarmAnimalPresentationSize } from "@game/data/src/SeethingSwarmAnimalPresentation"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { ActiveValueDefinition } from "@game/data/src/Value"
-import { createSeethingSwarmSurfaceGeometry } from "@game/machines/src/SeethingSwarmBattleChoreography"
-import { useState } from "react"
+import resolveValuePortrait from "@game/machines/src/ValuePortrait"
+import { useMemo, useState } from "react"
 import { View } from "react-native"
 import { useNativeSeethingSwarmAssetStatus } from "@/components/NativeSeethingSwarmAssetPreparation"
 import NativeSeethingSwarmHubAnimal from "@/components/NativeSeethingSwarmHubAnimal"
@@ -26,24 +22,14 @@ export default function NativeValueAnimal({
   testID?: string
   size?: SeethingSwarmAnimalPresentationSize
 }) {
-  const presentation = resolveValueAnimalPresentation(
-    definition,
-    runtimeClipCatalog,
+  const portrait = useMemo(
+    () => resolveValuePortrait(definition, runtimeClipCatalog, size),
+    [definition, runtimeClipCatalog, size],
   )
-  const imagePath =
-    presentation.kind === "animal" ? presentation.clip.relativePath : ""
+  const imagePath = portrait.kind === "animal" ? portrait.clip.relativePath : ""
   const status = useNativeSeethingSwarmAssetStatus(imagePath)
   const [failedPath, setFailedPath] = useState<string | null>(null)
   const { isAttended, tapRequest } = attention
-  const geometry =
-    presentation.kind === "animal"
-      ? createSeethingSwarmSurfaceGeometry(
-          presentation.animal,
-          "portrait",
-          size,
-        )
-      : null
-  const { minimumSize } = SEETHING_SWARM_ANIMAL_PRESENTATION_SIZES[size]
 
   return (
     <View
@@ -52,20 +38,16 @@ export default function NativeValueAnimal({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       className="items-center justify-center"
-      style={{
-        width: Math.max(minimumSize, geometry?.width ?? 0),
-        height: Math.max(minimumSize, geometry?.height ?? 0),
-      }}
+      style={{ width: portrait.width, height: portrait.height }}
     >
-      {presentation.kind === "animal" &&
-        geometry &&
+      {portrait.kind === "animal" &&
         status !== "failed" &&
         failedPath !== imagePath && (
           <NativeSeethingSwarmHubAnimal
             tapRequest={tapRequest}
-            calmClip={presentation.clip}
+            calmClip={portrait.clip}
             catalog={runtimeClipCatalog}
-            geometry={geometry}
+            geometry={portrait.geometry}
             isAttended={isAttended}
             shouldReduceMotion={shouldReduceMotion}
             onLoadError={() => setFailedPath(imagePath)}
