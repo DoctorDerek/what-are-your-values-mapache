@@ -78,6 +78,43 @@ function getLegacyCustomDetails() {
 }
 
 describe("NativeAllValues", () => {
+  it.each(["en", "es-MX"] as const)(
+    "shows the full %s meaning and initial XP without a rank or empty portrait",
+    async (locale) => {
+      const english = locale === "en"
+      const id = english ? "pvcs-2011:dependability" : "pvcs-2011:self-esteem"
+      const values = createRankedValues(createActiveDeck([])).filter(
+        ({ definition }) => definition.id === id,
+      )
+      await render(
+        <NativeAllValues
+          {...createCallbacks()}
+          rankedValues={values}
+          localization={getLocaleCatalog(locale)}
+        />,
+      )
+
+      const heading = screen.getByRole("header", {
+        name: english ? "Dependability" : "Autoestima",
+      })
+      expect(heading).toHaveTextContent(
+        english ? "De\u00adpend\u00adability" : "Au\u00adtoes\u00adti\u00adma",
+      )
+      expect(screen.queryByText("#1")).toBeNull()
+      expect(screen.queryByTestId(`all-values-animal-${id}`, { includeHiddenElements: true })).toBeNull()
+      expect(screen.getByText(english ? "Level 1" : "Nivel 1")).toBeOnTheScreen()
+      expect(screen.getByText("0/2 XP")).toBeOnTheScreen()
+      expect(
+        screen.getByRole("progressbar", {
+          name: english ? "XP toward Level 2" : "XP para alcanzar el nivel 2",
+        }),
+      ).toHaveAccessibilityValue({ min: 0, now: 0, max: 2 })
+      expect(
+        screen.getByText(english ? "“to be reliable and trustworthy”" : "“sentirme bien conmigo”"),
+      ).not.toHaveProp("numberOfLines")
+    },
+  )
+
   it("opens Menu without discarding the current search", async () => {
     const callbacks = createCallbacks()
     await render(
