@@ -1,50 +1,35 @@
-import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import { getLevelProgressFromXP } from "@game/utils/src/LevelMath"
+import type { CatalogProgress } from "@game/ui/src/CatalogValueContent"
+import type { ReactNode } from "react"
 import { View } from "react-native"
 import { Text } from "@/components/ui/text"
 
 export default function NativeValueLevelProgress({
-  totalXp,
+  progress: { level, fraction, earned, required, target },
+  standing,
 }: {
-  totalXp: number
+  progress: CatalogProgress
+  standing: ReactNode
 }) {
-  const localizedCopy = useLocaleCatalog()
-
-  const { level, earnedXpTowardNextLevel, requiredXpForNextLevel } =
-    getLevelProgressFromXP(totalXp)
-
   return (
-    <View className="w-36 max-w-full min-w-0 gap-2 border-4 border-black bg-white px-3 py-2 xl:w-44">
-      <Text className="text-mapache-vivid-primary-raspberry text-right text-lg font-black uppercase">
-        {localizedCopy.interfaceCopy.screen.valueLevel(String(level))}
-      </Text>
-      <View
-        accessibilityLabel={localizedCopy.interfaceCopy.screen.xpTowardLevel(
-          String(level + 1),
-        )}
-        accessibilityRole="progressbar"
-        accessibilityValue={{
-          min: 0,
-          max: requiredXpForNextLevel,
-          now: earnedXpTowardNextLevel,
-        }}
-        className="h-3 flex-row overflow-hidden border-2 border-black bg-white"
-      >
-        <View
-          className="bg-mapache-vivid-primary-raspberry"
-          style={{ flex: earnedXpTowardNextLevel }}
-        />
-        <View
-          style={{
-            flex: requiredXpForNextLevel - earnedXpTowardNextLevel,
-          }}
-        />
+    <View className="max-w-full gap-0.5 xl:w-44 xl:gap-2 xl:border-4 xl:border-black xl:p-2">
+      <View className="flex-row flex-wrap items-center gap-x-2 gap-y-0.5">
+        {standing}
+        <Text className="text-mapache-vivid-primary-raspberry max-w-full text-sm font-bold xl:text-lg xl:font-black xl:uppercase">
+          {level}
+        </Text>
       </View>
-      <Text className="text-mapache-vivid-primary-raspberry text-left text-sm font-black uppercase">
-        {localizedCopy.interfaceCopy.screen.xpFraction(
-          String(earnedXpTowardNextLevel),
-          String(requiredXpForNextLevel),
-        )}
+      <View
+        accessible
+        accessibilityLabel={target}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: required, now: earned }}
+        className="h-2 flex-row overflow-hidden border border-black bg-white xl:h-3 xl:border-2"
+      >
+        <View className="bg-mapache-vivid-primary-raspberry" style={{ flex: earned }} />
+        <View style={{ flex: required - earned }} />
+      </View>
+      <Text className="text-mapache-vivid-primary-raspberry text-sm font-bold xl:font-black xl:uppercase">
+        {fraction}
       </Text>
     </View>
   )
