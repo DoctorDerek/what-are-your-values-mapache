@@ -3,7 +3,10 @@ import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
 import sharp from "sharp"
 import { test } from "./fixtures"
 
-test.use({ serviceWorkers: "block", reducedMotion: "reduce" })
+test.use({
+  serviceWorkers: "block",
+  contextOptions: { reducedMotion: "reduce" },
+})
 
 async function visibleHeroBounds(hero: Locator) {
   const image = await hero.screenshot({
@@ -24,7 +27,7 @@ async function visibleHeroBounds(hero: Locator) {
   ] as const
 }
 
-for (const width of [390, 1440])
+for (const width of [320, 390, 1440])
   test(`the instant and decoded Home hero occupy the same pixels at ${width}px`, async ({
     page,
   }) => {
