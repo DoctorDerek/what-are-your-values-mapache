@@ -49,14 +49,10 @@ export default function PersonalValuesCard({
         <div className="min-w-0 flex-[1_1_8.5rem] self-center py-1 pr-1 pl-3 xl:col-span-2 xl:row-start-1 xl:px-3 xl:py-4 xl:text-center">
           <h2
             id="your-values-heading"
-            className="text-player-card-ink flex flex-col text-2xl leading-tight font-black max-xl:wrap-anywhere xl:flex-row xl:justify-center xl:gap-x-[0.25em] xl:text-3xl"
+            className="text-player-card-ink text-[clamp(1.125rem,5.625vw,1.5rem)] leading-tight font-black max-xl:text-balance max-xl:wrap-anywhere xl:text-3xl"
           >
             {hasComparisons
-              ? PERSONAL_HUB_COPY.rankedTitleLines.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))
+              ? PERSONAL_HUB_COPY.rankedTitle
               : PERSONAL_HUB_COPY.unrankedTitle}
           </h2>
           {!hasComparisons && (
