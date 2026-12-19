@@ -47,18 +47,19 @@ export default function HubActions({
           variant={variant}
           size={variant === "battle" ? "tall" : "sm"}
           textCase="normal-case"
-          typographyClassName={textClassName}
+          typographyClassName={cx(
+            textClassName,
+            variant === "battle"
+              ? "max-xl:text-[clamp(1.25rem,6.25vw,1.5rem)]"
+              : "max-xl:text-[clamp(0.875rem,4.375vw,1rem)]",
+          )}
           wrap
           className={cx(
             className,
-            "max-xl:py-1 max-xl:leading-tight",
-            variant === "battle" &&
-              "max-xl:basis-32 max-xl:px-[min(0.5rem,2%)]",
-            id === hubActionIds.customize && "max-xl:px-1.5",
-            id === hubActionIds.share && "max-xl:px-2",
-            (id === hubActionIds.browseAllValues ||
-              id === hubActionIds.achievements) &&
-              "max-xl:px-1",
+            "max-xl:min-h-11 max-xl:py-0.5 max-xl:leading-[1.15] max-xl:text-balance",
+            variant === "battle"
+              ? "max-xl:basis-32 max-xl:px-[min(0.5rem,2%)]"
+              : "max-xl:px-1",
           )}
         >
           <span className={isPending ? "invisible" : undefined}>{label}</span>

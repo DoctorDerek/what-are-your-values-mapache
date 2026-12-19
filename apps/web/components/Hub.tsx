@@ -138,7 +138,7 @@ export default function Hub({
     <MapacheScreen
       spacing={isDraftNavigationBlocked ? "authoring" : "readable-xl"}
       viewport="fixed"
-      className="flex h-[100dvh] min-w-0 flex-col items-center gap-4 max-xl:gap-[clamp(0rem,calc(100vw_-_10rem),1rem)] max-xl:[--mapache-screen-spacing:var(--spacing-reflow-inset)]"
+      className="flex h-[100dvh] min-w-0 flex-col items-center gap-4 max-xl:gap-[clamp(0rem,calc(100vw_-_10rem),0.75rem)] max-xl:[--mapache-screen-spacing:var(--spacing-reflow-inset)]"
     >
       <div
         data-controller-scroll={isDraftNavigationBlocked ? undefined : true}
@@ -146,7 +146,7 @@ export default function Hub({
         className={
           isDraftNavigationBlocked
             ? "contents"
-            : "-mt-(--mapache-screen-spacing) -mr-(--mapache-screen-spacing) flex min-h-(--hub-composition-minimum) w-[calc(100%+var(--mapache-screen-spacing))] max-w-[calc(80rem+var(--mapache-screen-spacing))] flex-[1_0_var(--hub-composition-minimum)] flex-col items-center gap-4 overflow-x-hidden overflow-y-auto overscroll-contain pt-(--mapache-screen-spacing) pr-(--mapache-screen-spacing) [--hub-composition-minimum:min(calc(16rem+var(--mapache-screen-spacing)),calc(50%+var(--mapache-screen-spacing)))] focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white"
+            : "-mt-(--mapache-screen-spacing) -mr-(--mapache-screen-spacing) flex min-h-(--hub-composition-minimum) w-[calc(100%+var(--mapache-screen-spacing))] max-w-[calc(80rem+var(--mapache-screen-spacing))] flex-[1_0_var(--hub-composition-minimum)] flex-col items-center gap-3 overflow-x-hidden overflow-y-auto overscroll-contain pt-(--mapache-screen-spacing) pr-(--mapache-screen-spacing) [--hub-composition-minimum:min(calc(16rem+var(--mapache-screen-spacing)),calc(50%+var(--mapache-screen-spacing)))] focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white xl:gap-4"
         }
       >
         {!isDraftNavigationBlocked && header}
