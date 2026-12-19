@@ -61,7 +61,7 @@ export default function PersonalValueRow({
       <ValueSummaryRow
         value={value}
         hasComparisons={hasComparisons}
-        presentation={presentation}
+        presentation={presentation === "hub" ? "compactHub" : presentation}
         parts={parts}
         renderAnimal={(size) => (
           <span className="block" id={`${rowId}-presentation`}>

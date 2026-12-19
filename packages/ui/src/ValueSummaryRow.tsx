@@ -33,13 +33,14 @@ export default function ValueSummaryRow({
 }: {
   value: RankedValue
   hasComparisons: boolean
-  presentation?: ValueSummaryPresentation
+  presentation?: ValueSummaryPresentation | "compactHub"
   renderAnimal: (size: SeethingSwarmAnimalPresentationSize) => ReactNode
   parts: ValueSummaryRowParts
 }) {
   const localization = useLocaleCatalog()
   const { Frame, Group, Name, Text, Medal } = parts
   const isMatching = presentation === "matching"
+  const compactHub = presentation === "compactHub"
   const displayName = getValueDisplayName(value.definition, localization.values)
   const definition = getValueDisplayDefinition(
     value.definition,
@@ -57,10 +58,16 @@ export default function ValueSummaryRow({
         isMatching
           ? "gap-x-3 gap-y-1 border-t border-black/20 py-3 xl:gap-x-4"
           : "border-player-card-frame gap-1.5 border-b px-2 py-2 xl:gap-3 xl:px-4",
+        compactHub && "max-xl:py-1",
       )}
     >
       {!isMatching && (
-        <Group className="flex min-w-7 shrink-0 flex-col items-center gap-1 text-sm tabular-nums xl:text-lg">
+        <Group
+          className={cx(
+            "flex min-w-7 shrink-0 flex-col items-center gap-1 text-sm tabular-nums xl:text-lg",
+            compactHub && !hasComparisons && "max-xl:hidden",
+          )}
+        >
           {hasComparisons && (
             <>
               <Text
@@ -77,7 +84,12 @@ export default function ValueSummaryRow({
           )}
         </Group>
       )}
-      <Group className="shrink-0">
+      <Group
+        className={cx(
+          "shrink-0",
+          compactHub && "max-xl:order-last max-xl:mx-auto",
+        )}
+      >
         {renderAnimal(isMatching ? "miniature" : "standard")}
       </Group>
       <Group
