@@ -129,7 +129,7 @@ function createCustomRankedValues() {
 
 function getHubPresentation(name: string) {
   const presentation = screen
-    .getByText(name)
+    .getByRole("heading", { name, level: 3 })
     .closest("li")
     ?.querySelector<HTMLElement>('[id$="-presentation"]')
   if (!presentation) throw new Error("Hub value presentation is missing")
@@ -445,7 +445,12 @@ describe("Hub Component Integration", () => {
       screen.queryAllByRole("presentation", { hidden: true }),
     ).toHaveLength(0)
     const firstRow = screen.getAllByRole("listitem")[0]
-    expect(within(firstRow).getByText("Acceptance")).toBeVisible()
+    expect(
+      within(firstRow).getByRole("heading", {
+        name: "Acceptance",
+        level: 3,
+      }),
+    ).toBeVisible()
   })
 
   it("renders the complete fresh roster and exposes the approved actions", () => {
@@ -629,7 +634,10 @@ describe("Hub Component Integration", () => {
       container.querySelectorAll('[data-reduced-motion="true"]'),
     ).toHaveLength(battleCycle.activeDeck.values.length)
     expect(
-      screen.getByText(getValueDisplayName(rankedValues[5].definition)),
+      screen.getByRole("heading", {
+        name: getValueDisplayName(rankedValues[5].definition),
+        level: 3,
+      }),
     ).toBeVisible()
     const failedPresentation = animalPresentations[0]
     const failedImage = failedPresentation.querySelector("img")
@@ -638,7 +646,10 @@ describe("Hub Component Integration", () => {
     expect(failedPresentation.querySelector("img")).toBeNull()
     expect(screen.getByText("#1")).toBeVisible()
     expect(
-      screen.getByText(getValueDisplayName(rankedValues[0].definition)),
+      screen.getByRole("heading", {
+        name: getValueDisplayName(rankedValues[0].definition),
+        level: 3,
+      }),
     ).toBeVisible()
   })
 
