@@ -3,6 +3,7 @@ import { expect } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import sharp from "sharp"
 import { prepareSeededMatchups, tallGoldMedalSeed } from "./animal-matchups"
+import { iPhoneSE, macBookAir13 } from "./device-viewports"
 import { test } from "./fixtures"
 import { expectRankMedalImage, expectSavedRankMedal } from "./rank-medal-image"
 import { getRenderedTextLines } from "./visible-text-bounds"
@@ -13,7 +14,7 @@ for (const locale of ["en", "es-MX"] as const) {
   }, testInfo) => {
     const catalog = getLocaleCatalog(locale)
     const copy = catalog.interfaceCopy
-    await page.setViewportSize({ width: 320, height: 720 })
+    await page.setViewportSize(iPhoneSE)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await prepareSeededMatchups(page, tallGoldMedalSeed)
     await page.goto(locale === "en" ? "/" : "/que-valoras-en-la-vida")
@@ -182,12 +183,12 @@ for (const copy of [
     share: "Compartir GIF",
   },
 ]) {
-  for (const viewport of [
-    { width: 320, height: 540, textScale: 1 },
-    { width: 1440, height: 900, textScale: 1 },
-    { width: 320, height: 540, textScale: 2 },
+  for (const { viewport, textScale } of [
+    { viewport: iPhoneSE, textScale: 1 },
+    { viewport: macBookAir13, textScale: 1 },
+    { viewport: iPhoneSE, textScale: 2 },
   ]) {
-    test(`${copy.title} keeps its preview and lower actions usable at ${viewport.width}px and ${viewport.textScale}x text`, async ({
+    test(`${copy.title} keeps its preview and lower actions usable at ${viewport.width}×${viewport.height} and ${textScale}x text`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize(viewport)
@@ -209,7 +210,7 @@ for (const copy of [
       const dialog = page.getByRole("dialog", { name: copy.title })
       const save = dialog.getByRole("button", { name: copy.save, exact: true })
       await expect(save).toBeEnabled({ timeout: 30_000 })
-      if (viewport.textScale === 2)
+      if (textScale === 2)
         await page.addStyleTag({ content: "html { font-size: 200%; }" })
       const saveLines = await save.evaluate(getRenderedTextLines)
       expect(
@@ -218,7 +219,7 @@ for (const copy of [
         ),
       ).toBe(true)
       const back = dialog.getByRole("button", { name: copy.back, exact: true })
-      if (viewport.textScale === 1) {
+      if (textScale === 1) {
         await expect(dialog.getByRole("img")).toBeInViewport({ ratio: 1 })
         await expect(back).toBeInViewport({ ratio: 1 })
         const backBounds = await back.boundingBox()
@@ -233,7 +234,7 @@ for (const copy of [
         ),
       ]
       for (const action of actions) {
-        if (viewport.textScale === 2) await action.scrollIntoViewIfNeeded()
+        if (textScale === 2) await action.scrollIntoViewIfNeeded()
         await expect(action).toBeInViewport({ ratio: 1 })
         await action.click({ trial: true })
         expect(
