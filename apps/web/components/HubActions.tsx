@@ -8,7 +8,7 @@ import type { Ref } from "react"
 import { Button } from "@/components/ui/button"
 
 function HubActionGroup({ children, className }: HubActionGroupProps) {
-  return <div className={className}>{children}</div>
+  return <div className={cx(className, "max-xl:gap-3")}>{children}</div>
 }
 
 export default function HubActions({
@@ -51,13 +51,14 @@ export default function HubActions({
           wrap
           className={cx(
             className,
+            "max-xl:py-1 max-xl:leading-tight",
             variant === "battle" &&
               "max-xl:basis-32 max-xl:px-[min(0.5rem,2%)]",
             id === hubActionIds.customize && "max-xl:px-1.5",
             id === hubActionIds.share && "max-xl:px-2",
             (id === hubActionIds.browseAllValues ||
               id === hubActionIds.achievements) &&
-              "max-xl:px-[min(0.75rem,2%)] max-xl:py-2",
+              "max-xl:px-1",
           )}
         >
           <span className={isPending ? "invisible" : undefined}>{label}</span>
