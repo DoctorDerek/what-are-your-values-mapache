@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { VALUES_CARD_SIZE } from "#game/data/src/ValuesCard"
+import { prepareSeededMatchups, tallGoldMedalSeed } from "./animal-matchups"
 import { test } from "./fixtures"
 
 test.use({
@@ -34,6 +35,8 @@ for (const locale of ["en", "es-MX"] as const) {
     test(`${locale} Home confines scrolling to its roster at ${viewport.width}×${viewport.height}`, async ({
       page,
     }, testInfo) => {
+      if (viewport.width === 320)
+        await prepareSeededMatchups(page, tallGoldMedalSeed)
       await page.setViewportSize(viewport)
       await page.goto(catalog.metadata.webPath)
       await page
@@ -56,6 +59,20 @@ for (const locale of ["en", "es-MX"] as const) {
         name: catalog.interfaceCopy.menu.openAction,
         exact: true,
       })
+      const browse = page.getByRole("button", {
+        name: catalog.hub.browse,
+        exact: true,
+      })
+      const achievements = page.getByRole("button", {
+        name: catalog.interfaceCopy.screen.achievements,
+        exact: true,
+      })
+      if (viewport.width === 320) {
+        await page.setViewportSize({ ...viewport, height: 540 })
+        await expect(browse).toBeInViewport({ ratio: 1 })
+        await expect(achievements).toBeInViewport({ ratio: 1 })
+        await page.setViewportSize(viewport)
+      }
       const originalHeading = await heading.boundingBox()
       const originalMenu = await menu.boundingBox()
       const documentPosition = () =>
@@ -135,14 +152,6 @@ for (const locale of ["en", "es-MX"] as const) {
       await heading.hover()
       await page.mouse.up()
 
-      const browse = page.getByRole("button", {
-        name: catalog.hub.browse,
-        exact: true,
-      })
-      const achievements = page.getByRole("button", {
-        name: catalog.interfaceCopy.screen.achievements,
-        exact: true,
-      })
       const browseBounds = await browse.boundingBox()
       const achievementBounds = await achievements.boundingBox()
       expect(achievementBounds!.x).toBeGreaterThan(browseBounds!.x)
@@ -206,6 +215,14 @@ for (const locale of ["en", "es-MX"] as const) {
         name: catalog.hub.rankedList,
         exact: true,
       })
+      const winner = rankedRoster.getByRole("listitem").first()
+      await expect(winner.getByRole("heading", { level: 3 })).toBeInViewport({
+        ratio: 1,
+      })
+      const rank = catalog.interfaceCopy.rank
+      await expect(
+        winner.getByLabel(rank.medal(1, rank.gold), { exact: true }),
+      ).toBeInViewport({ ratio: 1 })
       await rankedRoster.hover()
       await wheelAtPointer(page, 400)
       await expect
