@@ -1,15 +1,10 @@
 import SharedHubActions, {
   hubActionIds,
-  type HubActionGroupProps,
   type HubActionsProps,
 } from "@game/ui/src/HubActions"
 import { cx } from "classix"
 import type { Ref } from "react"
 import { Button } from "@/components/ui/button"
-
-function HubActionGroup({ children, className }: HubActionGroupProps) {
-  return <div className={cx(className, "max-xl:gap-3")}>{children}</div>
-}
 
 export default function HubActions({
   browseAllValuesButtonRef,
@@ -20,7 +15,7 @@ export default function HubActions({
   return (
     <SharedHubActions
       {...props}
-      Group={HubActionGroup}
+      Group="div"
       renderAction={({
         id,
         label,
@@ -47,16 +42,11 @@ export default function HubActions({
           variant={variant}
           size={variant === "battle" ? "tall" : "sm"}
           textCase="normal-case"
-          typographyClassName={cx(
-            textClassName,
-            variant === "battle"
-              ? "max-xl:text-[clamp(1.25rem,6.25vw,1.5rem)]"
-              : "max-xl:text-[clamp(0.875rem,4.375vw,1rem)]",
-          )}
+          typographyClassName={textClassName}
           wrap
           className={cx(
             className,
-            "max-xl:min-h-11 max-xl:py-0.5 max-xl:leading-[1.15] max-xl:text-balance",
+            "max-xl:min-h-11 max-xl:py-0.5 max-xl:text-balance",
             variant === "battle"
               ? "max-xl:basis-32 max-xl:px-[min(0.5rem,2%)]"
               : "max-xl:px-1",
