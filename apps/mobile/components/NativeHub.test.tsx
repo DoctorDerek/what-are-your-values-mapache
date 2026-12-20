@@ -7,6 +7,7 @@ import {
 } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { CustomValueAuthoringOptions } from "@game/data/src/useCustomValueAuthoring"
 import {
+  createCanonicalValueId,
   createCustomValueId,
   getValueDisplayName,
   type CustomValueDefinition,
@@ -83,9 +84,8 @@ function createUnplayedRankedValues() {
   return rankValues(activeDeck, createInitialValueProgress(activeDeck))
 }
 
-function createRankedValuesWithEvidence() {
+function createRankedValuesWithEvidence(firstValueId = activeDeck.valueIds[0]) {
   const progressById = new Map(createInitialValueProgress(activeDeck))
-  const firstValueId = activeDeck.valueIds[0]
 
   progressById.set(
     firstValueId,
@@ -250,6 +250,57 @@ describe("NativeHub", () => {
     }
     expect(screen.queryByRole("header", { name: "Acceptance" })).toBeNull()
   })
+
+  it.each(["en", "es-MX"] as const)(
+    "retains the full %s definition, rank, level and wide portrait together",
+    async (locale) => {
+      const english = locale === "en"
+      const fitness = createCanonicalValueId("pvcs-2011:fitness")
+      await render(
+        <LocaleProvider locale={locale}>
+          <NativeHub
+            {...createHubCallbacks()}
+            rankedValues={createRankedValuesWithEvidence(fitness).slice(0, 1)}
+            runtimeClipCatalog={licensedRuntimeClipCatalog}
+            shouldReduceMotion
+            dataNotice={null}
+          />
+        </LocaleProvider>,
+      )
+      expect(
+        screen.getByRole("header", {
+          name: english
+            ? "My Top Five Life Values"
+            : "Mis cinco principales valores de vida",
+        }),
+      ).toBeOnTheScreen()
+      const name = screen.getByRole("header", {
+        name: english ? "Fitness" : "Condición física",
+      })
+      expect(name).not.toHaveProp("numberOfLines")
+      expect(name.parent?.parent).toHaveStyle({ flexShrink: 0 })
+      expect(
+        screen.getByText(
+          english
+            ? "to be physically fit and strong"
+            : "tener buena condición física y fuerza",
+        ),
+      ).not.toHaveProp("numberOfLines")
+      expect(
+        screen.getByLabelText(
+          english ? "Rank 1, gold medal" : "Puesto 1, medalla de oro",
+        ),
+      ).toBeOnTheScreen()
+      expect(
+        screen.getByText(english ? "Level 3" : "Nivel 3"),
+      ).toBeOnTheScreen()
+      const portrait = screen.getByTestId(`hub-animal-${fitness}`, {
+        includeHiddenElements: true,
+      })
+      expect(portrait).toHaveStyle({ width: 165, height: 87 })
+      expect(portrait.parent).toHaveStyle({ flexShrink: 0 })
+    },
+  )
 
   it("admits attention after a completed press while retaining decoded calm art", async () => {
     const rankedValues = createRankedValuesWithEvidence()
