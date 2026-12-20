@@ -197,7 +197,7 @@ describe("NativeHub", () => {
     expect(onClosed).toHaveBeenCalledTimes(1)
     expect(onApply).not.toHaveBeenCalled()
     expect(screen.queryByLabelText("Value name")).not.toBeOnTheScreen()
-    expect(screen.getByText("Acceptance")).toBeOnTheScreen()
+    expect(screen.getByRole("header", { name: "Acceptance" })).toBeOnTheScreen()
     expect(screen.getByRole("button", { name: "Battle" })).toBeEnabled()
     expect(screen.getAllByRole("button", { name: "Menu" })).toHaveLength(1)
     await fireEvent.press(screen.getByRole("button", { name: "Menu" }))
@@ -219,7 +219,7 @@ describe("NativeHub", () => {
     expect(
       screen.getByRole("header", { name: "¿Cuáles son tus valores, Mapache?" }),
     ).toBeOnTheScreen()
-    expect(screen.getByText("Aceptación")).toBeOnTheScreen()
+    expect(screen.getByRole("header", { name: "Aceptación" })).toBeOnTheScreen()
     const expectedActions = [
       ["Menú", callbacks.onOpenMenu],
       ["Agregar valor", callbacks.onAddCustomValue],
@@ -236,7 +236,7 @@ describe("NativeHub", () => {
       await fireEvent.press(screen.getByRole("button", { name: label }))
       expect(callback).toHaveBeenCalledTimes(1)
     }
-    expect(screen.queryByText("Acceptance")).toBeNull()
+    expect(screen.queryByRole("header", { name: "Acceptance" })).toBeNull()
   })
   it("admits attention after a completed press while retaining decoded calm art", async () => {
     const rankedValues = createRankedValuesWithEvidence()
@@ -324,10 +324,14 @@ describe("NativeHub", () => {
     ).toBeNull()
     expect(screen.getByText(/Not ranked yet/)).toBeOnTheScreen()
     expect(screen.queryByText("#1")).toBeNull()
-    for (const { definition } of createUnplayedRankedValues())
+    for (const { definition } of createUnplayedRankedValues()) {
+      const name = getValueDisplayName(definition)
       expect(
-        screen.getByText(getValueDisplayName(definition)),
-      ).toBeOnTheScreen()
+        screen.getByText(name, {
+          normalizer: (text) => text.replaceAll("\u00ad", ""),
+        }),
+      ).toHaveProp("accessibilityLabel", name)
+    }
     for (const [label, callback] of [
       ["Browse All Values", callbacks.onBrowseAllValues],
       ["Achievements", callbacks.onOpenAchievements],
@@ -372,7 +376,9 @@ describe("NativeHub", () => {
     expect(screen.getByText("#6")).toBeOnTheScreen()
     expect(screen.getByText("All Other Values")).toBeOnTheScreen()
     expect(
-      screen.getByText(getValueDisplayName(rankedValues.at(-1)!.definition)),
+      screen.getByRole("header", {
+        name: getValueDisplayName(rankedValues.at(-1)!.definition),
+      }),
     ).toBeOnTheScreen()
   })
 
@@ -414,7 +420,9 @@ describe("NativeHub", () => {
     )
     expect(screen.getByText("#1")).toBeOnTheScreen()
     expect(
-      screen.getByText(getValueDisplayName(rankedValues[0].definition)),
+      screen.getByRole("header", {
+        name: getValueDisplayName(rankedValues[0].definition),
+      }),
     ).toBeOnTheScreen()
   })
 

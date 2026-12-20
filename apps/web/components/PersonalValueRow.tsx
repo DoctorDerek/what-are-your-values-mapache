@@ -49,7 +49,7 @@ export default function PersonalValueRow({
     undefined,
     "row",
   )
-  const rowId = `${presentation === "hub" ? "hub" : "matching"}-value-${value.definition.id}`
+  const rowId = `${presentation}-value-${value.definition.id}`
   return (
     <li
       {...attentionHandlers}
@@ -61,7 +61,7 @@ export default function PersonalValueRow({
       <ValueSummaryRow
         value={value}
         hasComparisons={hasComparisons}
-        presentation={presentation === "hub" ? "compactHub" : presentation}
+        presentation={presentation}
         parts={parts}
         renderAnimal={(size) => (
           <span className="block" id={`${rowId}-presentation`}>
