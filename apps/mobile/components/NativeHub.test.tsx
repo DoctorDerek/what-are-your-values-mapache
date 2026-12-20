@@ -29,6 +29,7 @@ import {
   screen,
   userEvent,
 } from "@testing-library/react-native"
+import { Dimensions } from "react-native"
 import NativeHub from "@/components/NativeHub"
 import NativeSeethingSwarmAnimal from "@/components/NativeSeethingSwarmAnimal"
 import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
@@ -299,6 +300,76 @@ describe("NativeHub", () => {
       })
       expect(portrait).toHaveStyle({ width: 165, height: 87 })
       expect(portrait.parent).toHaveStyle({ flexShrink: 0 })
+    },
+  )
+
+  it.each([
+    {
+      device: "iPhone SE",
+      width: 320,
+      height: 568,
+      title: 18,
+      name: 16,
+      battle: 20,
+      secondary: 14,
+      hero: 112,
+    },
+    {
+      device: "iPhone 13",
+      width: 390,
+      height: 844,
+      title: 21.9375,
+      name: 18,
+      battle: 24,
+      secondary: 16,
+      hero: 143.5,
+    },
+  ])(
+    "resolves the $device Home layout at default and doubled text",
+    async ({ width, height, title, name, battle, secondary, hero }) => {
+      const original = {
+        window: Dimensions.get("window"),
+        screen: Dimensions.get("screen"),
+      }
+      try {
+        for (const fontScale of [1, 2]) {
+          const size = { ...original.window, width, height, fontScale }
+          Dimensions.set({ window: size, screen: size })
+          const { unmount } = await render(
+            <NativeHub
+              {...createHubCallbacks()}
+              {...animalPresentationProps}
+              rankedValues={createRankedValuesWithEvidence().slice(0, 1)}
+              dataNotice={null}
+            />,
+          )
+          expect(screen.getByText("My Top Five Life Values")).toHaveStyle({
+            fontSize: title,
+          })
+          const value = screen.getByRole("header", { name: "Acceptance" })
+          expect(value).toHaveStyle({ fontSize: name })
+          expect(value.parent?.parent).toHaveStyle({
+            flexBasis: 96 * fontScale,
+          })
+          expect(
+            screen.getByRole("button", { name: "Your Heroes99 character" }),
+          ).toHaveStyle({ width: hero, height: 96 })
+          expect(screen.getByText("Battle")).toHaveStyle({ fontSize: battle })
+          expect(screen.getByText("Share my values card")).toHaveStyle({
+            fontSize: secondary,
+          })
+          expect(screen.getByRole("button", { name: "Battle" })).toHaveStyle({
+            minHeight: 44,
+            flexBasis: 128 * fontScale,
+          })
+          const roster = screen.getByLabelText("Your values")
+          expect(roster).toHaveStyle({ height: 0, flexGrow: 1 })
+          expect(roster.parent).toHaveStyle({ minHeight: 128 * fontScale })
+          await unmount()
+        }
+      } finally {
+        await act(() => Dimensions.set(original))
+      }
     },
   )
 
