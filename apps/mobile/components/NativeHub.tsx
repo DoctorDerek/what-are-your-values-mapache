@@ -83,7 +83,7 @@ export default function NativeHub({
             accessibilityRole="header"
             android_hyphenationFrequency="normal"
             className={cx(
-              "ios:font-[AvenirNextCondensed-Heavy] android:font-[sans-serif-condensed] web:font-home-title web:font-normal text-lg leading-tight font-black tracking-normal text-white xl:text-[32px]",
+              "ios:font-[AvenirNextCondensed-Heavy] android:font-[sans-serif-condensed] web:font-home-title web:font-normal text-[length:min(var(--text-lg),max(0.85rem,4.375vw))] leading-[1.2] font-black tracking-normal text-white xl:text-[32px]",
               importConfirmation && "opacity-0",
             )}
           >
@@ -103,13 +103,15 @@ export default function NativeHub({
           )}
         </View>
         <Button
-          className="ml-auto"
+          className="ml-auto px-3"
           size="compact"
           variant="secondary"
           disabled={customValueInvitation?.isSaving}
           onPress={onMenu}
         >
-          <Text>{PRODUCT_MENU_COPY.openAction}</Text>
+          <Text className="text-center text-base font-black text-black">
+            {PRODUCT_MENU_COPY.openAction}
+          </Text>
         </Button>
       </View>
       {dataNotice && (
