@@ -46,17 +46,13 @@ export default function PersonalValuesCard({
       className="border-player-card-frame bg-player-card-background grid min-h-min w-full max-w-7xl min-w-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(max(3rem,calc(13rem-160px)),1fr)] border-4 inert:opacity-50 xl:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]"
     >
       <div className="flex flex-wrap items-center xl:contents">
-        <div className="min-w-0 flex-[1_1_8.5rem] self-center px-3 py-[clamp(0.25rem,calc(100dvh-37rem),1rem)] xl:col-span-2 xl:row-start-1 xl:px-3 xl:py-4 xl:text-center">
+        <div className="min-w-0 flex-[1_1_8.5rem] self-center py-1 pr-1 pl-3 xl:col-span-2 xl:row-start-1 xl:px-3 xl:py-4 xl:text-center">
           <h2
             id="your-values-heading"
-            className="text-player-card-ink flex flex-col text-2xl leading-tight font-black xl:flex-row xl:justify-center xl:gap-x-[0.25em] xl:text-3xl"
+            className="text-player-card-ink text-[clamp(1.125rem,5.625vw,1.5rem)] leading-tight font-black max-xl:text-balance max-xl:wrap-anywhere xl:text-3xl"
           >
             {hasComparisons
-              ? PERSONAL_HUB_COPY.rankedTitleLines.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))
+              ? PERSONAL_HUB_COPY.rankedTitle
               : PERSONAL_HUB_COPY.unrankedTitle}
           </h2>
           {!hasComparisons && (
@@ -65,7 +61,7 @@ export default function PersonalValuesCard({
             </p>
           )}
         </div>
-        <div className="xl:bg-player-card-values ml-auto flex min-h-0 w-[min(11rem,max(5rem,calc(45vw-1rem)))] max-w-full shrink-0 items-center justify-center p-2 xl:col-start-1 xl:row-start-2 xl:ml-0 xl:w-auto xl:p-4">
+        <div className="xl:bg-player-card-values ml-auto flex min-h-0 w-[clamp(4rem,calc(45vw-2rem),10rem)] max-w-full shrink-0 items-center justify-center py-1 xl:col-start-1 xl:row-start-2 xl:ml-0 xl:w-auto xl:p-4">
           <Heroes99Hero
             appearance={appearance}
             shouldReduceMotion={shouldReduceMotion}

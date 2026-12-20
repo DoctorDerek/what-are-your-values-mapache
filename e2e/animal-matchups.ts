@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test"
 import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
 
 export const bunnyAndHedgehogSeed = "00000000-0000-4000-8000-000000000073"
+export const tallGoldMedalSeed = "00000000-0000-4000-8000-000000000019"
 
 export async function prepareSeededMatchups(page: Page, seed: string) {
   await page.addInitScript((seed) => {

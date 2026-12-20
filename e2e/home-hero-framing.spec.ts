@@ -1,34 +1,19 @@
-import { expect, type Locator } from "@playwright/test"
+import { expect } from "@playwright/test"
 import { CHARACTER_ART_ROOT } from "#game/data/src/CharacterArtDelivery"
-import sharp from "sharp"
+import { iPhone13, iPhoneSE, macBookAir13 } from "./device-viewports"
 import { test } from "./fixtures"
+import visibleArtworkBounds from "./visible-artwork-bounds"
 
-test.use({ serviceWorkers: "block", reducedMotion: "reduce" })
+test.use({
+  serviceWorkers: "block",
+  contextOptions: { reducedMotion: "reduce" },
+})
 
-async function visibleHeroBounds(hero: Locator) {
-  const image = await hero.screenshot({
-    scale: "css",
-    animations: "disabled",
-  })
-  const { info } = await sharp(image)
-    .trim({ threshold: 12 })
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-  expect(info.width).toBeGreaterThan(20)
-  expect(info.height).toBeGreaterThan(20)
-  return [
-    info.trimOffsetLeft ?? 0,
-    info.trimOffsetTop ?? 0,
-    info.width,
-    info.height,
-  ] as const
-}
-
-for (const width of [390, 1440])
-  test(`the instant and decoded Home hero occupy the same pixels at ${width}px`, async ({
+for (const viewport of [iPhoneSE, iPhone13, macBookAir13])
+  test(`the instant and decoded Home hero occupy the same pixels at ${viewport.width}×${viewport.height}`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 900 })
+    await page.setViewportSize(viewport)
     const pack = Promise.withResolvers<void>()
     await page.route(`**${CHARACTER_ART_ROOT}*.pack`, async (route) => {
       await pack.promise
@@ -53,10 +38,10 @@ for (const width of [390, 1440])
           }),
         )
       })
-      const first = await visibleHeroBounds(hero)
+      const first = await visibleArtworkBounds(hero)
       pack.resolve()
       await expect(hero.locator('canvas[data-hero-clip="idle"]')).toBeVisible()
-      const decoded = await visibleHeroBounds(hero)
+      const decoded = await visibleArtworkBounds(hero)
       for (const [index, edge] of first.entries())
         expect(
           Math.abs(edge - decoded[index]!),

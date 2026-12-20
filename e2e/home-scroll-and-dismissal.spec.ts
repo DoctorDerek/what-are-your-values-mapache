@@ -1,7 +1,10 @@
 import { expect, type Page } from "@playwright/test"
 import { getLocaleCatalog } from "#game/data/src/LocalizationCatalog"
 import { VALUES_CARD_SIZE } from "#game/data/src/ValuesCard"
+import { prepareSeededMatchups, tallGoldMedalSeed } from "./animal-matchups"
+import { iPhone13, iPhoneSE, macBookAir13 } from "./device-viewports"
 import { test } from "./fixtures"
+import visibleArtworkBounds from "./visible-artwork-bounds"
 
 test.use({
   serviceWorkers: "block",
@@ -26,14 +29,12 @@ async function wheelAtPointer(page: Page, distance: number) {
 
 for (const locale of ["en", "es-MX"] as const) {
   const catalog = getLocaleCatalog(locale)
-  for (const viewport of [
-    { width: 320, height: 568 },
-    { width: 390, height: 740 },
-    { width: 1440, height: 900 },
-  ]) {
+  for (const viewport of [iPhoneSE, iPhone13, macBookAir13]) {
     test(`${locale} Home confines scrolling to its roster at ${viewport.width}×${viewport.height}`, async ({
       page,
     }, testInfo) => {
+      if (viewport === iPhoneSE)
+        await prepareSeededMatchups(page, tallGoldMedalSeed)
       await page.setViewportSize(viewport)
       await page.goto(catalog.metadata.webPath)
       await page
@@ -56,6 +57,16 @@ for (const locale of ["en", "es-MX"] as const) {
         name: catalog.interfaceCopy.menu.openAction,
         exact: true,
       })
+      const browse = page.getByRole("button", {
+        name: catalog.hub.browse,
+        exact: true,
+      })
+      const achievements = page.getByRole("button", {
+        name: catalog.interfaceCopy.screen.achievements,
+        exact: true,
+      })
+      await expect(browse).toBeInViewport({ ratio: 1 })
+      await expect(achievements).toBeInViewport({ ratio: 1 })
       const originalHeading = await heading.boundingBox()
       const originalMenu = await menu.boundingBox()
       const documentPosition = () =>
@@ -135,14 +146,6 @@ for (const locale of ["en", "es-MX"] as const) {
       await heading.hover()
       await page.mouse.up()
 
-      const browse = page.getByRole("button", {
-        name: catalog.hub.browse,
-        exact: true,
-      })
-      const achievements = page.getByRole("button", {
-        name: catalog.interfaceCopy.screen.achievements,
-        exact: true,
-      })
       const browseBounds = await browse.boundingBox()
       const achievementBounds = await achievements.boundingBox()
       expect(achievementBounds!.x).toBeGreaterThan(browseBounds!.x)
@@ -206,6 +209,26 @@ for (const locale of ["en", "es-MX"] as const) {
         name: catalog.hub.rankedList,
         exact: true,
       })
+      const winner = rankedRoster.getByRole("listitem").first()
+      await expect(winner.getByRole("heading", { level: 3 })).toBeInViewport({
+        ratio: 1,
+      })
+      const rank = catalog.interfaceCopy.rank
+      await expect(
+        winner.getByLabel(rank.medal(1, rank.gold), { exact: true }),
+      ).toBeInViewport({ ratio: 1 })
+      if (viewport === iPhoneSE) {
+        const portrait = winner.locator('[data-hub-active-clip="true"]')
+        const sprite = portrait.locator("img")
+        await expect(sprite).toHaveAttribute("data-clip", /bear_idle_strip/)
+        await expect(sprite).toBeVisible()
+        await sprite.evaluate((image: HTMLImageElement) => image.decode())
+        await expect(portrait).toBeInViewport({ ratio: 1 })
+        await visibleArtworkBounds(portrait)
+        expect(
+          await rankedRoster.evaluate((element) => element.scrollTop),
+        ).toBe(0)
+      }
       await rankedRoster.hover()
       await wheelAtPointer(page, 400)
       await expect
@@ -219,7 +242,7 @@ for (const locale of ["en", "es-MX"] as const) {
   test(`${locale} outside dismissal preserves an unfinished value instead of discarding it`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.setViewportSize(macBookAir13)
     await page.goto(catalog.metadata.webPath)
     await page
       .getByRole("button", {
@@ -262,7 +285,7 @@ for (const locale of ["en", "es-MX"] as const) {
   test(`${locale} Share dismisses at its visible boundary without activating Home`, async ({
     page,
   }, testInfo) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.setViewportSize(macBookAir13)
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await page.addInitScript(() => {
       const animations = new Set<string>()

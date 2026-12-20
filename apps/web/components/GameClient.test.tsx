@@ -1622,17 +1622,18 @@ describe("GameClient Integration", () => {
     render(<GameClient />)
 
     fireEvent.click(await screen.findByRole("button", { name: "Start" }))
-    fireEvent.click(await screen.findByText("Acceptance"))
+    const acceptance = await screen.findByRole("heading", {
+      name: "Acceptance",
+      level: 3,
+    })
+    fireEvent.click(acceptance)
     expect(
       screen.getByRole("heading", {
         name: /^My (?:Top Five Life )?Values$/,
         level: 2,
       }),
     ).toBeVisible()
-    expect(screen.getByText("Acceptance").closest("li")).toHaveAttribute(
-      "tabindex",
-      "-1",
-    )
+    expect(acceptance.closest("li")).toHaveAttribute("tabindex", "-1")
     fireEvent.click(screen.getByRole("button", { name: "Browse All Values" }))
 
     expect(

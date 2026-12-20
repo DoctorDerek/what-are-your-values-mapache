@@ -1,4 +1,12 @@
 import { expect, type Locator } from "@playwright/test"
+import {
+  iPadMini,
+  iPadPro11Landscape,
+  iPhone13,
+  iPhoneSE,
+  macBookAir13,
+  nexus10Landscape,
+} from "./device-viewports"
 import { test } from "./fixtures"
 
 test.use({
@@ -121,8 +129,15 @@ for (const copy of languages) {
       .first()
     const menu = page.getByRole("button", { name: copy.menu, exact: true })
     await expect(menu).toBeVisible()
-    for (const width of [320, 390, 768, 1279, 1280, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
+    for (const viewport of [
+      iPhoneSE,
+      iPhone13,
+      iPadMini,
+      iPadPro11Landscape,
+      nexus10Landscape,
+      macBookAir13,
+    ]) {
+      await page.setViewportSize(viewport)
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       await expectReadableText(title)
       await expect(menu).toBeInViewport({ ratio: 1 })
@@ -142,30 +157,33 @@ for (const copy of languages) {
       expect(typography.family).toContain("WAYVM Condensed")
       expect(typography.spacing).toBe("normal")
       expect(typography.height).toBeLessThanOrEqual(typography.line + 1)
-      expect(typography.size).toBeGreaterThanOrEqual(width >= 768 ? 32 : 13.6)
+      expect(typography.size).toBeGreaterThanOrEqual(
+        viewport.width >= iPadMini.width ? 32 : 13.6,
+      )
     }
   })
-  for (const { width, scale, fontFamily } of [
-    { width: 320, scale: 100 },
-    { width: 320, scale: 200 },
-    { width: 390, scale: 200 },
-    { width: 1440, scale: 100 },
-    { width: 1440, scale: 200 },
+  for (const { viewport, scale, fontFamily } of [
+    { viewport: iPhoneSE, scale: 100 },
+    { viewport: iPhoneSE, scale: 200 },
+    { viewport: iPhone13, scale: 200 },
+    { viewport: macBookAir13, scale: 100 },
+    { viewport: macBookAir13, scale: 200 },
     {
-      width: 320,
+      viewport: iPhoneSE,
       scale: 100,
       fontFamily: 'Verdana, "DejaVu Sans", sans-serif',
     },
     {
-      width: 320,
+      viewport: iPhoneSE,
       scale: 200,
       fontFamily: 'Verdana, "DejaVu Sans", sans-serif',
     },
   ]) {
-    test(`${copy.locale} Home and Settings preserve readable controls at ${width}px/${scale}% text${fontFamily ? " with wider fallback fonts" : ""}`, async ({
+    test(`${copy.locale} Home and Settings preserve readable controls at ${viewport.width}×${viewport.height}/${scale}% text${fontFamily ? " with wider fallback fonts" : ""}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: width < 1280 ? 720 : 900 })
+      const { width } = viewport
+      await page.setViewportSize(viewport)
       await page.goto(copy.path)
       await page.getByRole("button", { name: copy.start, exact: true }).click()
       await page.addStyleTag({ content: `html { font-size: ${scale}%; }` })
