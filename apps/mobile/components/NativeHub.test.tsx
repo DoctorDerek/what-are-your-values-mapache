@@ -28,6 +28,7 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from "@testing-library/react-native"
 import { Dimensions } from "react-native"
 import NativeHub from "@/components/NativeHub"
@@ -372,6 +373,29 @@ describe("NativeHub", () => {
       }
     },
   )
+
+  it("keeps the pending Spanish Battle control available to cancel", async () => {
+    const callbacks = createHubCallbacks()
+    await render(
+      <LocaleProvider locale="es-MX">
+        <NativeHub
+          {...callbacks}
+          {...animalPresentationProps}
+          rankedValues={createUnplayedRankedValues().slice(0, 1)}
+          dataNotice={null}
+          isBattlePending
+        />
+      </LocaleProvider>,
+    )
+    const cancel = screen.getByRole("button", {
+      name: "Preparando batalla. Presiona para cancelar.",
+      busy: true,
+    })
+    expect(within(cancel).getByText("Preparando…")).toBeVisible()
+    expect(screen.getByText("Combatir")).toHaveStyle({ opacity: 0 })
+    await fireEvent.press(cancel)
+    expect(callbacks.onStartBattle).toHaveBeenCalledTimes(1)
+  })
 
   it("admits attention after a completed press while retaining decoded calm art", async () => {
     const rankedValues = createRankedValuesWithEvidence()
