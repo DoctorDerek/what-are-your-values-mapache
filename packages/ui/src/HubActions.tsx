@@ -1,5 +1,5 @@
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
-import type { ComponentType, ReactNode } from "react"
+import type { ElementType, ReactNode } from "react"
 
 export const hubActionIds = Object.freeze({
   addCustomValue: "hub-add-custom-value-button",
@@ -22,9 +22,9 @@ export type HubActionControlProps = {
   textClassName: string
 }
 
-export type HubActionGroupProps = {
-  children: ReactNode
-  className: string
+type HubActionGroupProps = {
+  children?: ReactNode
+  className?: string
 }
 
 export type HubActionsProps = {
@@ -52,15 +52,16 @@ export default function HubActions({
   onCustomize,
   onShare,
 }: HubActionsProps & {
-  Group: ComponentType<HubActionGroupProps>
+  Group: ElementType<HubActionGroupProps>
   renderAction: (props: HubActionControlProps) => ReactNode
 }) {
   const catalog = useLocaleCatalog()
-  const secondaryTextClassName = "text-base font-black xl:text-lg"
+  const secondaryTextClassName =
+    "text-[length:min(var(--text-base),max(var(--text-sm),4.375vw))] font-black max-xl:leading-[1.15] xl:text-lg"
 
   return (
-    <Group className="flex w-full max-w-7xl min-w-0 flex-col gap-4">
-      <Group className="flex min-w-0 flex-row flex-wrap gap-4">
+    <Group className="flex w-full max-w-7xl min-w-0 flex-col gap-3 xl:gap-4">
+      <Group className="flex min-w-0 flex-row flex-wrap gap-3 xl:gap-4">
         {renderAction({
           id: hubActionIds.addCustomValue,
           label: catalog.hub.add,
@@ -82,11 +83,12 @@ export default function HubActions({
           variant: "battle",
           className:
             "basis-readable-action relative max-w-full min-w-0 shrink grow-[1.35]",
-          textClassName: "text-2xl font-black xl:text-3xl",
+          textClassName:
+            "text-[length:min(var(--text-2xl),max(var(--text-xl),6.25vw))] font-black max-xl:leading-[1.15] xl:text-3xl",
         })}
       </Group>
-      <Group className="flex min-w-0 flex-col gap-4 xl:flex-row">
-        <Group className="flex min-w-0 flex-row flex-wrap gap-4 xl:flex-[2]">
+      <Group className="flex min-w-0 flex-col gap-3 xl:flex-row xl:gap-4">
+        <Group className="flex min-w-0 flex-row flex-wrap gap-3 xl:flex-[2] xl:gap-4">
           {renderAction({
             id: hubActionIds.customize,
             label: catalog.interfaceCopy.dressingRoom.customize,
@@ -106,7 +108,7 @@ export default function HubActions({
             textClassName: secondaryTextClassName,
           })}
         </Group>
-        <Group className="flex min-w-0 flex-row flex-wrap gap-4 xl:flex-1">
+        <Group className="flex min-w-0 flex-row flex-wrap gap-3 xl:flex-1 xl:gap-4">
           {renderAction({
             id: hubActionIds.browseAllValues,
             label: catalog.hub.browse,

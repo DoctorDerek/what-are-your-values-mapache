@@ -33,14 +33,13 @@ export default function ValueSummaryRow({
 }: {
   value: RankedValue
   hasComparisons: boolean
-  presentation?: ValueSummaryPresentation | "compactHub"
+  presentation?: ValueSummaryPresentation
   renderAnimal: (size: SeethingSwarmAnimalPresentationSize) => ReactNode
   parts: ValueSummaryRowParts
 }) {
   const localization = useLocaleCatalog()
   const { Frame, Group, Name, Text, Medal } = parts
   const isMatching = presentation === "matching"
-  const compactHub = presentation === "compactHub"
   const displayName = getValueDisplayName(value.definition, localization.values)
   const definition = getValueDisplayDefinition(
     value.definition,
@@ -51,12 +50,11 @@ export default function ValueSummaryRow({
     localization.interfaceCopy.rank,
   )
 
-  const rank = !isMatching && (
+  const rank = (
     <Group
       className={cx(
-        "flex min-w-7 shrink-0 flex-col items-center gap-1 text-sm tabular-nums xl:text-lg",
-        compactHub && "max-xl:flex-row xl:order-first",
-        compactHub && !hasComparisons && "max-xl:hidden",
+        "min-w-7 shrink-0 flex-row items-center gap-1 xl:flex-col",
+        hasComparisons ? "flex" : "hidden xl:flex",
       )}
     >
       {hasComparisons && (
@@ -64,8 +62,7 @@ export default function ValueSummaryRow({
           <Text
             accessibilityLabel={accessibleLabel}
             className={cx(
-              "text-player-card-ink min-w-full text-center text-sm whitespace-nowrap tabular-nums xl:text-lg",
-              compactHub && "max-xl:min-w-0 max-xl:px-1",
+              "text-player-card-ink min-w-0 px-1 text-center text-sm whitespace-nowrap tabular-nums xl:min-w-full xl:px-0 xl:text-lg",
               value.rank <= 5 && "bg-player-card-rank",
             )}
           >
@@ -81,17 +78,15 @@ export default function ValueSummaryRow({
       className={
         isMatching
           ? "contents"
-          : cx(
-              "min-w-0 shrink grow basis-32 [overflow-wrap:anywhere]",
-              compactHub && "max-xl:basis-24",
-            )
+          : "native:shrink-0 native:basis-[fontScale(96)] max-w-full min-w-0 shrink grow basis-24 [overflow-wrap:anywhere] xl:order-last xl:basis-32"
       }
     >
       <Group
         className={cx(
-          "flex min-w-0 flex-row flex-wrap items-baseline gap-x-3 gap-y-1",
-          compactHub && "max-xl:gap-x-1.5",
-          isMatching && "shrink grow basis-32 xl:grow-0 xl:basis-auto",
+          "flex min-w-0 flex-row flex-wrap items-baseline gap-y-1",
+          isMatching
+            ? "shrink grow basis-32 gap-x-3 xl:grow-0 xl:basis-auto"
+            : "gap-x-1.5 xl:gap-x-3",
         )}
       >
         <Name
@@ -99,20 +94,14 @@ export default function ValueSummaryRow({
           className={
             isMatching
               ? "text-mapache-vivid-dark min-w-0 shrink text-base leading-snug font-black wrap-anywhere hyphens-manual"
-              : cx(
-                  "text-player-card-ink min-w-0 shrink text-lg leading-tight font-black xl:text-2xl",
-                  compactHub &&
-                    "max-xl:text-[clamp(1rem,5vw,1.125rem)] max-xl:hyphens-manual",
-                )
+              : "text-player-card-ink min-w-0 shrink text-[length:min(var(--text-lg),max(var(--text-base),5vw))] leading-tight font-black max-xl:hyphens-manual xl:text-2xl"
           }
         >
-          {isMatching || compactHub
-            ? getWrappableValueDisplayName(
-                value.definition,
-                localization.values,
-                localization.metadata.languageTag,
-              )
-            : displayName}
+          {getWrappableValueDisplayName(
+            value.definition,
+            localization.values,
+            localization.metadata.languageTag,
+          )}
         </Name>
         {!isMatching && (
           <Text className="text-player-card-muted text-xs xl:text-sm">
@@ -132,32 +121,34 @@ export default function ValueSummaryRow({
     </Group>
   )
 
+  const animal = (
+    <Group className={isMatching ? "shrink-0" : "mx-auto shrink-0 xl:mx-0"}>
+      {renderAnimal(isMatching ? "miniature" : "standard")}
+    </Group>
+  )
+
   return (
     <Frame
       className={cx(
         "flex min-w-0 flex-row flex-wrap items-center",
         isMatching
           ? "gap-x-3 gap-y-1 border-t border-black/20 py-3 xl:gap-x-4"
-          : "border-player-card-frame gap-1.5 border-b px-2 py-2 xl:gap-3 xl:px-4",
-        compactHub && "max-xl:gap-1 max-xl:p-1",
+          : "border-player-card-frame gap-1 border-b p-1 xl:gap-3 xl:px-4 xl:py-2",
       )}
     >
-      {!compactHub && rank}
-      <Group
-        className={cx(
-          "shrink-0",
-          compactHub && "max-xl:order-last max-xl:mx-auto",
-        )}
-      >
-        {renderAnimal(isMatching ? "miniature" : "standard")}
-      </Group>
-      {compactHub ? (
-        <Group className="flex min-w-0 grow basis-24 flex-wrap items-center gap-1 xl:contents">
-          {rank}
+      {isMatching ? (
+        <>
+          {animal}
           {details}
-        </Group>
+        </>
       ) : (
-        details
+        <>
+          <Group className="native:basis-[fontScale(96)] flex max-w-full min-w-0 grow basis-24 flex-row flex-wrap items-center gap-1 xl:contents">
+            {rank}
+            {details}
+          </Group>
+          {animal}
+        </>
       )}
     </Frame>
   )

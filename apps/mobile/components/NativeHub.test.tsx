@@ -7,6 +7,7 @@ import {
 } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import type { CustomValueAuthoringOptions } from "@game/data/src/useCustomValueAuthoring"
 import {
+  createCanonicalValueId,
   createCustomValueId,
   getValueDisplayName,
   type CustomValueDefinition,
@@ -27,15 +28,24 @@ import {
   render,
   screen,
   userEvent,
+  within,
 } from "@testing-library/react-native"
+import { Dimensions } from "react-native"
 import NativeHub from "@/components/NativeHub"
 import NativeSeethingSwarmAnimal from "@/components/NativeSeethingSwarmAnimal"
+import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
+import strip from "@/test/NativeHeroStrip"
 import licensedRuntimeClipCatalog from "@/test/NativeValueAnimalCatalog"
 
-jest.mock("@/components/NativeHeroes99Hero", () => ({
-  __esModule: true,
-  default: () => null,
+jest.mock("@/lib/ComposeNativeHeroes99", () => ({
+  composeNativeHeroes99: jest.fn(),
 }))
+
+jest.mock("@/generated/heroes99/Heroes99Assets", () => ({
+  HEROES99_ASSETS: { layers: {} },
+}))
+
+jest.mocked(composeNativeHeroes99).mockResolvedValue(strip)
 
 jest.mock("@/components/NativeSeethingSwarmAnimal", () => {
   const { View } =
@@ -76,9 +86,8 @@ function createUnplayedRankedValues() {
   return rankValues(activeDeck, createInitialValueProgress(activeDeck))
 }
 
-function createRankedValuesWithEvidence() {
+function createRankedValuesWithEvidence(firstValueId = activeDeck.valueIds[0]) {
   const progressById = new Map(createInitialValueProgress(activeDeck))
-  const firstValueId = activeDeck.valueIds[0]
 
   progressById.set(
     firstValueId,
@@ -197,7 +206,7 @@ describe("NativeHub", () => {
     expect(onClosed).toHaveBeenCalledTimes(1)
     expect(onApply).not.toHaveBeenCalled()
     expect(screen.queryByLabelText("Value name")).not.toBeOnTheScreen()
-    expect(screen.getByText("Acceptance")).toBeOnTheScreen()
+    expect(screen.getByRole("header", { name: "Acceptance" })).toBeOnTheScreen()
     expect(screen.getByRole("button", { name: "Battle" })).toBeEnabled()
     expect(screen.getAllByRole("button", { name: "Menu" })).toHaveLength(1)
     await fireEvent.press(screen.getByRole("button", { name: "Menu" }))
@@ -219,7 +228,7 @@ describe("NativeHub", () => {
     expect(
       screen.getByRole("header", { name: "¿Cuáles son tus valores, Mapache?" }),
     ).toBeOnTheScreen()
-    expect(screen.getByText("Aceptación")).toBeOnTheScreen()
+    expect(screen.getByRole("header", { name: "Aceptación" })).toBeOnTheScreen()
     const expectedActions = [
       ["Menú", callbacks.onOpenMenu],
       ["Agregar valor", callbacks.onAddCustomValue],
@@ -230,14 +239,164 @@ describe("NativeHub", () => {
       ["Logros", callbacks.onOpenAchievements],
     ] as const
     const buttons = screen.getAllByRole("button")
-    expect(buttons).toHaveLength(expectedActions.length)
+    const hero = screen.getByRole("button", {
+      name: "Tu personaje de Heroes99",
+    })
+    expect(buttons[1]).toBe(hero)
+    const navigation = buttons.filter((button) => button !== hero)
+    expect(navigation).toHaveLength(expectedActions.length)
     for (const [index, [label, callback]] of expectedActions.entries()) {
-      expect(buttons[index]).toHaveTextContent(label)
+      expect(navigation[index]).toHaveTextContent(label)
       await fireEvent.press(screen.getByRole("button", { name: label }))
       expect(callback).toHaveBeenCalledTimes(1)
     }
-    expect(screen.queryByText("Acceptance")).toBeNull()
+    expect(screen.queryByRole("header", { name: "Acceptance" })).toBeNull()
   })
+
+  it.each(["en", "es-MX"] as const)(
+    "retains the full %s definition, rank, level and wide portrait together",
+    async (locale) => {
+      const english = locale === "en"
+      const fitness = createCanonicalValueId("pvcs-2011:fitness")
+      await render(
+        <LocaleProvider locale={locale}>
+          <NativeHub
+            {...createHubCallbacks()}
+            rankedValues={createRankedValuesWithEvidence(fitness).slice(0, 1)}
+            runtimeClipCatalog={licensedRuntimeClipCatalog}
+            shouldReduceMotion
+            dataNotice={null}
+          />
+        </LocaleProvider>,
+      )
+      expect(
+        screen.getByRole("header", {
+          name: english
+            ? "My Top Five Life Values"
+            : "Mis cinco principales valores de vida",
+        }),
+      ).toBeOnTheScreen()
+      const name = screen.getByRole("header", {
+        name: english ? "Fitness" : "Condición física",
+      })
+      expect(name).not.toHaveProp("numberOfLines")
+      expect(name.parent?.parent).toHaveStyle({ flexShrink: 0 })
+      expect(
+        screen.getByText(
+          english
+            ? "to be physically fit and strong"
+            : "tener buena condición física y fuerza",
+        ),
+      ).not.toHaveProp("numberOfLines")
+      expect(
+        screen.getByLabelText(
+          english ? "Rank 1, gold medal" : "Puesto 1, medalla de oro",
+        ),
+      ).toBeOnTheScreen()
+      expect(
+        screen.getByText(english ? "Level 3" : "Nivel 3"),
+      ).toBeOnTheScreen()
+      const portrait = screen.getByTestId(`hub-animal-${fitness}`, {
+        includeHiddenElements: true,
+      })
+      expect(portrait).toHaveStyle({ width: 165, height: 87 })
+      expect(portrait.parent).toHaveStyle({ flexShrink: 0 })
+    },
+  )
+
+  it.each([
+    {
+      device: "iPhone SE",
+      width: 320,
+      height: 568,
+      title: 18,
+      name: 16,
+      battle: 20,
+      secondary: 14,
+      hero: 112,
+    },
+    {
+      device: "iPhone 13",
+      width: 390,
+      height: 844,
+      title: 21.9375,
+      name: 18,
+      battle: 24,
+      secondary: 16,
+      hero: 143.5,
+    },
+  ])(
+    "resolves the $device Home layout at default and doubled text",
+    async ({ width, height, title, name, battle, secondary, hero }) => {
+      const original = {
+        window: Dimensions.get("window"),
+        screen: Dimensions.get("screen"),
+      }
+      try {
+        for (const fontScale of [1, 2]) {
+          const size = { ...original.window, width, height, fontScale }
+          Dimensions.set({ window: size, screen: size })
+          const { unmount } = await render(
+            <NativeHub
+              {...createHubCallbacks()}
+              {...animalPresentationProps}
+              rankedValues={createRankedValuesWithEvidence().slice(0, 1)}
+              dataNotice={null}
+            />,
+          )
+          expect(screen.getByText("My Top Five Life Values")).toHaveStyle({
+            fontSize: title,
+          })
+          const value = screen.getByRole("header", { name: "Acceptance" })
+          expect(value).toHaveStyle({ fontSize: name })
+          expect(value.parent?.parent).toHaveStyle({
+            flexBasis: 96 * fontScale,
+          })
+          expect(
+            screen.getByRole("button", { name: "Your Heroes99 character" }),
+          ).toHaveStyle({ width: hero, height: 96 })
+          expect(screen.getByText("Battle")).toHaveStyle({ fontSize: battle })
+          expect(screen.getByText("Share my values card")).toHaveStyle({
+            fontSize: secondary,
+          })
+          expect(screen.getByRole("button", { name: "Battle" })).toHaveStyle({
+            minHeight: 44,
+            flexBasis: 128 * fontScale,
+          })
+          const roster = screen.getByLabelText("Your values")
+          expect(roster).toHaveStyle({ height: 0, flexGrow: 1 })
+          expect(roster.parent).toHaveStyle({ minHeight: 128 * fontScale })
+          await unmount()
+        }
+      } finally {
+        await act(() => Dimensions.set(original))
+      }
+    },
+  )
+
+  it("keeps the pending Spanish Battle control available to cancel", async () => {
+    const callbacks = createHubCallbacks()
+    await render(
+      <LocaleProvider locale="es-MX">
+        <NativeHub
+          {...callbacks}
+          {...animalPresentationProps}
+          rankedValues={createUnplayedRankedValues().slice(0, 1)}
+          dataNotice={null}
+          isBattlePending
+        />
+      </LocaleProvider>,
+    )
+    const cancel = screen.getByRole("button", {
+      name: "Preparando batalla. Presiona para cancelar.",
+      busy: true,
+    })
+    expect(within(cancel).getByText("Preparando…")).toBeVisible()
+    expect(screen.getByText("Combatir")).toHaveStyle({ opacity: 0 })
+    await fireEvent.press(cancel)
+    expect(callbacks.onStartBattle).toHaveBeenCalledTimes(1)
+  })
+
   it("admits attention after a completed press while retaining decoded calm art", async () => {
     const rankedValues = createRankedValuesWithEvidence()
     const catalog = {
@@ -324,10 +483,14 @@ describe("NativeHub", () => {
     ).toBeNull()
     expect(screen.getByText(/Not ranked yet/)).toBeOnTheScreen()
     expect(screen.queryByText("#1")).toBeNull()
-    for (const { definition } of createUnplayedRankedValues())
+    for (const { definition } of createUnplayedRankedValues()) {
+      const name = getValueDisplayName(definition)
       expect(
-        screen.getByText(getValueDisplayName(definition)),
-      ).toBeOnTheScreen()
+        screen.getByText(name, {
+          normalizer: (text) => text.replaceAll("\u00ad", ""),
+        }),
+      ).toHaveProp("accessibilityLabel", name)
+    }
     for (const [label, callback] of [
       ["Browse All Values", callbacks.onBrowseAllValues],
       ["Achievements", callbacks.onOpenAchievements],
@@ -372,7 +535,9 @@ describe("NativeHub", () => {
     expect(screen.getByText("#6")).toBeOnTheScreen()
     expect(screen.getByText("All Other Values")).toBeOnTheScreen()
     expect(
-      screen.getByText(getValueDisplayName(rankedValues.at(-1)!.definition)),
+      screen.getByRole("header", {
+        name: getValueDisplayName(rankedValues.at(-1)!.definition),
+      }),
     ).toBeOnTheScreen()
   })
 
@@ -414,7 +579,9 @@ describe("NativeHub", () => {
     )
     expect(screen.getByText("#1")).toBeOnTheScreen()
     expect(
-      screen.getByText(getValueDisplayName(rankedValues[0].definition)),
+      screen.getByRole("header", {
+        name: getValueDisplayName(rankedValues[0].definition),
+      }),
     ).toBeOnTheScreen()
   })
 

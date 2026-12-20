@@ -152,7 +152,6 @@ export function resolveLocalizationCatalog(
     }),
     hub: Object.freeze({
       rankedTitle: text("hub", "rankedTitle", emergency.myValues),
-      rankedTitleLines: list("hub", "rankedTitleLines", [emergency.myValues]),
       unrankedTitle: text("hub", "unrankedTitle", emergency.myValues),
       rankedList: text("hub", "rankedList", emergency.myValues),
       unrankedList: text("hub", "unrankedList", emergency.myValues),

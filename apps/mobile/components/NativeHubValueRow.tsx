@@ -22,6 +22,7 @@ const parts: ValueSummaryRowParts = {
       accessibilityRole="header"
       accessibilityLabel={accessibilityLabel}
       android_hyphenationFrequency="normal"
+      lineBreakStrategyIOS="standard"
       className={className}
     >
       {children}
@@ -60,7 +61,7 @@ export default function NativeHubValueRow({
           <NativeValueAnimal
             size={size}
             attention={attention}
-            testID={`${presentation === "hub" ? "hub" : "matching"}-animal-${rankedValue.definition.id}`}
+            testID={`${presentation}-animal-${rankedValue.definition.id}`}
             definition={rankedValue.definition}
             runtimeClipCatalog={runtimeClipCatalog}
             shouldReduceMotion={shouldReduceMotion}

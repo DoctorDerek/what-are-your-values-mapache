@@ -1,8 +1,5 @@
-const rankedTitleLines = Object.freeze(["My Top Five", "Life Values"])
-
 export const PERSONAL_HUB_COPY = Object.freeze({
-  rankedTitle: rankedTitleLines.join(" "),
-  rankedTitleLines,
+  rankedTitle: "My Top Five Life Values",
   unrankedTitle: "My Values",
   rankedList: "Your values",
   unrankedList: "Included values",

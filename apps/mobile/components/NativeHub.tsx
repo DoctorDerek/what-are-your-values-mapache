@@ -7,6 +7,9 @@ import useHubCustomValueAuthoring, {
 } from "@game/data/src/useHubCustomValueAuthoring"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
+import PersonalValuesHeader, {
+  type PersonalValuesHeaderParts,
+} from "@game/ui/src/PersonalValuesHeader"
 import { cx } from "classix"
 import type { ReactNode } from "react"
 import { ScrollView, View } from "react-native"
@@ -17,6 +20,19 @@ import NativeHubActions from "@/components/NativeHubActions"
 import NativeHubValueRow from "@/components/NativeHubValueRow"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
+
+const headerParts: PersonalValuesHeaderParts = {
+  Group: View,
+  Title: (props) => (
+    <Text
+      accessibilityRole="header"
+      textBreakStrategy="balanced"
+      lineBreakStrategyIOS="standard"
+      {...props}
+    />
+  ),
+  Notice: Text,
+}
 
 export default function NativeHub({
   customValueInvitation,
@@ -83,7 +99,7 @@ export default function NativeHub({
             accessibilityRole="header"
             android_hyphenationFrequency="normal"
             className={cx(
-              "ios:font-[AvenirNextCondensed-Heavy] android:font-[sans-serif-condensed] web:font-home-title web:font-normal text-lg leading-tight font-black tracking-normal text-white xl:text-[32px]",
+              "ios:font-[AvenirNextCondensed-Heavy] android:font-[sans-serif-condensed] web:font-home-title web:font-normal text-[length:min(var(--text-lg),max(0.85rem,4.375vw))] leading-[1.2] font-black tracking-normal text-white xl:text-[32px]",
               importConfirmation && "opacity-0",
             )}
           >
@@ -103,13 +119,15 @@ export default function NativeHub({
           )}
         </View>
         <Button
-          className="ml-auto"
+          className="ml-auto px-3"
           size="compact"
           variant="secondary"
           disabled={customValueInvitation?.isSaving}
           onPress={onMenu}
         >
-          <Text>{PRODUCT_MENU_COPY.openAction}</Text>
+          <Text className="text-center text-base font-black text-black">
+            {PRODUCT_MENU_COPY.openAction}
+          </Text>
         </Button>
       </View>
       {dataNotice && (
@@ -125,7 +143,7 @@ export default function NativeHub({
 
   return (
     <MapacheScreen>
-      <View className="min-h-0 flex-1 items-center gap-4 p-4 xl:gap-5 xl:p-6">
+      <View className="min-h-0 flex-1 items-center gap-3 px-4 py-2 xl:gap-5 xl:px-6 xl:py-6">
         {invitationProps && (
           <NativeCustomValueInvitation
             {...invitationProps}
@@ -141,67 +159,47 @@ export default function NativeHub({
               bounces={false}
               overScrollMode="never"
               className="-mt-2 min-h-[50%] w-full flex-1"
-              contentContainerClassName="grow items-center gap-4 pt-2 xl:gap-5"
+              contentContainerClassName="grow items-center gap-3 pt-2 xl:gap-5"
             >
               {header}
-              <View className="border-player-card-frame bg-player-card-background relative min-h-48 w-full max-w-7xl flex-1 border-4 xl:flex-row xl:flex-wrap">
-                <View className="flex-row flex-wrap items-center xl:contents">
-                  <View
-                    accessible
-                    accessibilityRole="header"
-                    accessibilityLabel={
-                      hasComparisons
-                        ? PERSONAL_HUB_COPY.rankedTitle
-                        : PERSONAL_HUB_COPY.unrankedTitle
-                    }
-                    className="min-w-0 flex-[1_1_8.5rem] self-center px-3 py-[min(1rem,max(0.25rem,calc(100vh-37rem)))] xl:w-full xl:flex-auto xl:flex-row xl:justify-center xl:gap-x-3 xl:py-4"
-                  >
-                    {(hasComparisons
-                      ? PERSONAL_HUB_COPY.rankedTitleLines
-                      : [PERSONAL_HUB_COPY.unrankedTitle]
-                    ).map((line) => (
-                      <Text
-                        key={line}
-                        className="text-player-card-ink text-2xl leading-tight font-black xl:text-5xl"
-                      >
-                        {line}
-                      </Text>
-                    ))}
-                    {!hasComparisons && (
-                      <Text className="text-player-card-muted mt-2 text-sm">
-                        {PERSONAL_HUB_COPY.unrankedNotice}
-                      </Text>
-                    )}
-                  </View>
-                  <View className="xl:bg-player-card-values ml-auto max-w-full items-center justify-center p-2 xl:ml-0 xl:w-1/3 xl:p-3">
+              <View className="border-player-card-frame bg-player-card-background relative w-full max-w-7xl grow border-4 xl:flex-row xl:flex-wrap xl:content-stretch">
+                <PersonalValuesHeader
+                  hasComparisons={hasComparisons}
+                  parts={headerParts}
+                >
+                  <View className="xl:bg-player-card-values ml-auto max-w-full shrink-0 items-center justify-center py-1 xl:ml-0 xl:w-1/3 xl:px-3 xl:py-3">
                     <NativeHeroes99Hero
                       appearance={appearance}
                       shouldReduceMotion={shouldReduceMotion}
                       sizeClassName="h-24 w-[min(10rem,max(4rem,calc(45vw-2rem)))] xl:h-32 xl:w-52"
                     />
                   </View>
+                </PersonalValuesHeader>
+                <View className="min-h-[fontScale(128)] w-full grow xl:w-2/3">
+                  <ScrollView
+                    nestedScrollEnabled
+                    bounces={false}
+                    overScrollMode="never"
+                    accessibilityLabel={
+                      hasComparisons
+                        ? PERSONAL_HUB_COPY.rankedList
+                        : PERSONAL_HUB_COPY.unrankedList
+                    }
+                    className="bg-player-card-values h-0 grow"
+                  >
+                    {(hasComparisons ? topFive : visibleValues).map(
+                      renderValue,
+                    )}
+                    {hasComparisons && remainingValues.length > 0 && (
+                      <>
+                        <Text className="border-player-card-frame bg-player-card-rank text-player-card-ink border-y-2 px-3 py-2 font-bold">
+                          {PERSONAL_HUB_COPY.remainingValues}
+                        </Text>
+                        {remainingValues.map(renderValue)}
+                      </>
+                    )}
+                  </ScrollView>
                 </View>
-                <ScrollView
-                  nestedScrollEnabled
-                  bounces={false}
-                  overScrollMode="never"
-                  accessibilityLabel={
-                    hasComparisons
-                      ? PERSONAL_HUB_COPY.rankedList
-                      : PERSONAL_HUB_COPY.unrankedList
-                  }
-                  className="bg-player-card-values min-h-12 w-full flex-1 xl:w-2/3 xl:flex-auto"
-                >
-                  {(hasComparisons ? topFive : visibleValues).map(renderValue)}
-                  {hasComparisons && remainingValues.length > 0 && (
-                    <>
-                      <Text className="border-player-card-frame bg-player-card-rank text-player-card-ink border-y-2 px-3 py-2 font-bold">
-                        {PERSONAL_HUB_COPY.remainingValues}
-                      </Text>
-                      {remainingValues.map(renderValue)}
-                    </>
-                  )}
-                </ScrollView>
                 {notifications}
               </View>
             </ScrollView>

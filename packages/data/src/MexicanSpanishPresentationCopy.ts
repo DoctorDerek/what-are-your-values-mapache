@@ -1,11 +1,6 @@
 import { LOCALE_LANGUAGE_TAGS } from "./LocaleRegistry"
 import type { AuthoredLocalizationCatalog } from "./LocalizationCatalog"
 
-const rankedTitleLines = Object.freeze([
-  "Mis cinco principales",
-  "valores de vida",
-])
-
 export const MEXICAN_SPANISH_PRESENTATION_COPY: Pick<
   AuthoredLocalizationCatalog,
   | "metadata"
@@ -48,8 +43,7 @@ export const MEXICAN_SPANISH_PRESENTATION_COPY: Pick<
   },
   language: { heading: "Idioma", closeAction: "Volver" },
   hub: {
-    rankedTitle: rankedTitleLines.join(" "),
-    rankedTitleLines,
+    rankedTitle: "Mis cinco principales valores de vida",
     unrankedTitle: "Mis valores",
     rankedList: "Tus valores",
     unrankedList: "Valores incluidos",

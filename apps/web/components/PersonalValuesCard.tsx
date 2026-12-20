@@ -5,10 +5,19 @@ import { projectHubValues } from "@game/data/src/HubValueProjection"
 import type { SeethingSwarmRuntimeClipCatalog } from "@game/data/src/SeethingSwarmRuntimeClipCatalog"
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
+import PersonalValuesHeader, {
+  type PersonalValuesHeaderParts,
+} from "@game/ui/src/PersonalValuesHeader"
 import type { StaticImageData } from "next/image"
 import type { Ref } from "react"
 import Heroes99Hero from "@/components/Heroes99Hero"
 import PersonalValueRow from "@/components/PersonalValueRow"
+
+const headerParts: PersonalValuesHeaderParts = {
+  Group: "div",
+  Title: (props) => <h2 id="your-values-heading" {...props} />,
+  Notice: "p",
+}
 
 export default function PersonalValuesCard({
   appearance,
@@ -45,22 +54,7 @@ export default function PersonalValuesCard({
       aria-labelledby="your-values-heading"
       className="border-player-card-frame bg-player-card-background grid min-h-min w-full max-w-7xl min-w-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(max(3rem,calc(13rem-160px)),1fr)] border-4 inert:opacity-50 xl:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]"
     >
-      <div className="flex flex-wrap items-center xl:contents">
-        <div className="min-w-0 flex-[1_1_8.5rem] self-center py-1 pr-1 pl-3 xl:col-span-2 xl:row-start-1 xl:px-3 xl:py-4 xl:text-center">
-          <h2
-            id="your-values-heading"
-            className="text-player-card-ink text-[clamp(1.125rem,5.625vw,1.5rem)] leading-tight font-black max-xl:text-balance max-xl:wrap-anywhere xl:text-3xl"
-          >
-            {hasComparisons
-              ? PERSONAL_HUB_COPY.rankedTitle
-              : PERSONAL_HUB_COPY.unrankedTitle}
-          </h2>
-          {!hasComparisons && (
-            <p className="text-player-card-muted mt-2 text-sm">
-              {PERSONAL_HUB_COPY.unrankedNotice}
-            </p>
-          )}
-        </div>
+      <PersonalValuesHeader hasComparisons={hasComparisons} parts={headerParts}>
         <div className="xl:bg-player-card-values ml-auto flex min-h-0 w-[clamp(4rem,calc(45vw-2rem),10rem)] max-w-full shrink-0 items-center justify-center py-1 xl:col-start-1 xl:row-start-2 xl:ml-0 xl:w-auto xl:p-4">
           <Heroes99Hero
             appearance={appearance}
@@ -68,7 +62,7 @@ export default function PersonalValuesCard({
             className="h-24 w-full xl:h-32"
           />
         </div>
-      </div>
+      </PersonalValuesHeader>
       <div
         role="region"
         ref={rosterRef}

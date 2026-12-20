@@ -14,6 +14,7 @@ import { getAnimatedStyle } from "react-native-reanimated"
 import NativeHeroChoice from "@/components/NativeHeroChoice"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
 import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
+import strip from "@/test/NativeHeroStrip"
 
 jest.mock("@/lib/ComposeNativeHeroes99", () => ({
   composeNativeHeroes99: jest.fn(),
@@ -23,13 +24,6 @@ jest.mock("@/generated/heroes99/Heroes99Assets", () => ({
 }))
 
 const compose = jest.mocked(composeNativeHeroes99)
-const strip = {
-  source: { uri: "data:image/png;base64,fixture" },
-  bounds: { left: 5, top: 4, width: 85, height: 31 },
-  idleBounds: { left: 19, top: 3, width: 45, height: 32 },
-  width: 85,
-  height: 31,
-}
 const hidden = { includeHiddenElements: true }
 const image = () => screen.getByTestId("heroes99-idle-image", hidden)
 const animation = () => screen.getByTestId("heroes99-idle-strip", hidden)
