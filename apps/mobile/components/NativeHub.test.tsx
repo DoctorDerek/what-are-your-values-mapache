@@ -30,12 +30,19 @@ import {
 } from "@testing-library/react-native"
 import NativeHub from "@/components/NativeHub"
 import NativeSeethingSwarmAnimal from "@/components/NativeSeethingSwarmAnimal"
+import { composeNativeHeroes99 } from "@/lib/ComposeNativeHeroes99"
+import strip from "@/test/NativeHeroStrip"
 import licensedRuntimeClipCatalog from "@/test/NativeValueAnimalCatalog"
 
-jest.mock("@/components/NativeHeroes99Hero", () => ({
-  __esModule: true,
-  default: () => null,
+jest.mock("@/lib/ComposeNativeHeroes99", () => ({
+  composeNativeHeroes99: jest.fn(),
 }))
+
+jest.mock("@/generated/heroes99/Heroes99Assets", () => ({
+  HEROES99_ASSETS: { layers: {} },
+}))
+
+jest.mocked(composeNativeHeroes99).mockResolvedValue(strip)
 
 jest.mock("@/components/NativeSeethingSwarmAnimal", () => {
   const { View } =
@@ -230,14 +237,20 @@ describe("NativeHub", () => {
       ["Logros", callbacks.onOpenAchievements],
     ] as const
     const buttons = screen.getAllByRole("button")
-    expect(buttons).toHaveLength(expectedActions.length)
+    const hero = screen.getByRole("button", {
+      name: "Tu personaje de Heroes99",
+    })
+    expect(buttons[1]).toBe(hero)
+    const navigation = buttons.filter((button) => button !== hero)
+    expect(navigation).toHaveLength(expectedActions.length)
     for (const [index, [label, callback]] of expectedActions.entries()) {
-      expect(buttons[index]).toHaveTextContent(label)
+      expect(navigation[index]).toHaveTextContent(label)
       await fireEvent.press(screen.getByRole("button", { name: label }))
       expect(callback).toHaveBeenCalledTimes(1)
     }
     expect(screen.queryByRole("header", { name: "Acceptance" })).toBeNull()
   })
+
   it("admits attention after a completed press while retaining decoded calm art", async () => {
     const rankedValues = createRankedValuesWithEvidence()
     const catalog = {
