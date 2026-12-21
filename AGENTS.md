@@ -12,11 +12,11 @@ You must mathematically optimize your code generation for the following three pr
 
 ## 2. THE 5-STEP FORGE PROTOCOL
 
-**Context Recovery:** Before planning, and after context compaction or a model change, reload this file, the entire current Core/Coding Constitution (verify any `constitution.txt` mirror against its native source), the relevant `gdd.txt` sections, and the latest approved task/goal scratchsheet. Reconcile them with current Git state. Before editing, record the goal, canonical owners, exact files, exclusions, and commit sequence in the scratchsheet. Inherited code is not proof of an approved convention; resolve conflicts before proceeding.
+**Context Recovery:** Before planning, and after context compaction or a model change, read this entire file, applicable nested instructions, the entire current Core/Coding Constitution (verify any `constitution.txt` mirror against its native source), the complete approved `gdd.txt`, and the latest approved task/goal scratchsheet. Reconcile them with current Git state. Before editing, record the goal, canonical owners, exact files, exclusions, and commit sequence in the scratchsheet. Inherited code is not proof of an approved convention; resolve conflicts before proceeding.
 
 **Canonical Authority:** Apply Mapachito's current instruction and the approved WAYVM GDD to this product. Use the Constitution for its engineering intent and the GDD's TypeScript/Expo adaptations rather than copying Godot lifecycle examples literally. Sibling repositories and the orchestration prompt provide reusable engineering evidence, not replacement gameplay rules, package versions, coverage targets, or release gates. Stop at a material conflict instead of silently choosing a different product. Keep the GDD, Constitution, and disposable scratchsheets local-only.
 
-You must mentally and explicitly process every task through this sequence to prevent hallucination and over-engineering:
+Run every Forge step. Audit every pillar against the plan at 2CHECK and the actual diff at 4CHECK. For portfolio work, get Mapachito’s explicit approval of the complete diff before editing, including corrections. Visual or interaction changes also require separate design approval.
 
 - **Step 0: 0LIST (Audit & Impact).** Audit the codebase for Canonical Ownership (do not duplicate existing logic) and Anti-Monolith rules (do not bloat files). Identify the exact files you will touch. Identify all projects sharing the requirement, their existing implementations, real callers, differences and reuse opportunities.
 - **Step 1: 1PLAN (The Blueprint).** Formulate the architectural blueprint based strictly on MQA and all current coding pillars. Choose the best-supported reuse path, justify material differences and derive common verification criteria from the governing requirements.
@@ -40,9 +40,9 @@ You must mentally and explicitly process every task through this sequence to pre
   - `style(formatting):` Code formatting (e.g., Prettier fixes, fixing missing semicolons) (no production code change).
   - `docs(scope):` Documentation updates (e.g., updating READMEs).
   - `test(scope):` Adding or refactoring tests (no production code change).
-- **The Human-in-the-Loop Handoff:** Use authenticated `git` and `gh` CLI commands for normal branch creation, synchronization, publication, PR maintenance, and stale-branch cleanup. Never force-push, rewrite published history, or merge a PR unless Mapachito explicitly directs that exact action.
-  1.  _Your Role:_ Write code locally, make atomic semantic commits, and ALWAYS finish the task by running `pnpm lint` and `pnpm format` (committing any resulting fixes as `refactor(linting): _` and `style(formatting): _`). Push the branch and open or update the PR via `gh`, then pause for review.
-  2.  _Mapachito’s Role:_ Mapachito manually reviews and merges PRs unless he explicitly delegates a merge. After Mapachito reports a merge, pull `main`, delete the stale local and remote branches, and resume the approved goal list.
+- **The Human-in-the-Loop Handoff:** Use authenticated `git` and `gh` CLI commands for normal branch creation, synchronization, publication, PR maintenance, and stale-branch cleanup. Never force-push, rewrite published history, or merge a PR for Mapachito.
+  1.  _Your Role:_ Write code locally, make atomic semantic commits, and ALWAYS finish the task by running `pnpm lint` and `pnpm format` (committing only approved fixes as `refactor(linting): _` and `style(formatting): _`). Push only the verified task branch and open or update its PR via `gh`. Open PRs ready for review unless Mapachito requests a draft.
+  2.  _Mapachito’s Role:_ Mapachito owns final review and merge. Wait for review and merge before another PR unless Mapachito explicitly authorizes a portfolio batch of approved diffs. After merge, get authorization before fast-forwarding `main` or deleting the confirmed merged task branch locally or from origin.
 
 ## 4. TOOLING & PACKAGE MASTERY
 
