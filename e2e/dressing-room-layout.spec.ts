@@ -1,4 +1,5 @@
-import { expect } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { iPhone13, iPhoneSE, macBookAir13 } from "./device-viewports"
 import { test } from "./fixtures"
 
 const locales = [
@@ -9,6 +10,9 @@ const locales = [
     customize: "Customize my values card",
     hero: "Your Heroes99 character",
     clothing: "Clothing",
+    equipped: "Outfit 14",
+    weapon: "Weapon",
+    sword: "Sword",
     outfit: "Outfit 17",
     palette: "Palette 8",
     back: "Back",
@@ -25,6 +29,9 @@ const locales = [
     customize: "Personalizar mi tarjeta de valores",
     hero: "Tu personaje de Heroes99",
     clothing: "Ropa",
+    equipped: "Atuendo 14",
+    weapon: "Arma",
+    sword: "Espada",
     outfit: "Atuendo 17",
     palette: "Paleta 8",
     back: "Volver",
@@ -36,11 +43,17 @@ const locales = [
   },
 ] as const
 
+function expectEquippedChoice(page: Page, name: string) {
+  return expect(
+    page.getByRole("button", { name, exact: true, pressed: true }),
+  ).toBeInViewport({ ratio: 1 })
+}
+
 for (const copy of locales) {
   test(`${copy.language} enlarged Dressing Room actions keep their complete text inside reachable targets`, async ({
     page,
   }, testInfo) => {
-    await page.setViewportSize({ width: 320, height: 540 })
+    await page.setViewportSize(iPhoneSE)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto(copy.route)
     await page.getByRole("button", { name: copy.start, exact: true }).click()
@@ -48,13 +61,28 @@ for (const copy of locales) {
       .getByRole("button", { name: copy.customize, exact: true })
       .click()
     await page.addStyleTag({ content: "html { font-size: 200%; }" })
-    await page.getByRole("button", { name: copy.clothing, exact: true }).click()
+    const hero = page.getByRole("button", { name: copy.hero, exact: true })
+    await expect(hero.locator("canvas")).toBeVisible()
+    await expect(hero).toBeInViewport({ ratio: 1 })
+    const clothing = page.getByRole("button", {
+      name: copy.clothing,
+      exact: true,
+    })
+    await clothing.click()
+    await expectEquippedChoice(page, copy.equipped)
     await page.getByRole("button", { name: copy.outfit, exact: true }).click()
     const palette = page.getByRole("button", {
       name: copy.palette,
       exact: true,
     })
     await palette.click()
+    await expect(palette).toBeInViewport({ ratio: 1 })
+    await page.getByRole("button", { name: copy.weapon, exact: true }).click()
+    await expectEquippedChoice(page, copy.sword)
+    await clothing.click()
+    await expectEquippedChoice(page, copy.outfit)
+    await expect(palette).toHaveAttribute("aria-pressed", "true")
+    await expect(hero).toBeInViewport({ ratio: 1 })
     for (const name of [copy.back, copy.save, copy.share]) {
       const action = page.getByRole("button", { name, exact: true })
       await expect(action).toBeInViewport({ ratio: 1 })
@@ -77,7 +105,7 @@ for (const copy of locales) {
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(320)
+    ).toBeLessThanOrEqual(iPhoneSE.width)
     await page.screenshot({ path: testInfo.outputPath("enlarged-actions.png") })
     await page.getByRole("button", { name: copy.back, exact: true }).click()
     const confirmation = page.getByRole("dialog")
@@ -103,10 +131,7 @@ for (const copy of locales) {
     await expect(palette).toHaveAttribute("aria-pressed", "true")
   })
 
-  for (const viewport of [
-    { width: 320, height: 540 },
-    { width: 1440, height: 900 },
-  ]) {
+  for (const viewport of [iPhoneSE, iPhone13, macBookAir13]) {
     test(`${copy.language} appearance editing keeps its hero and guarded lower controls visible at ${viewport.width}px`, async ({
       page,
     }, testInfo) => {
@@ -126,6 +151,7 @@ for (const copy of locales) {
       await page
         .getByRole("button", { name: copy.clothing, exact: true })
         .click()
+      await expectEquippedChoice(page, copy.equipped)
       const outfit = page.getByRole("button", {
         name: copy.outfit,
         exact: true,
