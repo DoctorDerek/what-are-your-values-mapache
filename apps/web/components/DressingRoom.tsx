@@ -41,6 +41,18 @@ const footerTypography =
   "text-[clamp(0.875rem,4.2vw,1rem)] leading-[1.2] xl:text-lg xl:leading-tight"
 const pairedAction = "min-h-[44px] min-w-0 flex-auto max-xl:p-[4px]"
 
+function revealEquippedChoice(grid: HTMLDivElement | null) {
+  const pane = grid?.parentElement
+  const equipped = grid?.querySelector('button[aria-pressed="true"]')
+  if (!grid || !pane || !equipped) return
+
+  const tile = equipped.getBoundingClientRect()
+  const visible = pane.getBoundingClientRect()
+  if (tile.top < visible.top || tile.bottom > visible.bottom) {
+    pane.scrollTop = tile.top - grid.getBoundingClientRect().top
+  }
+}
+
 export default function DressingRoom({
   actor,
   shouldReduceMotion,
@@ -139,6 +151,8 @@ export default function DressingRoom({
               tabIndex={0}
             >
               <div
+                key={category}
+                ref={revealEquippedChoice}
                 style={thumbnailSize}
                 role="group"
                 aria-label={DRESSING_ROOM_COPY.choices(
