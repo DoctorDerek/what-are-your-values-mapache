@@ -31,6 +31,10 @@ import { HEROES99_ASSETS } from "@/generated/heroes99/Heroes99Assets"
 
 const assets: Heroes99RuntimeAssets<StaticImageData> = HEROES99_ASSETS
 
+const footerTypography =
+  "text-[clamp(0.875rem,4.2vw,1rem)] leading-[1.2] xl:text-lg xl:leading-tight"
+const pairedAction = "min-h-[44px] min-w-0 flex-auto max-xl:p-[4px]"
+
 export default function DressingRoom({
   actor,
   shouldReduceMotion,
@@ -70,27 +74,29 @@ export default function DressingRoom({
     <MapacheScreen
       spacing="compact"
       viewport="fixed"
-      className="flex flex-col items-center gap-2 xl:gap-6"
+      className="flex flex-col items-center gap-[8px] max-xl:[--mapache-screen-spacing:max(8px,var(--spacing-reflow-inset))] xl:gap-6"
     >
-      <div className="flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-2 overflow-y-auto xl:gap-6">
+      <div className="flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-[8px] overflow-y-auto xl:gap-6">
         <header className="w-full max-w-7xl shrink-0">
-          <h1 className="text-mapache-vivid-primary-cyan text-2xl font-black xl:text-4xl">
+          <h1 className="text-mapache-vivid-primary-cyan text-[clamp(1.125rem,6.25vw,1.5rem)] font-black max-xl:leading-tight xl:text-4xl">
             {DRESSING_ROOM_COPY.title}
           </h1>
         </header>
-        <div className="flex min-h-[max(260px,10em)] flex-1 flex-col gap-2 xl:grid xl:w-full xl:max-w-7xl xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:gap-6">
+        <div className="flex min-h-[260px] flex-1 flex-col gap-[12px] xl:grid xl:min-h-[max(260px,10em)] xl:w-full xl:max-w-7xl xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:gap-6">
           <section
             aria-label={DRESSING_ROOM_COPY.preview}
-            className="flex max-h-[35%] min-h-0 w-full min-w-0 shrink-0 items-center gap-3 overflow-y-auto border-4 border-black bg-white p-2 shadow-[6px_6px_0px_0px_#000000] xl:max-h-none xl:flex-col xl:gap-4 xl:p-4"
+            className="flex min-h-0 w-full min-w-0 shrink-0 items-center gap-[8px] border-4 border-black bg-white px-[8px] py-[4px] shadow-[6px_6px_0px_0px_#000000] xl:flex-col xl:gap-4 xl:overflow-y-auto xl:p-4"
           >
             <Heroes99Hero
               appearance={draft}
               shouldReduceMotion={shouldReduceMotion}
-              className="h-[clamp(56px,16dvh,12rem)] max-h-full min-w-0 flex-1 xl:h-96 xl:w-full xl:flex-none"
+              className="h-[clamp(56px,16dvh,12rem)] max-h-full min-w-[72px] flex-1 xl:h-96 xl:w-full xl:min-w-0 xl:flex-none"
             />
             <Button
               variant="secondary"
-              typographyClassName="text-base xl:text-lg"
+              wrap
+              className="max-xl:min-h-[44px] max-xl:min-w-0 max-xl:shrink max-xl:p-[8px] max-xl:[overflow-wrap:anywhere] max-xl:hyphens-auto max-xl:normal-case xl:whitespace-nowrap"
+              typographyClassName="text-[clamp(0.875rem,4.2vw,1rem)] max-xl:leading-tight xl:text-lg"
               disabled={isSaving}
               onClick={() => actor.send({ type: "AVATAR.RANDOMIZE" })}
             >
@@ -239,9 +245,9 @@ export default function DressingRoom({
         <Button
           size="sm"
           wrap
-          className="min-h-[44px] min-w-0 flex-1 max-xl:px-[8px] max-xl:py-[8px]"
+          className={pairedAction}
           variant="outline"
-          typographyClassName="text-base leading-tight xl:text-lg"
+          typographyClassName={footerTypography}
           disabled={isSaving}
           onClick={() => actor.send({ type: "AVATAR.BACK_REQUESTED" })}
         >
@@ -250,8 +256,8 @@ export default function DressingRoom({
         <Button
           size="sm"
           wrap
-          className="min-h-[44px] min-w-0 flex-1 max-xl:px-[8px] max-xl:py-[8px]"
-          typographyClassName="text-base leading-tight xl:text-lg"
+          className={pairedAction}
+          typographyClassName={footerTypography}
           disabled={isSaving}
           aria-busy={isSaving}
           aria-label={
@@ -264,9 +270,9 @@ export default function DressingRoom({
         <Button
           size="sm"
           id="dressing-room-share-button"
-          className="min-h-[44px] min-w-0 basis-full max-xl:px-[8px] max-xl:py-[8px]"
+          className="min-h-[44px] min-w-0 basis-full max-xl:p-[4px]"
           variant="secondary"
-          typographyClassName="text-base leading-tight xl:text-lg"
+          typographyClassName={footerTypography}
           wrap
           disabled={isSaving}
           aria-label={VALUES_CARD_COPY.title}
