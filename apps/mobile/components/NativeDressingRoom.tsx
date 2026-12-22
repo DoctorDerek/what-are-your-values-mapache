@@ -1,22 +1,19 @@
 import type { Heroes99Appearance } from "@game/data/src/Heroes99Appearance"
 import {
-  getHeroes99Choices,
-  getHeroes99PaletteChoices,
-  getHeroes99PaletteId,
   HEROES99_CATEGORIES,
   isHeroes99ChoiceSelected,
-  type Heroes99Category,
 } from "@game/data/src/Heroes99DressingRoom"
 import {
   HEROES99_THUMBNAIL,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
-import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
-import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
+import useDressingRoomChoices, {
+  getEquippedChoiceScrollTop,
+} from "@game/data/src/useDressingRoomChoices"
 import type { avatarMachine } from "@game/machines/src/AvatarMachine"
 import useRecoverableActorSnapshot from "@game/utils/src/useRecoverableActorSnapshot"
 import { cx } from "classix"
-import { useMemo, useState } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { Image, Pressable, ScrollView, View } from "react-native"
 import type { ActorRefFrom } from "xstate"
 import MapacheScreen from "@/components/MapacheScreen"
@@ -38,30 +35,34 @@ export default function NativeDressingRoom({
   shouldReduceMotion: boolean
   onShare: (appearance: Heroes99Appearance) => void
 }) {
-  const localizedCopy = useLocaleCatalog()
-  const DRESSING_ROOM_COPY = localizedCopy.interfaceCopy.dressingRoom
-  const VALUES_CARD_COPY = localizedCopy.card
-  const choiceCopy = localizedCopy.interfaceCopy.heroChoices
-  const { integer } = useMemo(
-    () => createLocaleFormatters(localizedCopy.metadata.languageTag),
-    [localizedCopy.metadata.languageTag],
-  )
-  const choices = useMemo(
-    () => getHeroes99Choices(choiceCopy, integer),
-    [choiceCopy, integer],
-  )
-
   const state = useRecoverableActorSnapshot(actor)
-  const [category, setCategory] = useState<Heroes99Category>("Skin")
   const { draft } = state.context
   const isSaving = state.matches("Saving")
-  const palettes = getHeroes99PaletteChoices(
+  const {
+    DRESSING_ROOM_COPY,
+    VALUES_CARD_COPY,
+    categories,
     category,
-    draft,
-    choiceCopy,
-    integer,
-  )
-  const paletteId = getHeroes99PaletteId(category, draft)
+    setCategory,
+    choices,
+    paletteChoices,
+    paletteId,
+  } = useDressingRoomChoices(draft)
+  const choicesPane = useRef<ScrollView>(null)
+  const choiceGrid = useRef<View>(null)
+  const equippedChoice = useRef<View>(null)
+
+  useLayoutEffect(() => {
+    const pane = choicesPane.current
+    const viewport = pane?.getNativeScrollRef()
+    const grid = choiceGrid.current
+    const equipped = equippedChoice.current
+    if (!pane || !viewport || !grid || !equipped) return
+
+    const y = getEquippedChoiceScrollTop(viewport, grid, equipped)
+    if (y !== null) pane.scrollTo({ y, animated: false })
+  }, [category])
+
   return (
     <MapacheScreen>
       <ScrollView
@@ -102,7 +103,7 @@ export default function NativeDressingRoom({
             >
               {HEROES99_CATEGORIES.map((item) => (
                 <Pressable
-                  key={choiceCopy.categories[item]}
+                  key={categories[item]}
                   accessibilityRole="button"
                   accessibilityState={{
                     selected: category === item,
@@ -118,27 +119,30 @@ export default function NativeDressingRoom({
                   )}
                 >
                   <Text className="font-black text-black">
-                    {choiceCopy.categories[item]}
+                    {categories[item]}
                   </Text>
                 </Pressable>
               ))}
             </ScrollView>
             <ScrollView
+              ref={choicesPane}
               className="min-h-0 flex-1"
               contentContainerClassName="gap-3 pb-2 xl:gap-4"
               nestedScrollEnabled
             >
               <View
+                ref={choiceGrid}
                 accessibilityLabel={DRESSING_ROOM_COPY.choices(
-                  choiceCopy.categories[category],
+                  categories[category],
                 )}
                 className="flex-row flex-wrap gap-3"
               >
-                {choices[category].map((choice) => {
+                {choices.map((choice) => {
                   const index = assets.thumbnailIndexByChoiceId[choice.id]
                   return (
                     <NativeHeroChoice
                       key={choice.id}
+                      equippedRef={equippedChoice}
                       choice={choice}
                       category={category}
                       selected={isHeroes99ChoiceSelected(draft, choice)}
@@ -187,14 +191,14 @@ export default function NativeDressingRoom({
                   )
                 })}
               </View>
-              {palettes.length > 0 && (
+              {paletteChoices.length > 0 && (
                 <View
                   accessibilityLabel={DRESSING_ROOM_COPY.palette(
-                    choiceCopy.categories[category],
+                    categories[category],
                   )}
                   className="flex-row flex-wrap gap-2"
                 >
-                  {palettes.map((choice, index) => (
+                  {paletteChoices.map((choice, index) => (
                     <Pressable
                       key={choice.id}
                       accessibilityRole="button"

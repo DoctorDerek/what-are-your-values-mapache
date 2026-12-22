@@ -6,13 +6,14 @@ import {
 } from "@game/data/src/Heroes99DressingRoom"
 import { HEROES99_THUMBNAIL } from "@game/data/src/Heroes99RuntimeAssets"
 import { cx } from "classix"
-import { useMemo, useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode, type Ref } from "react"
 import { Pressable, View } from "react-native"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
 import { Text } from "@/components/ui/text"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 export default function NativeHeroChoice({
+  equippedRef,
   choice,
   category,
   selected,
@@ -21,6 +22,7 @@ export default function NativeHeroChoice({
   select,
   poster,
 }: {
+  equippedRef?: Ref<View>
   choice: Heroes99Choice
   category: Heroes99Category
   selected: boolean
@@ -45,6 +47,7 @@ export default function NativeHeroChoice({
   return (
     <Pressable
       {...attentionHandlers}
+      ref={selected ? equippedRef : null}
       accessibilityRole="button"
       accessibilityLabel={choice.label}
       accessibilityState={{ selected, disabled }}
