@@ -93,6 +93,31 @@ describe("Dressing Room", () => {
     actor.stop()
   })
 
+  it("reveals a clipped choice on category entry and preserves later browsing", async () => {
+    const { actor } = await mountEditor()
+    fireEvent.click(screen.getByRole("button", { name: "Clothing" }))
+    const pane = screen.getByRole("group", {
+      name: "Clothing choices",
+    }).parentElement
+    if (!pane) throw new Error("Expected the choices pane")
+    const bounds = vi
+      .spyOn(pane, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(16, 220, 288, 220))
+    const rowOffset = 120
+    try {
+      pane.scrollTop = rowOffset
+      fireEvent.click(screen.getByRole("button", { name: "Skin" }))
+      expect(pane.scrollTop).toBe(0)
+
+      pane.scrollTop = rowOffset
+      fireEvent.click(screen.getByRole("button", { name: "Skin 6" }))
+      expect(pane.scrollTop).toBe(rowOffset)
+    } finally {
+      bounds.mockRestore()
+      actor.stop()
+    }
+  })
+
   it("offers every source style and applicable palettes, then saves the chosen appearance", async () => {
     const { actor, store } = await mountEditor()
     for (const [category, choices] of Object.entries(HEROES99_CHOICES)) {
