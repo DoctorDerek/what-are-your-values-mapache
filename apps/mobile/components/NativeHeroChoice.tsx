@@ -57,7 +57,7 @@ export default function NativeHeroChoice({
         select()
       }}
       className={cx(
-        "min-h-28 w-24 items-center justify-center border-4 border-black p-1",
+        "min-h-[44px] grow basis-[fontScale(96)] flex-row flex-wrap content-center items-center justify-center gap-x-[8px] border-4 border-black px-[4px] pb-[4px] xl:min-h-28 xl:grow-0 xl:basis-24 xl:flex-col xl:flex-nowrap xl:p-1",
         selected ? "bg-mapache-vivid-primary-cyan" : "bg-white",
         reduced && isAttended && "border-white",
         "active:opacity-75",
@@ -66,7 +66,11 @@ export default function NativeHeroChoice({
       {!!poster && (
         <View
           pointerEvents="none"
-          className="relative h-20 w-16 overflow-hidden"
+          className="relative overflow-hidden"
+          style={{
+            width: HEROES99_THUMBNAIL.width,
+            height: HEROES99_THUMBNAIL.height,
+          }}
         >
           <NativeHeroes99Hero
             appearance={appearance}
@@ -77,7 +81,9 @@ export default function NativeHeroChoice({
           />
         </View>
       )}
-      <Text className="text-sm font-bold text-black">{choice.label}</Text>
+      <Text className="max-w-full shrink basis-[fontScale(84)] text-center text-sm font-bold text-black xl:basis-auto">
+        {choice.label}
+      </Text>
     </Pressable>
   )
 }

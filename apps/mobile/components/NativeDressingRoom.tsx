@@ -132,7 +132,7 @@ export default function NativeDressingRoom({
             <ScrollView
               ref={choicesPane}
               className="min-h-0 flex-1"
-              contentContainerClassName="gap-3 pb-2 xl:gap-4"
+              contentContainerClassName="gap-[8px] p-[4px] xl:gap-4 xl:p-0"
               nestedScrollEnabled
             >
               <View
@@ -140,7 +140,7 @@ export default function NativeDressingRoom({
                 accessibilityLabel={DRESSING_ROOM_COPY.choices(
                   categories[category],
                 )}
-                className="flex-row flex-wrap gap-3"
+                className="flex-row flex-wrap gap-[8px] xl:gap-3"
               >
                 {choices.map((choice) => {
                   const index = assets.thumbnailIndexByChoiceId[choice.id]
@@ -163,7 +163,7 @@ export default function NativeDressingRoom({
                         assets.thumbnailAtlas && index !== undefined ? (
                           <View
                             pointerEvents="none"
-                            className="relative h-20 w-16 overflow-hidden"
+                            className="relative size-full overflow-hidden"
                           >
                             <Image
                               alt=""
@@ -201,7 +201,7 @@ export default function NativeDressingRoom({
                   accessibilityLabel={DRESSING_ROOM_COPY.palette(
                     categories[category],
                   )}
-                  className="flex-row flex-wrap gap-2"
+                  className="flex-row flex-wrap gap-x-[8px] gap-y-[4px] xl:gap-2"
                 >
                   {paletteChoices.map((choice, index) => (
                     <Pressable
@@ -219,13 +219,13 @@ export default function NativeDressingRoom({
                           change: choice.change,
                         })
                       }
-                      className="size-12 items-center justify-center border-4 border-black"
+                      className="min-h-[44px] min-w-[44px] grow basis-1/5 items-center justify-center border-4 border-black xl:size-12 xl:grow-0 xl:basis-auto"
                       style={{
                         backgroundColor: assets.palettes[paletteId]?.[index],
                       }}
                     >
                       {isHeroes99ChoiceSelected(draft, choice) && (
-                        <Text className="rounded-full bg-black px-1.5 font-black text-white">
+                        <Text className="min-h-[28px] min-w-[28px] rounded-full bg-black text-center text-[18px] font-black text-white">
                           ✓
                         </Text>
                       )}
