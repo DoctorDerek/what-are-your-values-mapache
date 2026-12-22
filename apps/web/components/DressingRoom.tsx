@@ -31,6 +31,28 @@ import { HEROES99_ASSETS } from "@/generated/heroes99/Heroes99Assets"
 
 const assets: Heroes99RuntimeAssets<StaticImageData> = HEROES99_ASSETS
 
+const thumbnailSize: CSSProperties &
+  Record<`--thumbnail-${"width" | "height"}`, string> = {
+  "--thumbnail-width": `${HEROES99_THUMBNAIL.width}px`,
+  "--thumbnail-height": `${HEROES99_THUMBNAIL.height}px`,
+}
+
+const footerTypography =
+  "text-[clamp(0.875rem,4.2vw,1rem)] leading-[1.2] xl:text-lg xl:leading-tight"
+const pairedAction = "min-h-[44px] min-w-0 flex-auto max-xl:p-[4px]"
+
+function revealEquippedChoice(grid: HTMLDivElement | null) {
+  const pane = grid?.parentElement
+  const equipped = grid?.querySelector('button[aria-pressed="true"]')
+  if (!grid || !pane || !equipped) return
+
+  const tile = equipped.getBoundingClientRect()
+  const visible = pane.getBoundingClientRect()
+  if (tile.top < visible.top || tile.bottom > visible.bottom) {
+    pane.scrollTop = tile.top - grid.getBoundingClientRect().top
+  }
+}
+
 export default function DressingRoom({
   actor,
   shouldReduceMotion,
@@ -70,38 +92,40 @@ export default function DressingRoom({
     <MapacheScreen
       spacing="compact"
       viewport="fixed"
-      className="flex flex-col items-center gap-2 xl:gap-6"
+      className="flex flex-col items-center gap-[8px] max-xl:[--mapache-screen-spacing:max(8px,var(--spacing-reflow-inset))] xl:gap-6"
     >
-      <div className="flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-2 overflow-y-auto xl:gap-6">
+      <div className="flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-[8px] overflow-y-auto xl:gap-6">
         <header className="w-full max-w-7xl shrink-0">
-          <h1 className="text-mapache-vivid-primary-cyan text-2xl font-black xl:text-4xl">
+          <h1 className="text-mapache-vivid-primary-cyan text-[clamp(1.125rem,6.25vw,1.5rem)] font-black max-xl:leading-tight xl:text-4xl">
             {DRESSING_ROOM_COPY.title}
           </h1>
         </header>
-        <div className="flex min-h-[max(260px,10em)] flex-1 flex-col gap-2 xl:grid xl:w-full xl:max-w-7xl xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:gap-6">
+        <div className="flex min-h-[260px] flex-1 flex-col gap-[12px] xl:grid xl:min-h-[max(260px,10em)] xl:w-full xl:max-w-7xl xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:gap-6">
           <section
             aria-label={DRESSING_ROOM_COPY.preview}
-            className="flex max-h-[35%] min-h-0 w-full min-w-0 shrink-0 items-center gap-3 overflow-y-auto border-4 border-black bg-white p-2 shadow-[6px_6px_0px_0px_#000000] xl:max-h-none xl:flex-col xl:gap-4 xl:p-4"
+            className="flex min-h-0 w-full min-w-0 shrink-0 items-center gap-[8px] border-4 border-black bg-white px-[8px] py-[4px] shadow-[6px_6px_0px_0px_#000000] xl:flex-col xl:gap-4 xl:overflow-y-auto xl:p-4"
           >
             <Heroes99Hero
               appearance={draft}
               shouldReduceMotion={shouldReduceMotion}
-              className="h-[clamp(56px,16dvh,12rem)] max-h-full min-w-0 flex-1 xl:h-96 xl:w-full xl:flex-none"
+              className="h-[clamp(56px,16dvh,12rem)] max-h-full min-w-[72px] flex-1 xl:h-96 xl:w-full xl:min-w-0 xl:flex-none"
             />
             <Button
               variant="secondary"
-              typographyClassName="text-base xl:text-lg"
+              wrap
+              className="max-xl:min-h-[44px] max-xl:min-w-0 max-xl:shrink max-xl:p-[8px] max-xl:[overflow-wrap:anywhere] max-xl:hyphens-auto max-xl:normal-case xl:whitespace-nowrap"
+              typographyClassName="text-[clamp(0.875rem,4.2vw,1rem)] max-xl:leading-tight xl:text-lg"
               disabled={isSaving}
               onClick={() => actor.send({ type: "AVATAR.RANDOMIZE" })}
             >
               {DRESSING_ROOM_COPY.randomize}
             </Button>
           </section>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 xl:gap-4">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-[4px] xl:gap-4">
             <div
               role="group"
               aria-label={DRESSING_ROOM_COPY.category}
-              className="flex max-h-[40%] w-full min-w-0 shrink-0 gap-2 overflow-auto pb-1 xl:flex-wrap xl:pb-0"
+              className="flex max-h-[40%] w-full min-w-0 shrink-0 gap-[4px] overflow-auto pb-[4px] xl:flex-wrap xl:gap-2 xl:pb-0"
             >
               {HEROES99_CATEGORIES.map((item) => (
                 <button
@@ -111,7 +135,7 @@ export default function DressingRoom({
                   aria-pressed={category === item}
                   onClick={() => setCategory(item)}
                   className={cx(
-                    "min-h-11 shrink-0 cursor-pointer border-4 border-black px-3 py-2 font-black focus-visible:outline-4 focus-visible:outline-white",
+                    "min-h-[44px] shrink-0 cursor-pointer border-4 border-black p-[4px] font-black focus-visible:outline-4 focus-visible:outline-white max-xl:min-w-[44px] max-xl:grow max-xl:text-[clamp(0.8125rem,4vw,1rem)] max-xl:leading-tight xl:min-h-11 xl:px-3 xl:py-2",
                     category === item
                       ? "bg-mapache-vivid-primary-cyan text-black"
                       : "hover:bg-mapache-vivid-light bg-white text-black",
@@ -122,16 +146,19 @@ export default function DressingRoom({
               ))}
             </div>
             <div
-              className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain p-1 xl:p-0"
+              className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overscroll-contain p-[4px] max-xl:scroll-py-[4px] xl:p-0"
               data-controller-scroll
               tabIndex={0}
             >
               <div
+                key={category}
+                ref={revealEquippedChoice}
+                style={thumbnailSize}
                 role="group"
                 aria-label={DRESSING_ROOM_COPY.choices(
                   choiceCopy.categories[category],
                 )}
-                className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2 xl:grid-cols-[repeat(auto-fill,minmax(80px,1fr))] xl:gap-3 xl:p-1"
+                className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6rem),1fr))] gap-[8px] xl:grid-cols-[repeat(auto-fill,minmax(80px,1fr))] xl:gap-3 xl:p-1"
               >
                 {choices[category].map((choice) => {
                   const index = assets.thumbnailIndexByChoiceId[choice.id]
@@ -153,7 +180,7 @@ export default function DressingRoom({
                         thumbnailAtlas && index !== undefined ? (
                           <span
                             aria-hidden="true"
-                            className="block h-[80px] w-[64px] shrink-0 bg-(image:--thumbnail-atlas) bg-position-(--thumbnail-position) [image-rendering:pixelated]"
+                            className="block h-(--thumbnail-height) w-(--thumbnail-width) shrink-0 bg-(image:--thumbnail-atlas) bg-position-(--thumbnail-position) [image-rendering:pixelated]"
                             style={
                               {
                                 "--thumbnail-atlas": `url(${thumbnailAtlas})`,
@@ -173,7 +200,7 @@ export default function DressingRoom({
                   aria-label={DRESSING_ROOM_COPY.palette(
                     choiceCopy.categories[category],
                   )}
-                  className="mt-3 flex flex-wrap gap-2 xl:mt-4"
+                  className="mt-[8px] grid grid-cols-[repeat(auto-fill,minmax(min(20%,88px),1fr))] gap-x-[8px] gap-y-[4px] xl:mt-4 xl:flex xl:flex-wrap xl:gap-2"
                 >
                   {paletteChoices.map((choice, index) => (
                     <button
@@ -188,7 +215,7 @@ export default function DressingRoom({
                           change: choice.change,
                         })
                       }
-                      className="grid size-12 cursor-pointer place-items-center border-4 border-black bg-(--palette-color) focus-visible:outline-4 focus-visible:outline-white"
+                      className="grid h-[44px] w-full min-w-[44px] cursor-pointer place-items-center border-4 border-black bg-(--palette-color) focus-visible:outline-4 focus-visible:outline-white xl:size-12 xl:min-w-0"
                       style={
                         {
                           "--palette-color":
@@ -199,7 +226,7 @@ export default function DressingRoom({
                       {isHeroes99ChoiceSelected(draft, choice) && (
                         <span
                           aria-hidden="true"
-                          className="grid size-6 place-items-center rounded-full bg-black text-sm font-black text-white"
+                          className="grid size-[28px] place-items-center rounded-full bg-black text-[18px] font-black text-white max-xl:leading-none xl:size-6 xl:text-sm"
                         >
                           ✓
                         </span>
@@ -239,9 +266,9 @@ export default function DressingRoom({
         <Button
           size="sm"
           wrap
-          className="min-h-[44px] min-w-0 flex-1 max-xl:px-[8px] max-xl:py-[8px]"
+          className={pairedAction}
           variant="outline"
-          typographyClassName="text-base leading-tight xl:text-lg"
+          typographyClassName={footerTypography}
           disabled={isSaving}
           onClick={() => actor.send({ type: "AVATAR.BACK_REQUESTED" })}
         >
@@ -250,8 +277,8 @@ export default function DressingRoom({
         <Button
           size="sm"
           wrap
-          className="min-h-[44px] min-w-0 flex-1 max-xl:px-[8px] max-xl:py-[8px]"
-          typographyClassName="text-base leading-tight xl:text-lg"
+          className={pairedAction}
+          typographyClassName={footerTypography}
           disabled={isSaving}
           aria-busy={isSaving}
           aria-label={
@@ -264,9 +291,9 @@ export default function DressingRoom({
         <Button
           size="sm"
           id="dressing-room-share-button"
-          className="min-h-[44px] min-w-0 basis-full max-xl:px-[8px] max-xl:py-[8px]"
+          className="min-h-[44px] min-w-0 basis-full max-xl:p-[4px]"
           variant="secondary"
-          typographyClassName="text-base leading-tight xl:text-lg"
+          typographyClassName={footerTypography}
           wrap
           disabled={isSaving}
           aria-label={VALUES_CARD_COPY.title}

@@ -54,7 +54,7 @@ export default function HeroChoice({
         }
       }}
       className={cx(
-        "flex min-h-28 cursor-pointer flex-col items-center justify-center border-4 border-black p-1 text-black focus-visible:outline-4 focus-visible:outline-white active:brightness-90 motion-reduce:hover:outline-2",
+        "flex min-h-[44px] cursor-pointer flex-wrap content-center items-center justify-center gap-x-[8px] border-4 border-black px-[4px] pb-[4px] text-black focus-visible:outline-4 focus-visible:outline-white active:brightness-90 motion-reduce:hover:outline-2 xl:min-h-28 xl:flex-col xl:flex-nowrap xl:p-1",
         selected
           ? "bg-mapache-vivid-primary-cyan"
           : "hover:bg-mapache-vivid-light bg-white",
@@ -64,12 +64,14 @@ export default function HeroChoice({
         <Heroes99Hero
           appearance={appearance}
           thumbnail={thumbnail}
-          className="h-20 w-16"
+          className="h-(--thumbnail-height) w-(--thumbnail-width) xl:h-20 xl:w-16"
           shouldReduceMotion={reduced}
           stillAtRest
         />
       )}
-      <span className="text-sm font-bold">{choice.label}</span>
+      <span className="text-sm font-bold max-xl:max-w-full max-xl:min-w-[min(100%,6em)] max-xl:[overflow-wrap:anywhere]">
+        {choice.label}
+      </span>
     </button>
   )
 }
