@@ -26,6 +26,10 @@ import { HEROES99_ASSETS } from "@/generated/heroes99/Heroes99Assets"
 
 const assets: Heroes99RuntimeAssets<number> = HEROES99_ASSETS
 
+const actionText =
+  "text-center text-[length:min(var(--text-base),max(var(--text-sm),4.2vw))] font-black text-black xl:text-lg"
+const footerText = cx(actionText, "uppercase")
+
 export default function NativeDressingRoom({
   actor,
   shouldReduceMotion,
@@ -67,39 +71,40 @@ export default function NativeDressingRoom({
     <MapacheScreen>
       <ScrollView
         className="min-h-0 flex-1"
-        contentContainerClassName="grow gap-2 pb-3"
+        contentContainerClassName="grow gap-[8px] pb-[8px]"
         nestedScrollEnabled
       >
         <View className="px-3 pt-3">
           <Text
             accessibilityRole="header"
-            className="text-mapache-vivid-primary-cyan text-2xl font-black"
+            className="text-mapache-vivid-primary-cyan text-[length:min(var(--text-2xl),max(var(--text-lg),6.25vw))] font-black xl:text-4xl"
           >
             {DRESSING_ROOM_COPY.title}
           </Text>
         </View>
-        <View className="min-h-80 flex-1 gap-2 p-3 xl:flex-row xl:justify-center xl:gap-5">
-          <View className="z-10 min-h-0 shrink-0 grow-0 flex-row flex-wrap items-center justify-around gap-3 border-4 border-black bg-white p-2 xl:flex-1 xl:flex-col xl:gap-4 xl:p-4">
+        <View className="min-h-[260px] flex-1 gap-[12px] px-3 xl:min-h-80 xl:flex-row xl:justify-center xl:gap-5">
+          <View className="z-10 shrink-0 flex-row items-center justify-around gap-[8px] border-4 border-black bg-white px-[8px] py-[4px] xl:flex-1 xl:flex-col xl:gap-4 xl:p-4">
             <NativeHeroes99Hero
               appearance={draft}
               shouldReduceMotion={shouldReduceMotion}
-              sizeClassName="h-24 xl:h-96"
+              sizeClassName="h-[min(192px,max(56px,16vh))] w-[min(44vw,16rem)] xl:h-96 xl:w-96"
             />
             <Button
-              size="compact"
+              size="navigation"
+              className="min-w-0 shrink"
               variant="secondary"
               disabled={isSaving}
               onPress={() => actor.send({ type: "AVATAR.RANDOMIZE" })}
             >
-              <Text>{DRESSING_ROOM_COPY.randomize}</Text>
+              <Text className={actionText}>{DRESSING_ROOM_COPY.randomize}</Text>
             </Button>
           </View>
-          <View className="min-h-0 flex-1 gap-2 xl:gap-4">
+          <View className="min-h-0 flex-1 gap-[4px] xl:gap-4">
             <ScrollView
               horizontal
               accessibilityLabel={DRESSING_ROOM_COPY.category}
               className="max-h-[40%] shrink-0 grow-0"
-              contentContainerClassName="gap-2 pb-1"
+              contentContainerClassName="grow gap-[4px] pb-[4px] xl:gap-2"
             >
               {HEROES99_CATEGORIES.map((item) => (
                 <Pressable
@@ -112,13 +117,13 @@ export default function NativeDressingRoom({
                   disabled={isSaving}
                   onPress={() => setCategory(item)}
                   className={cx(
-                    "min-h-11 shrink-0 items-center justify-center border-4 border-black px-3 py-2",
+                    "min-h-[44px] min-w-[44px] shrink-0 grow items-center justify-center border-4 border-black px-[2px] py-[4px] xl:grow-0 xl:px-3 xl:py-2",
                     category === item
                       ? "bg-mapache-vivid-primary-cyan"
                       : "bg-white",
                   )}
                 >
-                  <Text className="font-black text-black">
+                  <Text className="text-[length:min(var(--text-base),max(0.8125rem,4vw))] font-black text-black xl:text-base">
                     {categories[item]}
                   </Text>
                 </Pressable>
@@ -254,20 +259,20 @@ export default function NativeDressingRoom({
           </View>
         )}
       </ScrollView>
-      <View className="shrink-0 gap-2 px-3 pt-1 pb-4">
-        <View className="flex-row flex-wrap gap-2">
+      <View className="shrink-0 gap-[8px] px-3 pb-4">
+        <View className="flex-row gap-[8px]">
           <Button
-            size="compact"
-            className="min-w-0 flex-1"
+            size="navigation"
+            className="min-w-0 flex-auto px-[4px] py-[4px]"
             variant="outline"
             disabled={isSaving}
             onPress={() => actor.send({ type: "AVATAR.BACK_REQUESTED" })}
           >
-            <Text>{DRESSING_ROOM_COPY.back}</Text>
+            <Text className={footerText}>{DRESSING_ROOM_COPY.back}</Text>
           </Button>
           <Button
-            size="compact"
-            className="min-w-0 flex-1"
+            size="navigation"
+            className="min-w-0 flex-auto px-[4px] py-[4px]"
             disabled={isSaving}
             accessibilityState={{ busy: isSaving }}
             accessibilityLabel={
@@ -275,7 +280,7 @@ export default function NativeDressingRoom({
             }
             onPress={() => actor.send({ type: "AVATAR.SAVE" })}
           >
-            <Text>
+            <Text className={footerText}>
               {isSaving
                 ? DRESSING_ROOM_COPY.saving
                 : DRESSING_ROOM_COPY.saveAction}
@@ -283,13 +288,14 @@ export default function NativeDressingRoom({
           </Button>
         </View>
         <Button
-          size="compact"
+          size="navigation"
+          className="py-[4px]"
           variant="secondary"
           disabled={isSaving}
           accessibilityLabel={VALUES_CARD_COPY.title}
           onPress={() => onShare(draft)}
         >
-          <Text>{DRESSING_ROOM_COPY.shareAction}</Text>
+          <Text className={footerText}>{DRESSING_ROOM_COPY.shareAction}</Text>
         </Button>
       </View>
       <NativeUnsavedChangesDialog
