@@ -23,7 +23,7 @@ const buttonVariants = cva(
         arrival:
           "min-h-13 border-4 px-6 py-[min(16px,max(8px,calc(100vh-430px)))]",
         section: "min-h-14 border-4 px-[4px] py-[16px]",
-        navigation: "min-h-[44px] border-4 px-[8px] py-[8px]",
+        navigation: "min-h-11 border-4 p-2",
         battle:
           "min-h-12 max-w-full min-w-11 grow basis-auto border-4 px-1 py-2 xl:px-5 xl:py-3",
         notification: "min-h-[44px] min-w-[44px] border-2 px-2 py-0",
