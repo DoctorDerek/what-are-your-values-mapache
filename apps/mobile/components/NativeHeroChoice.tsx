@@ -57,7 +57,7 @@ export default function NativeHeroChoice({
         select()
       }}
       className={cx(
-        "min-h-[44px] grow basis-[fontScale(96)] flex-row flex-wrap content-center items-center justify-center gap-x-[8px] border-4 border-black px-[4px] pb-[4px] xl:min-h-28 xl:grow-0 xl:basis-24 xl:flex-col xl:flex-nowrap xl:p-1",
+        "min-h-11 max-w-full grow basis-[fontScale(--spacing(24))] items-center justify-center border-4 border-black px-1 pb-1 xl:min-h-28 xl:grow-0 xl:basis-24 xl:pt-1",
         selected ? "bg-mapache-vivid-primary-cyan" : "bg-white",
         reduced && isAttended && "border-white",
         "active:opacity-75",
@@ -81,7 +81,7 @@ export default function NativeHeroChoice({
           />
         </View>
       )}
-      <Text className="max-w-full shrink basis-[fontScale(84)] text-center text-sm font-bold text-black xl:basis-auto">
+      <Text className="max-w-full text-center text-sm font-bold text-black">
         {choice.label}
       </Text>
     </Pressable>
