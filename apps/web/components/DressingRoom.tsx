@@ -2,24 +2,21 @@
 
 import type { Heroes99Appearance } from "@game/data/src/Heroes99Appearance"
 import {
-  getHeroes99Choices,
-  getHeroes99PaletteChoices,
-  getHeroes99PaletteId,
   HEROES99_CATEGORIES,
   isHeroes99ChoiceSelected,
-  type Heroes99Category,
 } from "@game/data/src/Heroes99DressingRoom"
 import {
   HEROES99_THUMBNAIL,
   type Heroes99RuntimeAssets,
 } from "@game/data/src/Heroes99RuntimeAssets"
-import { createLocaleFormatters } from "@game/data/src/LocaleFormatters"
-import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
+import useDressingRoomChoices, {
+  getEquippedChoiceScrollTop,
+} from "@game/data/src/useDressingRoomChoices"
 import type { avatarMachine } from "@game/machines/src/AvatarMachine"
 import useRecoverableActorSnapshot from "@game/utils/src/useRecoverableActorSnapshot"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
-import { useMemo, useState, type CSSProperties } from "react"
+import type { CSSProperties } from "react"
 import type { ActorRefFrom } from "xstate"
 import { useCharacterSource } from "@/components/CharacterArtProvider"
 import HeroChoice from "@/components/HeroChoice"
@@ -46,11 +43,8 @@ function revealEquippedChoice(grid: HTMLDivElement | null) {
   const equipped = grid?.querySelector('button[aria-pressed="true"]')
   if (!grid || !pane || !equipped) return
 
-  const tile = equipped.getBoundingClientRect()
-  const visible = pane.getBoundingClientRect()
-  if (tile.top < visible.top || tile.bottom > visible.bottom) {
-    pane.scrollTop = tile.top - grid.getBoundingClientRect().top
-  }
+  const y = getEquippedChoiceScrollTop(pane, grid, equipped)
+  if (y !== null) pane.scrollTop = y
 }
 
 export default function DressingRoom({
@@ -62,32 +56,21 @@ export default function DressingRoom({
   shouldReduceMotion: boolean
   onShare: (appearance: Heroes99Appearance) => void
 }) {
-  const localizedCopy = useLocaleCatalog()
   const { url: packedAtlas } = useCharacterSource(assets.thumbnailAtlas?.src)
   const thumbnailAtlas = packedAtlas ?? assets.thumbnailAtlas?.blurDataURL
-  const DRESSING_ROOM_COPY = localizedCopy.interfaceCopy.dressingRoom
-  const VALUES_CARD_COPY = localizedCopy.card
-  const choiceCopy = localizedCopy.interfaceCopy.heroChoices
-  const { integer } = useMemo(
-    () => createLocaleFormatters(localizedCopy.metadata.languageTag),
-    [localizedCopy.metadata.languageTag],
-  )
-  const choices = useMemo(
-    () => getHeroes99Choices(choiceCopy, integer),
-    [choiceCopy, integer],
-  )
-
   const state = useRecoverableActorSnapshot(actor)
-  const [category, setCategory] = useState<Heroes99Category>("Skin")
   const { draft } = state.context
   const isSaving = state.matches("Saving")
-  const paletteChoices = getHeroes99PaletteChoices(
+  const {
+    DRESSING_ROOM_COPY,
+    VALUES_CARD_COPY,
+    categories,
     category,
-    draft,
-    choiceCopy,
-    integer,
-  )
-  const paletteId = getHeroes99PaletteId(category, draft)
+    setCategory,
+    choices,
+    paletteChoices,
+    paletteId,
+  } = useDressingRoomChoices(draft)
   return (
     <MapacheScreen
       spacing="compact"
@@ -130,7 +113,7 @@ export default function DressingRoom({
               {HEROES99_CATEGORIES.map((item) => (
                 <button
                   type="button"
-                  key={choiceCopy.categories[item]}
+                  key={categories[item]}
                   disabled={isSaving}
                   aria-pressed={category === item}
                   onClick={() => setCategory(item)}
@@ -141,7 +124,7 @@ export default function DressingRoom({
                       : "hover:bg-mapache-vivid-light bg-white text-black",
                   )}
                 >
-                  {choiceCopy.categories[item]}
+                  {categories[item]}
                 </button>
               ))}
             </div>
@@ -155,12 +138,10 @@ export default function DressingRoom({
                 ref={revealEquippedChoice}
                 style={thumbnailSize}
                 role="group"
-                aria-label={DRESSING_ROOM_COPY.choices(
-                  choiceCopy.categories[category],
-                )}
+                aria-label={DRESSING_ROOM_COPY.choices(categories[category])}
                 className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6rem),1fr))] gap-[8px] xl:grid-cols-[repeat(auto-fill,minmax(80px,1fr))] xl:gap-3 xl:p-1"
               >
-                {choices[category].map((choice) => {
+                {choices.map((choice) => {
                   const index = assets.thumbnailIndexByChoiceId[choice.id]
                   return (
                     <HeroChoice
@@ -197,9 +178,7 @@ export default function DressingRoom({
               {paletteChoices.length > 0 && (
                 <div
                   role="group"
-                  aria-label={DRESSING_ROOM_COPY.palette(
-                    choiceCopy.categories[category],
-                  )}
+                  aria-label={DRESSING_ROOM_COPY.palette(categories[category])}
                   className="mt-[8px] grid grid-cols-[repeat(auto-fill,minmax(min(20%,88px),1fr))] gap-x-[8px] gap-y-[4px] xl:mt-4 xl:flex xl:flex-wrap xl:gap-2"
                 >
                   {paletteChoices.map((choice, index) => (

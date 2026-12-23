@@ -6,13 +6,14 @@ import {
 } from "@game/data/src/Heroes99DressingRoom"
 import { HEROES99_THUMBNAIL } from "@game/data/src/Heroes99RuntimeAssets"
 import { cx } from "classix"
-import { useMemo, useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode, type Ref } from "react"
 import { Pressable, View } from "react-native"
 import NativeHeroes99Hero from "@/components/NativeHeroes99Hero"
 import { Text } from "@/components/ui/text"
 import useAnimalAttentionInput from "@/lib/useAnimalAttentionInput"
 
 export default function NativeHeroChoice({
+  equippedRef,
   choice,
   category,
   selected,
@@ -21,6 +22,7 @@ export default function NativeHeroChoice({
   select,
   poster,
 }: {
+  equippedRef?: Ref<View>
   choice: Heroes99Choice
   category: Heroes99Category
   selected: boolean
@@ -45,6 +47,7 @@ export default function NativeHeroChoice({
   return (
     <Pressable
       {...attentionHandlers}
+      ref={selected ? equippedRef : null}
       accessibilityRole="button"
       accessibilityLabel={choice.label}
       accessibilityState={{ selected, disabled }}
@@ -54,7 +57,7 @@ export default function NativeHeroChoice({
         select()
       }}
       className={cx(
-        "min-h-28 w-24 items-center justify-center border-4 border-black p-1",
+        "min-h-11 max-w-full grow basis-[fontScale(--spacing(24))] items-center justify-center border-4 border-black px-1 pb-1 xl:min-h-28 xl:grow-0 xl:basis-24 xl:pt-1",
         selected ? "bg-mapache-vivid-primary-cyan" : "bg-white",
         reduced && isAttended && "border-white",
         "active:opacity-75",
@@ -63,7 +66,11 @@ export default function NativeHeroChoice({
       {!!poster && (
         <View
           pointerEvents="none"
-          className="relative h-20 w-16 overflow-hidden"
+          className="relative overflow-hidden"
+          style={{
+            width: HEROES99_THUMBNAIL.width,
+            height: HEROES99_THUMBNAIL.height,
+          }}
         >
           <NativeHeroes99Hero
             appearance={appearance}
@@ -74,7 +81,9 @@ export default function NativeHeroChoice({
           />
         </View>
       )}
-      <Text className="text-sm font-bold text-black">{choice.label}</Text>
+      <Text className="max-w-full text-center text-sm font-bold text-black">
+        {choice.label}
+      </Text>
     </Pressable>
   )
 }
