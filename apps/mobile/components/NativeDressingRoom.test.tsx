@@ -56,10 +56,8 @@ function mockChoiceLayout(outfit: string) {
   const view = jest.requireMock<NativeMock<Partial<LayoutSurface>>>(
     "react-native/Libraries/Components/View/View",
   ).default.prototype
-  const viewport = { top: 240, bottom: 536 }
-  const paletteOffset = 524
-  const tileHeight = 112
-  const rowStep = tileHeight + 8
+  const viewport = { top: 1, bottom: 3 }
+  const rows = { equipped: 4, replacement: 5, palette: 6 }
   const scroll = { y: 0 }
   pane.getNativeScrollRef.mockReturnValue({
     getBoundingClientRect: () => viewport,
@@ -71,14 +69,18 @@ function mockChoiceLayout(outfit: string) {
     props: { accessibilityLabel?: string }
   }) {
     const label = this.props.accessibilityLabel
-    const row = label === `${outfit} 14` ? 4 : label === `${outfit} 17` ? 5 : 0
-    const top = viewport.top + 4 + row * rowStep - scroll.y
-    return { top, bottom: top + tileHeight }
+    const row =
+      label === `${outfit} 14`
+        ? rows.equipped
+        : label === `${outfit} 17`
+          ? rows.replacement
+          : 0
+    const top = viewport.top + 1 + row - scroll.y
+    return { top, bottom: top + 1 }
   }
   return {
     scroll,
-    rowStep,
-    paletteOffset,
+    rows,
     scrollTo: pane.scrollTo,
     restore() {
       delete view.getBoundingClientRect
@@ -131,15 +133,14 @@ describe("native Dressing Room", () => {
       const weapon = spanish ? "Arma" : "Weapon"
       const outfit = spanish ? "Atuendo" : "Outfit"
       const { actor, onShare } = await mountEditor(true, locale)
-      const { scroll, rowStep, paletteOffset, scrollTo, restore } =
-        mockChoiceLayout(outfit)
+      const { scroll, rows, scrollTo, restore } = mockChoiceLayout(outfit)
       const button = (name: string) => screen.getByRole("button", { name })
       const press = (name: string) => fireEvent.press(button(name))
       try {
         await press(clothing)
         expect(button(`${outfit} 14`)).toBeSelected()
         expect(scrollTo).toHaveBeenCalledWith({
-          y: 4 * rowStep,
+          y: rows.equipped,
           animated: false,
         })
 
@@ -147,20 +148,20 @@ describe("native Dressing Room", () => {
         await press(clothing)
         expect(scroll.y).toBe(0)
         await press(`${outfit} 2`)
-        scroll.y = paletteOffset
+        scroll.y = rows.palette
         await press(spanish ? "Paleta 8" : "Palette 8")
         await press(
           spanish ? "Compartir mi tarjeta de valores" : "Share my values card",
         )
         expect(onShare).toHaveBeenCalledWith(actor.getSnapshot().context.draft)
-        expect(scroll.y).toBe(paletteOffset)
+        expect(scroll.y).toBe(rows.palette)
         expect(scrollTo).toHaveBeenCalledTimes(1)
 
         await press(`${outfit} 17`)
         await press(weapon)
         expect(scroll.y).toBe(0)
         await press(clothing)
-        expect(scroll.y).toBe(5 * rowStep)
+        expect(scroll.y).toBe(rows.replacement)
         scroll.y = 0
         await press(weapon)
         expect(scrollTo).toHaveBeenCalledTimes(3)
