@@ -44,7 +44,14 @@ export default function useHubCustomValueAuthoring({
     },
     invitationProps: invitation
       ? {
-          ...invitation,
+          editorRequestId: invitation.editorRequestId,
+          backRequestId: invitation.backRequestId,
+          initialName: invitation.initialName,
+          deckRevision: invitation.deckRevision,
+          isSaving: invitation.isSaving,
+          onApply: invitation.onApply,
+          onExport: invitation.onExport,
+          saveIssue: invitation.saveIssue,
           menuRequestId,
           existingCustomValues: rankedValues.flatMap(({ definition }) =>
             definition.kind === "custom" ? [definition] : [],
