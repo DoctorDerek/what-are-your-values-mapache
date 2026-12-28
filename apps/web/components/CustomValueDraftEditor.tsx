@@ -1,13 +1,9 @@
 "use client"
 
-import CustomValueDraftEditorView from "@game/ui/src/CustomValueDraftEditorView"
-import type {
-  CustomValueDraftEditorParts,
-  CustomValueDraftEditorProps,
-} from "@game/ui/src/CustomValueInvitationParts"
+import type { CustomValueDraftEditorParts } from "@game/ui/src/CustomValueInvitationParts"
 import { cx } from "classix"
 
-const parts: CustomValueDraftEditorParts = {
+const editorParts: CustomValueDraftEditorParts = {
   Form: ({ children, className, label, onSubmit }) => (
     <form
       id="hub-custom-value-editor"
@@ -68,7 +64,7 @@ const parts: CustomValueDraftEditorParts = {
         aria-describedby={describedBy}
         aria-invalid={invalid}
         onChange={(event) => onChange(event.target.value)}
-        {...(field === "definition" && { rows: 2 })}
+        rows={field === "definition" ? 2 : undefined}
       />
     )
   },
@@ -87,8 +83,4 @@ const parts: CustomValueDraftEditorParts = {
   ),
 }
 
-export default function CustomValueDraftEditor(
-  props: CustomValueDraftEditorProps,
-) {
-  return <CustomValueDraftEditorView {...props} parts={parts} />
-}
+export default editorParts

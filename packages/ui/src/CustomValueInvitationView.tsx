@@ -7,6 +7,7 @@ import useCustomValueAuthoring, {
 import useLocaleCatalog from "@game/data/src/useLocaleCatalog"
 import type { RankedValue } from "@game/data/src/ValueRanking"
 import Action from "@game/ui/src/CustomValueAuthoringAction"
+import CustomValueDraftEditorView from "@game/ui/src/CustomValueDraftEditorView"
 import type {
   AuthoringInputHandle,
   CustomValueInvitationParts,
@@ -30,7 +31,17 @@ export default function CustomValueInvitationView<PlatformAsset>({
   header,
   runtimeClipCatalog,
   shouldReduceMotion,
-  ...options
+  editorRequestId,
+  backRequestId,
+  menuRequestId,
+  initialName,
+  deckRevision,
+  existingCustomValues,
+  isSaving,
+  onApply,
+  onExport,
+  onExit,
+  onNavigationBlockedChange,
 }: CustomValueInvitationProps<PlatformAsset> & {
   parts: CustomValueInvitationParts<PlatformAsset>
 }) {
@@ -38,7 +49,19 @@ export default function CustomValueInvitationView<PlatformAsset>({
   const copy = localization.interfaceCopy.customValues
   const leaveCopy = localization.interfaceCopy.dressingRoom
   const screenCopy = localization.interfaceCopy.screen
-  const authoring = useCustomValueAuthoring(options)
+  const authoring = useCustomValueAuthoring({
+    editorRequestId,
+    backRequestId,
+    menuRequestId,
+    initialName,
+    deckRevision,
+    existingCustomValues,
+    isSaving,
+    onApply,
+    onExport,
+    onExit,
+    onNavigationBlockedChange,
+  })
   const nameInput = useRef<AuthoringInputHandle | null>(null)
   const definitionInput = useRef<AuthoringInputHandle | null>(null)
   const focusName = () => nameInput.current?.focus()
@@ -49,7 +72,7 @@ export default function CustomValueInvitationView<PlatformAsset>({
   }
   useEffect(() => {
     if (authoring.isOpen) nameInput.current?.focus()
-  }, [options.editorRequestId, authoring.isOpen])
+  }, [editorRequestId, authoring.isOpen])
   const notices = authoring.hasChanges
     ? [...copy.consequences, copy.unsaved]
     : copy.consequences
@@ -57,7 +80,7 @@ export default function CustomValueInvitationView<PlatformAsset>({
   const {
     Surface,
     Panel,
-    Editor,
+    editorParts,
     Section,
     Heading,
     DraftList,
@@ -85,7 +108,7 @@ export default function CustomValueInvitationView<PlatformAsset>({
           className="max-h-1/2 shrink-0 border-4 border-black bg-white"
           contentClassName="p-[12px] pb-[20px] xl:px-5"
         >
-          {options.isSaving && (
+          {isSaving && (
             <Status className="text-mapache-vivid-dark">{copy.saving}</Status>
           )}
           {issue && (
@@ -165,7 +188,8 @@ export default function CustomValueInvitationView<PlatformAsset>({
     >
       {header}
       <Panel className="flex min-w-0 grow flex-col border-4 border-b-0 border-black bg-white p-3 xl:p-5">
-        <Editor
+        <CustomValueDraftEditorView
+          parts={editorParts}
           draft={authoring.editorDraft}
           validation={authoring.editorValidation}
           disabled={authoring.isBusy}
