@@ -174,16 +174,43 @@ function InformationPanelFrame({
   )
 }
 
-export default function InformationPanel(props: InformationPanelFrameProps) {
+export default function InformationPanel({
+  children,
+  title,
+  primaryActionLabel,
+  onPrimaryAction,
+  isPrimaryActionPending,
+  accessibleCloseLabel,
+  presentation,
+  titleContent,
+  titleDecoration,
+  decoration,
+  beforePrimaryAction,
+  afterActions,
+  dialogTitle,
+}: InformationPanelFrameProps) {
   return (
     <MapacheScreen
-      spacing={
-        props.presentation === "introduction" ? "safe-area-only" : "compact"
-      }
+      spacing={presentation === "introduction" ? "safe-area-only" : "compact"}
       viewport="fixed"
       className="flex items-stretch justify-center text-center"
     >
-      <InformationPanelFrame {...props} />
+      <InformationPanelFrame
+        title={title}
+        primaryActionLabel={primaryActionLabel}
+        onPrimaryAction={onPrimaryAction}
+        isPrimaryActionPending={isPrimaryActionPending}
+        accessibleCloseLabel={accessibleCloseLabel}
+        presentation={presentation}
+        titleContent={titleContent}
+        titleDecoration={titleDecoration}
+        decoration={decoration}
+        beforePrimaryAction={beforePrimaryAction}
+        afterActions={afterActions}
+        dialogTitle={dialogTitle}
+      >
+        {children}
+      </InformationPanelFrame>
     </MapacheScreen>
   )
 }
@@ -192,8 +219,19 @@ export function ReopenedInformationPanel({
   open,
   onOpenChange,
   onCloseAutoFocus,
-  ...frameProps
-}: InformationPanelFrameProps &
+  children,
+  title,
+  primaryActionLabel,
+  onPrimaryAction,
+  isPrimaryActionPending,
+  accessibleCloseLabel,
+  presentation,
+  titleContent,
+  titleDecoration,
+  decoration,
+  beforePrimaryAction,
+  afterActions,
+}: Omit<InformationPanelFrameProps, "dialogTitle"> &
   Readonly<{
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -207,7 +245,22 @@ export function ReopenedInformationPanel({
         className="grid h-[calc(100dvh-32px)] max-w-4xl grid-cols-1 grid-rows-1"
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <InformationPanelFrame {...frameProps} dialogTitle />
+        <InformationPanelFrame
+          title={title}
+          primaryActionLabel={primaryActionLabel}
+          onPrimaryAction={onPrimaryAction}
+          isPrimaryActionPending={isPrimaryActionPending}
+          accessibleCloseLabel={accessibleCloseLabel}
+          presentation={presentation}
+          titleContent={titleContent}
+          titleDecoration={titleDecoration}
+          decoration={decoration}
+          beforePrimaryAction={beforePrimaryAction}
+          afterActions={afterActions}
+          dialogTitle
+        >
+          {children}
+        </InformationPanelFrame>
       </DialogContent>
     </Dialog>
   )
