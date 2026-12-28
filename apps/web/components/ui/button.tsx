@@ -34,6 +34,7 @@ function Button({
 
   return (
     <Component
+      {...props}
       data-slot="button"
       data-variant={variant}
       data-size={size}
@@ -48,7 +49,6 @@ function Button({
         typographyClassName ?? buttonTypographyVariants({ size: resolvedSize }),
         className,
       )}
-      {...props}
     />
   )
 }
