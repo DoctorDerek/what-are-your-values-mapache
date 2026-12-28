@@ -4,10 +4,28 @@ import { View } from "react-native"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
 
-export default function NativeHubActions(props: HubActionsProps) {
+export default function NativeHubActions({
+  isSaving,
+  isNavigationBlocked,
+  isBattlePending,
+  onAddCustomValue,
+  onBrowseAllValues,
+  onOpenAchievements,
+  onStartBattle,
+  onCustomize,
+  onShare,
+}: HubActionsProps) {
   return (
     <SharedHubActions
-      {...props}
+      isSaving={isSaving}
+      isNavigationBlocked={isNavigationBlocked}
+      isBattlePending={isBattlePending}
+      onAddCustomValue={onAddCustomValue}
+      onBrowseAllValues={onBrowseAllValues}
+      onOpenAchievements={onOpenAchievements}
+      onStartBattle={onStartBattle}
+      onCustomize={onCustomize}
+      onShare={onShare}
       Group={View}
       renderAction={({
         label,
