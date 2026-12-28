@@ -12,9 +12,9 @@ function Input({
   return (
     <input
       type={type}
+      {...props}
       data-slot="input"
       className={cx(inputVariants({ variant }), className)}
-      {...props}
     />
   )
 }
