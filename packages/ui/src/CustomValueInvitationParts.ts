@@ -75,7 +75,7 @@ export type CustomValueInvitationParts<PlatformAsset> = {
     contentClassName: string
   }>
   Panel: ComponentType<AuthoringChildren>
-  Editor: ComponentType<CustomValueDraftEditorProps>
+  editorParts: CustomValueDraftEditorParts
   MatchingValues: ComponentType<AuthoringChildren & { label: string }>
   MatchingRow: ComponentType<{
     value: RankedValue

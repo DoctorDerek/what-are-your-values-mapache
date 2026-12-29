@@ -182,7 +182,7 @@ async function createSerializedGameClientBackup({
   return serializeWayvmExport(wayvmExport)
 }
 
-async function createStoredGameClientProfile(
+async function createGameClientStore(
   schedulerSeed: string,
   locale?: SupportedLocale,
 ) {
@@ -193,17 +193,46 @@ async function createStoredGameClientProfile(
     locale,
   })
   const store = createInMemoryDurableStore()
-  await initializeBattleProfileStore({
+  const state = await initializeBattleProfileStore({
     store,
     playerData,
     createdAt,
     appVersion: "0.1.0",
   })
+  return { store, state, playerData, createdAt }
+}
+
+async function createStoredGameClientProfile(
+  schedulerSeed: string,
+  locale?: SupportedLocale,
+) {
+  const { store, playerData } = await createGameClientStore(
+    schedulerSeed,
+    locale,
+  )
 
   return Object.freeze({
     entries: Array.from(await store.readAll()),
     playerData,
   })
+}
+
+async function loadPlayedGameClientProfile(schedulerSeed: string) {
+  const { store, state, playerData, createdAt } =
+    await createGameClientStore(schedulerSeed)
+  const { profile } = playerData
+  const { event } = createBattleChoiceCommit({
+    profile,
+    winnerId: projectBattlePair(profile.activeDeck, profile.scheduler)[0],
+    expectedScheduler: profile.scheduler,
+  })
+  await commitBattleProfileStoreEvent({
+    store,
+    state,
+    event,
+    committedAt: createdAt,
+  })
+  durableStoreFailure.initialEntries = Array.from(await store.readAll())
 }
 
 async function openProductMenuDestination(
@@ -297,31 +326,7 @@ describe("GameClient Integration", () => {
   })
 
   it("keeps Hub Share open when a background achievement acknowledgement finishes", async () => {
-    const createdAt = "2026-08-20T12:00:00.000Z"
-    const player = createInitialPlayerData({
-      schedulerSeed: "home-share",
-      createdAt,
-    })
-    const store = createInMemoryDurableStore()
-    const state = await initializeBattleProfileStore({
-      store,
-      createdAt,
-      appVersion: "0.1.0",
-      playerData: player,
-    })
-    const { profile } = player
-    const { event } = createBattleChoiceCommit({
-      profile,
-      winnerId: projectBattlePair(profile.activeDeck, profile.scheduler)[0],
-      expectedScheduler: profile.scheduler,
-    })
-    await commitBattleProfileStoreEvent({
-      store,
-      state,
-      event,
-      committedAt: createdAt,
-    })
-    durableStoreFailure.initialEntries = Array.from(await store.readAll())
+    await loadPlayedGameClientProfile("home-share")
     const write = Promise.withResolvers<void>()
     const preview =
       Promise.withResolvers<
@@ -1999,21 +2004,8 @@ describe("GameClient Integration", () => {
       "00000000-0000-4000-8000-000000000061",
     )
 
+    await loadPlayedGameClientProfile("reset-levels")
     render(<GameClient />)
-    fireEvent.click(await screen.findByRole("button", { name: "Start" }))
-    fireEvent.click(await screen.findByRole("button", { name: "Battle" }))
-    const winnerCard = await screen.findByRole("button", {
-      name: /Choice 1\.$/,
-    })
-    fireEvent.click(winnerCard)
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled(),
-    )
-    fireEvent.click(screen.getByRole("button", { name: /Stop/ }))
-    expect(
-      await screen.findByRole("heading", { name: "Results" }),
-    ).toBeVisible()
-    fireEvent.click(screen.getByRole("button", { name: "See my values" }))
     expect((await screen.findAllByText("Level 3"))[0]).toBeVisible()
     await openProductMenuDestination("Import & Export")
 

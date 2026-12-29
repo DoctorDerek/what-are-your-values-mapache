@@ -8,13 +8,29 @@ import { Button } from "@/components/ui/button"
 
 export default function HubActions({
   browseAllValuesButtonRef,
-  ...props
+  isSaving,
+  isNavigationBlocked,
+  isBattlePending,
+  onAddCustomValue,
+  onBrowseAllValues,
+  onOpenAchievements,
+  onStartBattle,
+  onCustomize,
+  onShare,
 }: HubActionsProps & {
   browseAllValuesButtonRef?: Ref<HTMLButtonElement>
 }) {
   return (
     <SharedHubActions
-      {...props}
+      isSaving={isSaving}
+      isNavigationBlocked={isNavigationBlocked}
+      isBattlePending={isBattlePending}
+      onAddCustomValue={onAddCustomValue}
+      onBrowseAllValues={onBrowseAllValues}
+      onOpenAchievements={onOpenAchievements}
+      onStartBattle={onStartBattle}
+      onCustomize={onCustomize}
+      onShare={onShare}
       Group="div"
       renderAction={({
         id,

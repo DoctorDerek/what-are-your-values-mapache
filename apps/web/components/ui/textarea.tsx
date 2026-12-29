@@ -10,9 +10,9 @@ function Textarea({
 }: ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>) {
   return (
     <textarea
+      {...props}
       data-slot="textarea"
       className={cx(textareaVariants({ variant }), className)}
-      {...props}
     />
   )
 }

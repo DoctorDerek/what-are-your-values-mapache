@@ -28,7 +28,7 @@ function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
   })
   return (
     <ControllerDialogContext value={controllerDialogId}>
-      <DialogPrimitive.Root data-slot="dialog" {...props} />
+      <DialogPrimitive.Root {...props} data-slot="dialog" />
     </ControllerDialogContext>
   )
 }
@@ -53,6 +53,7 @@ function DialogContent({
       />
       <DialogPrimitive.Content
         lang={metadata.languageTag}
+        {...props}
         data-slot="dialog-content"
         data-controller-dialog={controllerDialogId}
         className={cx(
@@ -66,7 +67,6 @@ function DialogContent({
           controller &&
             "[&_:focus]:outline-4 [&_:focus]:outline-offset-2 [&_:focus]:outline-black",
         )}
-        {...props}
       />
     </DialogPrimitive.Portal>
   )
@@ -78,12 +78,12 @@ function DialogTitle({
 }: ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
+      {...props}
       data-slot="dialog-title"
       className={
         className ??
         "text-4xl leading-tight font-black [overflow-wrap:anywhere] uppercase xl:text-5xl"
       }
-      {...props}
     />
   )
 }

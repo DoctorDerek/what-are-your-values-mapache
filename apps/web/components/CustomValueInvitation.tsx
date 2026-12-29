@@ -6,7 +6,7 @@ import CustomValueInvitationView, {
 } from "@game/ui/src/CustomValueInvitationView"
 import { cx } from "classix"
 import type { StaticImageData } from "next/image"
-import CustomValueDraftEditor from "@/components/CustomValueDraftEditor"
+import editorParts from "@/components/CustomValueDraftEditor"
 import PersonalValueRow from "@/components/PersonalValueRow"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useWebControllerActions } from "@/components/WebControlsProvider"
@@ -51,7 +51,7 @@ const parts: CustomValueInvitationParts<StaticImageData> = {
   Panel: ({ children, className }) => (
     <div className={className}>{children}</div>
   ),
-  Editor: CustomValueDraftEditor,
+  editorParts,
   MatchingValues: ({ children, className, label }) => (
     <section className={className} aria-label={label}>
       {children}
@@ -177,8 +177,43 @@ const parts: CustomValueInvitationParts<StaticImageData> = {
   ),
 }
 
-export default function CustomValueInvitation(
-  props: CustomValueInvitationProps<StaticImageData>,
-) {
-  return <CustomValueInvitationView {...props} parts={parts} />
+export default function CustomValueInvitation({
+  editorRequestId,
+  backRequestId,
+  menuRequestId,
+  initialName,
+  deckRevision,
+  existingCustomValues,
+  isSaving,
+  onApply,
+  onExport,
+  onExit,
+  onNavigationBlockedChange,
+  saveIssue,
+  rankedValues,
+  header,
+  runtimeClipCatalog,
+  shouldReduceMotion,
+}: CustomValueInvitationProps<StaticImageData>) {
+  return (
+    <CustomValueInvitationView
+      editorRequestId={editorRequestId}
+      backRequestId={backRequestId}
+      menuRequestId={menuRequestId}
+      initialName={initialName}
+      deckRevision={deckRevision}
+      existingCustomValues={existingCustomValues}
+      isSaving={isSaving}
+      onApply={onApply}
+      onExport={onExport}
+      onExit={onExit}
+      onNavigationBlockedChange={onNavigationBlockedChange}
+      saveIssue={saveIssue}
+      rankedValues={rankedValues}
+      header={header}
+      runtimeClipCatalog={runtimeClipCatalog}
+      shouldReduceMotion={shouldReduceMotion}
+      parts={parts}
+    />
+  )
 }

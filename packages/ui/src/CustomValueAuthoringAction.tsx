@@ -14,7 +14,10 @@ export default function CustomValueAuthoringAction({
   Control,
   variant,
   location,
-  ...props
+  children,
+  accessibilityLabel,
+  disabled,
+  onActivate,
 }: AuthoringActionProps & {
   Control: ComponentType<AuthoringActionControlProps>
 }) {
@@ -27,7 +30,9 @@ export default function CustomValueAuthoringAction({
   const resolvedSize = variant === "link" ? "link" : size
   return (
     <Control
-      {...props}
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      onActivate={onActivate}
       variant={variant}
       size={size}
       className={cx(
@@ -47,6 +52,8 @@ export default function CustomValueAuthoringAction({
           ? "text-base leading-tight xl:text-lg"
           : buttonTypographyVariants({ size: resolvedSize }),
       )}
-    />
+    >
+      {children}
+    </Control>
   )
 }

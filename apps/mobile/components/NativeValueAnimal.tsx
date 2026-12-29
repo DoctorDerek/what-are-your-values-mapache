@@ -57,17 +57,29 @@ export default function NativeValueAnimal({
   )
 }
 
-export function NativeFramedValueAnimal(
-  props: ComponentProps<typeof NativeValueAnimal>,
-) {
-  if (props.runtimeClipCatalog.mode !== "licensed") return null
+export function NativeFramedValueAnimal({
+  attention,
+  definition,
+  runtimeClipCatalog,
+  shouldReduceMotion,
+  testID,
+  size,
+}: ComponentProps<typeof NativeValueAnimal>) {
+  if (runtimeClipCatalog.mode !== "licensed") return null
 
   return (
     <View
       pointerEvents="none"
       className="shrink-0 border-4 border-black bg-white"
     >
-      <NativeValueAnimal {...props} />
+      <NativeValueAnimal
+        attention={attention}
+        definition={definition}
+        runtimeClipCatalog={runtimeClipCatalog}
+        shouldReduceMotion={shouldReduceMotion}
+        testID={testID}
+        size={size}
+      />
     </View>
   )
 }

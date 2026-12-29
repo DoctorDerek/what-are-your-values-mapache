@@ -23,7 +23,14 @@ const parts: CatalogValueParts = {
           {heading}
         </div>
         {standing}
-        <ValueLevelProgress {...progress} />
+        <ValueLevelProgress
+          level={progress.level}
+          fraction={progress.fraction}
+          description={progress.description}
+          earned={progress.earned}
+          required={progress.required}
+          target={progress.target}
+        />
       </div>
       {portrait}
     </div>

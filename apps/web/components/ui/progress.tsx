@@ -17,6 +17,7 @@ function Progress({
 
   return (
     <ProgressPrimitive.Root
+      {...props}
       data-slot="progress"
       value={value}
       max={max}
@@ -24,7 +25,6 @@ function Progress({
         "relative w-full overflow-hidden",
         className ?? "border-border bg-card h-4 border-2",
       )}
-      {...props}
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"

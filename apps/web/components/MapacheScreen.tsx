@@ -37,9 +37,9 @@ export default function MapacheScreen({
 }: ComponentProps<"main"> & VariantProps<typeof mapacheScreenVariants>) {
   return (
     <main
+      {...props}
       data-slot="mapache-screen"
       className={cx(mapacheScreenVariants({ viewport, spacing }), className)}
-      {...props}
     />
   )
 }

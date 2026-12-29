@@ -152,7 +152,20 @@ export default function Hub({
         {!isDraftNavigationBlocked && header}
         {invitationProps && (
           <CustomValueInvitation
-            {...invitationProps}
+            editorRequestId={invitationProps.editorRequestId}
+            backRequestId={invitationProps.backRequestId}
+            menuRequestId={invitationProps.menuRequestId}
+            initialName={invitationProps.initialName}
+            deckRevision={invitationProps.deckRevision}
+            existingCustomValues={invitationProps.existingCustomValues}
+            isSaving={invitationProps.isSaving}
+            onApply={invitationProps.onApply}
+            onExport={invitationProps.onExport}
+            onExit={invitationProps.onExit}
+            onNavigationBlockedChange={
+              invitationProps.onNavigationBlockedChange
+            }
+            saveIssue={invitationProps.saveIssue}
             runtimeClipCatalog={runtimeClipCatalog}
             shouldReduceMotion={shouldReduceMotion}
             header={header}

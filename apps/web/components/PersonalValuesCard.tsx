@@ -15,7 +15,11 @@ import PersonalValueRow from "@/components/PersonalValueRow"
 
 const headerParts: PersonalValuesHeaderParts = {
   Group: "div",
-  Title: (props) => <h2 id="your-values-heading" {...props} />,
+  Title: ({ children, className }) => (
+    <h2 id="your-values-heading" className={className}>
+      {children}
+    </h2>
+  ),
   Notice: "p",
 }
 

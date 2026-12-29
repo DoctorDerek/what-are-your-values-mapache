@@ -1,4 +1,3 @@
-import CustomValueDraftEditorView from "@game/ui/src/CustomValueDraftEditorView"
 import type {
   CustomValueDraftEditorParts,
   CustomValueInvitationParts,
@@ -117,9 +116,7 @@ const parts: CustomValueInvitationParts<number> = {
   Panel: ({ children, className }) => (
     <View className={className}>{children}</View>
   ),
-  Editor: (props) => (
-    <CustomValueDraftEditorView {...props} parts={editorParts} />
-  ),
+  editorParts,
   MatchingValues: ({ children, className, label }) => (
     <View accessibilityLabel={label} className={className}>
       {children}
@@ -247,8 +244,43 @@ const parts: CustomValueInvitationParts<number> = {
   ),
 }
 
-export default function NativeCustomValueInvitation(
-  props: CustomValueInvitationProps<number>,
-) {
-  return <CustomValueInvitationView {...props} parts={parts} />
+export default function NativeCustomValueInvitation({
+  editorRequestId,
+  backRequestId,
+  menuRequestId,
+  initialName,
+  deckRevision,
+  existingCustomValues,
+  isSaving,
+  onApply,
+  onExport,
+  onExit,
+  onNavigationBlockedChange,
+  saveIssue,
+  rankedValues,
+  header,
+  runtimeClipCatalog,
+  shouldReduceMotion,
+}: CustomValueInvitationProps<number>) {
+  return (
+    <CustomValueInvitationView
+      editorRequestId={editorRequestId}
+      backRequestId={backRequestId}
+      menuRequestId={menuRequestId}
+      initialName={initialName}
+      deckRevision={deckRevision}
+      existingCustomValues={existingCustomValues}
+      isSaving={isSaving}
+      onApply={onApply}
+      onExport={onExport}
+      onExit={onExit}
+      onNavigationBlockedChange={onNavigationBlockedChange}
+      saveIssue={saveIssue}
+      rankedValues={rankedValues}
+      header={header}
+      runtimeClipCatalog={runtimeClipCatalog}
+      shouldReduceMotion={shouldReduceMotion}
+      parts={parts}
+    />
+  )
 }

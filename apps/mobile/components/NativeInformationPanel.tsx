@@ -21,7 +21,7 @@ type NativeInformationPanelFrameProps = Readonly<{
   afterActions?: ReactNode
 }>
 
-function NativeInformationPanelFrame({
+export default function NativeInformationPanel({
   title,
   children,
   primaryActionLabel,
@@ -83,11 +83,9 @@ function NativeInformationPanelFrame({
                 accessibleCloseLabel && "pr-14",
                 accessibleCloseLabel && isStandard && "min-h-12",
               )}
-              {...(isIntroduction && {
-                adjustsFontSizeToFit: true,
-                numberOfLines: 2,
-                minimumFontScale: 0.7,
-              })}
+              adjustsFontSizeToFit={isIntroduction || undefined}
+              numberOfLines={isIntroduction ? 2 : undefined}
+              minimumFontScale={isIntroduction ? 0.7 : undefined}
             >
               {titleContent}
             </Text>
@@ -158,13 +156,11 @@ function NativeInformationPanelFrame({
                 }}
               >
                 <Text
-                  {...(isIntroduction && {
-                    className: "text-3xl leading-none font-black uppercase",
-                  })}
-                  {...(!isIntroduction && {
-                    className:
-                      "text-center text-xl font-black text-black uppercase",
-                  })}
+                  className={
+                    isIntroduction
+                      ? "text-3xl leading-none font-black uppercase"
+                      : "text-center text-xl font-black text-black uppercase"
+                  }
                 >
                   {primaryActionLabel}
                 </Text>
@@ -182,17 +178,22 @@ function NativeInformationPanelFrame({
   )
 }
 
-export default function NativeInformationPanel(
-  props: NativeInformationPanelFrameProps,
-) {
-  return <NativeInformationPanelFrame {...props} />
-}
-
 export function ReopenedNativeInformationPanel({
   open,
   onOpenChange,
-  ...frameProps
-}: NativeInformationPanelFrameProps &
+  children,
+  title,
+  primaryActionLabel,
+  onPrimaryAction,
+  isPrimaryActionPending,
+  accessibleCloseLabel,
+  presentation,
+  titleContent,
+  titleDecoration,
+  decoration,
+  beforePrimaryAction,
+  afterActions,
+}: Omit<NativeInformationPanelFrameProps, "modal"> &
   Readonly<{
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -204,7 +205,22 @@ export function ReopenedNativeInformationPanel({
       visible={open}
       onRequestClose={() => onOpenChange(false)}
     >
-      <NativeInformationPanelFrame {...frameProps} modal />
+      <NativeInformationPanel
+        title={title}
+        primaryActionLabel={primaryActionLabel}
+        onPrimaryAction={onPrimaryAction}
+        isPrimaryActionPending={isPrimaryActionPending}
+        accessibleCloseLabel={accessibleCloseLabel}
+        presentation={presentation}
+        titleContent={titleContent}
+        titleDecoration={titleDecoration}
+        decoration={decoration}
+        beforePrimaryAction={beforePrimaryAction}
+        afterActions={afterActions}
+        modal
+      >
+        {children}
+      </NativeInformationPanel>
     </Modal>
   )
 }
